@@ -109,8 +109,9 @@ export function athleteSlug(name) {
     .replace(/^-+|-+$/g, '')
 }
 const fields = ['q', 'discipline', 'federation', 'division', 'group']
-export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined, headTorch = true }) {
+export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined, headTorch = true, vwtMono = 0 }) {
   const query = new URLSearchParams({ site, code, target, system })
+  if (code === 'VWT' && vwtMono === 1) query.set('fin', 'mono')
   if (mode === 'Competition') query.set('mode', mode)
   if (lights[lighting]) query.set('light', lights[lighting])
   if (!events[code].pool && !headTorch) query.set('torch', 'off')
@@ -135,12 +136,15 @@ function sharedSetup(params, sites) {
   if (target > (sites[site].previousLimit ?? hi)) return null
   const light = params.get('light')
   const lane = params.get('lane')
+  const fin = params.get('fin')
+  if (fin !== null && (code !== 'VWT' || !['bi', 'mono'].includes(fin))) return null
   return {
     page: 'setup',
     ...(changed ? { previousTarget: target } : {}),
     option: {
       site,
       code,
+      ...(fin === 'mono' ? { vwtMono: 1 } : {}),
       target: Math.min(target, hi),
       system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
       mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
@@ -177,6 +181,7 @@ export function address(page, option) {
     if (option.code) {
       query.set('code', option.code)
       query.set('target', option.target)
+      if (option.code === 'VWT' && option.vwtMono === 1) query.set('fin', 'mono')
     }
     if (option.firstPerson) query.set('view', 'first')
     if (lights[option.lighting]) query.set('light', lights[option.lighting])
@@ -187,6 +192,7 @@ export function address(page, option) {
   if (page === 'ascent' || (page === 'finish' && option?.code)) {
     const { site, code, target, system } = option
     const query = new URLSearchParams({ site, code, target, system })
+    if (code === 'VWT' && option.vwtMono === 1) query.set('fin', 'mono')
     if (option.delay) query.set('delay', option.delay)
     if (option.hold) query.set('hold', option.hold)
     if (option.early) query.set('early', option.early)
@@ -248,8 +254,8 @@ export function route(hash, current, sites) {
       const setup = sharedSetup(params, sites)
       if (!setup) return null
       if (setup.previousTarget) return setup
-      const { code, target } = setup.option
-      return { page: 'surface', option: { site, code, target, ...look } }
+      const { code, target, vwtMono } = setup.option
+      return { page: 'surface', option: { site, code, target, ...(vwtMono ? { vwtMono } : {}), ...look } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent' || key === 'finish') {
@@ -258,7 +264,7 @@ export function route(hash, current, sites) {
       const allowed = key === 'finish' ? ['DYN', 'DYNB', 'DNF', 'STA'] : ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']
       if (!plan || !allowed.includes(plan.code)) return null
       if (key === 'finish' && ['hold', 'delay', 'early'].some(k => params.has(k))) return null
-      const { site, code, target, system } = plan
+      const { site, code, target, system, vwtMono } = plan
       const relaxed = params.get('pace')
       if (relaxed !== null && (relaxed !== 'relaxed' || !paceComparison(code,target))) return null
       const delay = Number(params.get('delay'))
@@ -273,10 +279,11 @@ export function route(hash, current, sites) {
       if (at !== null && !/^\d{1,3}(?:\.\d{1,2})?$/.test(at)) return null
       if (params.has('pause') && (at === null || params.get('pause') !== '1')) return null
       const camera = params.get('view')
-      if (camera !== null && !isReplayCamera(camera, events[code].style === 'mono')) return null
+      if (camera !== null && !isReplayCamera(camera, events[code].style === 'mono' || !!vwtMono)) return null
       const graph = params.get('graph')
       if (graph !== null && (code === 'STA' || !['speed','10s'].includes(graph))) return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
+        ...(vwtMono ? { vwtMono } : {}),
         ...(relaxed ? { relaxed:true } : {}),
         ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
         ...(params.has('pause') ? { paused: true } : {}),

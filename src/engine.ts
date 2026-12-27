@@ -84,6 +84,7 @@ export interface Discipline {
   pool?: boolean
   speedEvent?: number
   show?: boolean
+  finReturn?: boolean
 }
 
 function sprint(lengths: number): Discipline {
@@ -146,7 +147,8 @@ export const events: Record<string, Discipline> = {
     cost: 1,
     period: 1.6,
     action: 'Kick',
-    desc: 'A weighted sled takes the diver down. Leave it at the plate and swim back. Special exhibition event.',
+    desc: 'Ride the weighted sled down. Leave it at the plate and kick back up with your chosen fins.',
+    finReturn: true,
     show: true,
   },
   NLT: {
@@ -215,6 +217,20 @@ export const events: Record<string, Discipline> = {
   '4×50': sprint(4),
   '8×50': sprint(8),
   '16×50': sprint(16),
+}
+// One sled and one VWT career. The blade controls the return stroke, not
+// the ballast or descent. Use the same differences in propulsion and work
+// as the two constant-weight events. The kick never drives the sled.
+const monoReturn: Discipline = {
+  ...events.VWT,
+  style: 'mono',
+  period: events.CWT.period,
+  speed: events.VWT.speed * (events.CWT.speed / events.CWTB.speed),
+  cost: events.VWT.cost * (events.CWT.cost / events.CWTB.cost),
+}
+export function fittedEvent(event: Discipline, kit?: Pick<Kit, 'vwtMono'>) {
+  if (!event.finReturn) return event
+  return kit?.vwtMono === 1 ? monoReturn : events.VWT
 }
 export function range(code: string, max = 160): [min: number, max: number, step: number, goal: number] {
   const e = events[code]
@@ -295,6 +311,8 @@ export interface Kit {
   suitModel?: number
   fin?: number
   finModel?: number
+  // Absent from old films and from other disciplines.
+  vwtMono?: number
   finVariant?: number
   bifinVariant?: number
   livery?: number
@@ -544,7 +562,7 @@ export class Dive {
     this.technique = this.fitness?.technique ?? 0
     this.form = this.fitness?.technique ?? 1
     this.depthCost = 0
-    this.e = events[code]
+    this.e = fittedEvent(events[code], perks)
     this.code = code
     this.target = target
     this.pool = !!this.e.pool
@@ -1887,7 +1905,7 @@ export class Dive {
     if (this.automatic) {
       // Once the hands take the rig, balance its submerged weight and
       // the rider's changing lift against drag through the current. VWT
-      // trails a pair of bifins, so keeping them aligned matters too.
+      // trails the fins without driving them on the way down.
       const sink = this.code === 'SKA' ? 1.30 : 1.51
       const fall = sink ** 2 + .38 * this.b - this.v * relative * (1 + this.looseness)
       dv = mix((1.93 - this.v) * 2.7, fall, smooth((this.d - 2.8) / 2))

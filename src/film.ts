@@ -12,6 +12,7 @@ import { splitClock } from './pace.ts'
 import { block, blockRun, raceLimit } from './speed-apnea.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
+import { returnBlade } from './balance.ts'
 import { sceneSite } from './conditions.ts'
 import { icon } from './icons.ts'
 import { DiveScene } from './scene.ts'
@@ -265,12 +266,14 @@ export function inspect(s, frames, second) {
 // Share a reproducible dive without reading or mutating the viewer's kit.
 type ReplayPlan = {
   code: string, site: number, target: number, system: string,
+  vwtMono?: number
   relaxed?: boolean
   delay?: number, hold?: number, early?: number, camera?: ReplayCamera, cueAt?: number, paused?: boolean
   graph?: SpeedGraph
 }
-export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph, relaxed = false }: ReplayPlan) {
+export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph, relaxed = false, vwtMono = 0 }: ReplayPlan) {
   const kit = fresh()
+  if (code === 'VWT' && vwtMono === 1) kit.tune = { vwtMono }
   const avatar = eliteProfile(code)
   const pool = !!events[code].pool
   // Choose once per venue and discipline, independent of the requested
@@ -297,7 +300,7 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
   relaxed = relaxed && paceComparison(code, target)
   const log = demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
     system, avatar, delay, hold, early, false, relaxed ? 'relaxed' : specialist ? 'specialist' : 'stock', 'Competition')
-  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, relaxed, preview: true, lighting: 'Daylight' }
+  return { ...log, ...(kit.tune?.vwtMono ? { vwtMono } : {}), ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, relaxed, preview: true, lighting: 'Daylight' }
 }
 export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number,
@@ -659,6 +662,9 @@ export function playFilm(host, state, log, done, bindSound,
       scene.distance = 1.01
     }
   } else if (log.preview && !log.finishPreview && copy.view === 0) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
+  const standard = log.ascentPreview && !log.hold && !log.delay && !log.early
+  const comparePace = standard && paceComparison(log.code,log.target)
+  const compareBlade = standard && s.code === 'VWT'
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
@@ -678,9 +684,12 @@ export function playFilm(host, state, log, done, bindSound,
       (study ? s.code : log.early ? s.code + ' · ' + log.early + '&nbsp;m<br>' + s.site.name
         : log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
       '</strong><small id="filmFocus"></small>' +
-      (log.ascentPreview && paceComparison(log.code,log.target) && !log.hold && !log.delay && !log.early ?
-        '<button type="button" id="returnPace" aria-label="Relaxed ascent" aria-pressed="' + !!log.relaxed +
-        '" title="Compare the same return with a different stroke rhythm">' + (log.relaxed ? 'Relaxed' : 'Race pace') + ' ⇄</button>' : '') +
+      (comparePace || compareBlade ? '<div class="returnChoices">' +
+        (comparePace ? '<button type="button" id="returnPace" aria-label="Relaxed ascent" aria-pressed="' + !!log.relaxed +
+          '" title="Compare the same return with a different stroke rhythm">' + (log.relaxed ? 'Relaxed' : 'Race pace') + ' ⇄</button>' : '') +
+        (compareBlade ? '<button type="button" id="returnBlade" aria-label="Monofin ascent" aria-pressed="' + (s.e.style === 'mono') +
+          '" title="Compare the same return with different fins">' + returnBlade(s.gear) + ' ⇄</button>' : '') +
+        '</div>' : '') +
       '</div><div class="filmTrack"><small id="filmInput"></small><small id="filmMissed"></small></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
@@ -798,13 +807,18 @@ export function playFilm(host, state, log, done, bindSound,
     bookmark?.(Number(Math.max(0, now).toFixed(2)), cameraName(copy.view, cinematic, !!scene.followFin),
       !running, graph?.mode())
   }
-  const paceButton = get('#returnPace')
-  if (paceButton) paceButton.onclick = () => {
+  // Public previews own a fresh kit. Never change a save or rewrite the
+  // recording in the logbook when comparing strokes from the same turn.
+  function compareReturn(blade: boolean) {
     if (clip?.busy) return
-    location.hash = address('ascent', { ...log, relaxed: !log.relaxed,
+    const mono = blade ? s.e.style !== 'mono' : s.e.style === 'mono'
+    location.hash = address('ascent', { ...log, relaxed: blade ? log.relaxed : !log.relaxed,
+      vwtMono: s.code === 'VWT' && mono ? 1 : 0,
       cueAt: undefined, paused: false, graph: graph?.mode(),
-      camera: cameraName(copy.view, cinematic, !!scene.followFin) })
+      camera: cameraName(copy.view, cinematic, mono && !!scene.followFin) })
   }
+  if (comparePace) get('#returnPace').onclick = () => compareReturn(false)
+  if (compareBlade) get('#returnBlade').onclick = () => compareReturn(true)
   function toggle() {
     if (now >= duration) now = start
     play(!running)

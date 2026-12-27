@@ -3,7 +3,7 @@
 export const stock = Object.freeze({
   suitMm: 3, freshKg: 1, saltKg: 3,
   poolMm: 1.5, poolBeltKg: 0, neckKg: 3.75,
-  flex: 0, color: 0,
+  flex: 0, color: 0, vwtMono: 0,
 })
 export const thickness = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7]
 export const weights = Array.from({ length: 21 }, (_, i) => i / 4)
@@ -23,6 +23,7 @@ export function tuning(saved: Partial<Record<keyof typeof stock | 'neoprene' | '
     neckKg: valid(saved?.neckKg, weights, stock.neckKg),
     flex: valid(saved?.flex, [-1, 1], 0),
     color: valid(saved?.color, [1, 2, 3, 4, 5], 0),
+    vwtMono: valid(saved?.vwtMono, [1], stock.vwtMono),
   }
 }
 
@@ -43,10 +44,14 @@ export function fitting(tune, event, site) {
   }
 }
 
+// All VWT films from before the fin selector used bifins.
+export const returnBlade = (kit?: { vwtMono?: number }) => kit?.vwtMono === 1 ? 'Monofin' : 'Bifins'
+
 export function kitLabel(kit, event) {
   const suit = kit.suitMm + ' mm'
   if (event.style === 'static') return suit + ' · No weights'
-  return suit + ' · ' + kit.beltKg + ' kg belt' + (event.pool ? ' · ' + kit.neckKg + ' kg neck' : '')
+  const fins = event.finReturn ? returnBlade(kit) + ' · ' : ''
+  return fins + suit + ' · ' + kit.beltKg + ' kg belt' + (event.pool ? ' · ' + kit.neckKg + ' kg neck' : '')
 }
 
 // Model the game swimmer holding a lane depth. The displaced lead offsets

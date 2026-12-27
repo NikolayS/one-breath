@@ -194,8 +194,9 @@ for (const code of ['DYN', 'DYNB', 'DNF', 'STA']) {
 // The load waits below the float. Both hands need to register on it
 // during the launch as well as at cruising speed.
 let gripGap = Infinity, stoneGap = Infinity, parked = 0
-for (const code of ['VWT', 'NLT', 'SKA']) {
-  const clip = { clip: 1 }
+const assisted = [['VWT', 0], ['VWT', 1], ['NLT', 0], ['SKA', 0]] as const
+for (const [code, vwtMono] of assisted) {
+  const clip = { clip: 1, vwtMono }
   const d = new Dive({ code, site: sites[0], target: 30, perks: clip })
   const w = cameraScene(0, d.gear)
   w.dive = d
@@ -362,8 +363,8 @@ console.log('Standing haul', { wire, sole, grip, planted })
 // The mask hand can cut through the ballast between two perfect
 // holds. Sweep the animated skin through EQ, tag, pivot and release.
 let intrusion = 0
-for (const code of ['VWT', 'NLT', 'SKA']) for (const clip of [0, 1]) {
-  const perks = { clip }
+for (const [code, vwtMono] of assisted) for (const clip of [0, 1]) {
+  const perks = { clip, vwtMono }
   const w = cameraScene(0, perks)
   const d = w.dive = new Dive({ code, site: sites[1], target: 30, perks })
   const sea = Object.assign(Object.create(Sea.prototype), { mats: new Map(), u: {} })

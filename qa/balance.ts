@@ -37,6 +37,15 @@ assert.deepEqual(liftProfile(diver('CWT', 0, { saltKg: 0, suitMm: 7 })).roots, [
 assert.equal(trial(state, { suitMm: 7, saltKg: 0 }, 'CNF', 0).complete, false)
 assert.equal(trial(state, { freshKg: 0, saltKg: 4 }, 'CWT', 2).kit.perks.beltKg, 0)
 assert.equal(trial(state, { freshKg: 0, saltKg: 4 }, 'CWT', 0).kit.perks.beltKg, 4)
+for (const site of [0, 2, 20]) {
+  const pair = trial(state, {}, 'VWT', site)
+  const mono = trial(state, { vwtMono: 1 }, 'VWT', site)
+  assert(pair.complete && mono.complete)
+  assert(pair.style === 'bi' && mono.style === 'mono')
+  near(pair.dive.rideSeconds, mono.dive.rideSeconds)
+  assert.deepEqual(pair.lift, mono.lift)
+  assert(mono.time < pair.time)
+}
 
 const original = diver('DYNB', 4, {}, 75)
 const plan = new SurfacePlan(original, state)

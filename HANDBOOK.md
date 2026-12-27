@@ -161,6 +161,16 @@ Open [Dahab at 55 m](https://freediver.dev/#ascent?site=1&code=FIM&target=55&sys
 
 This control appears on standard CWT, CWTB, FIM and VWT ascent previews from 30 m. A custom hold, delayed departure or early turn keeps its own controls. Your career, PBs and equipment stay unchanged. A longer glide can cost reserve through time spent underwater.
 
+### Variable weight
+
+[Start a VWT dive](https://freediver.dev/#setup?site=1&code=VWT&target=10&system=CMAS&auto=1) and choose **Fins for the ascent** in **Dive setup** or **Depth & gear** at the buoy. Both starter options are free. The sled carries your diver to the plate. On the return, **Kick** alternates the bifins or drives a dolphin kick through the monofin.
+
+Open the [60 m preview](https://freediver.dev/#ascent?site=1&code=VWT&target=60) and tap **Bifins ⇄** to replay the same turn with a monofin. Switch to [Fin view](https://freediver.dev/#ascent?site=1&code=VWT&target=60&fin=mono&view=fin) to see the blade flex. These switches leave your own kit and recordings untouched.
+
+Both returns count toward one VWT personal best. The logbook shows the fins you wore and separate splits for the sled, the plate and the ascent. The gold marker and split comparisons match the same fin type. Earlier VWT recordings use bifins.
+
+In **Gear shop → Tune kit**, choose either VWT stroke to test a 25 m round trip. The comparison keeps the same fins while you adjust the suit, belt and blade stiffness. The stroke selector only changes the preview.
+
 ## Pool starts and turns
 
 [Try a 100 m dynamic with a monofin](https://freediver.dev/#setup?site=4&code=DYN&target=100&system=AIDA) in the 50 m competition pool. Start with one hand on the gutter. Choose **Take one breath** to release, tuck and push away. A held stroke takes effect after the initial glide.

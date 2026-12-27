@@ -1,11 +1,12 @@
 import { trainingProfile } from './training.ts'
+import { fittedEvent } from './engine.ts'
 import { fitting, tuning } from './balance.ts'
 import { sites } from './world.ts'
 import { catalog } from './gear-catalog.ts'
 import { clubGoggles, eyewear } from './eyewear.ts'
 export const slots: [string, string, string, number, string][] = [
   ['Bifins', 'Training bifins', 'speed', 12, 'CWTB, DYNB and VWT'],
-  ['Monofins', 'Club monofin', 'speed', 12, 'CWT, DYN and speed'],
+  ['Monofins', 'Club monofin', 'speed', 12, 'CWT, VWT, DYN and speed'],
   ['Masks & goggles', 'Low-volume mask', 'eq', 16, 'EQ bonus in depth events'],
   ['Wetsuits', 'Reef', 'eff', 12, 'All events'],
   ['Computers', 'Basic timer', 'pace', 20, 'All events'],
@@ -120,9 +121,11 @@ export function loadout(state, ev, site: Partial<typeof sites[number]> = sites[s
       gear.find((g) => g.s === i),
   )
   const tune = tuning(state.tune)
+  ev = fittedEvent(ev, tune)
   const fit = fitting(tune, ev, site)
   const perks: import('./engine.ts').Kit = {
     ...fit,
+    ...(ev.finReturn && ev.style === 'mono' ? { vwtMono: 1 } : {}),
     eff: Math.min(0.1, state.completed.length * 0.01),
     suitModel: set[3].model,
     finModel: set[+(ev.style === 'mono')].model,

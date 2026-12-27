@@ -80,8 +80,8 @@ for (const mono of [true, false]) {
 
 // Watch whole dives. No blade may come near the line, no joint may jump, and
 // a backward seek must land on the frame that was drawn going forward.
-for (const [code, target, form] of [['CWT', 30, 1], ['CWTB', 45, 1], ['CWTB', 30, .1]] as const) {
-  const log = publicDemo({ code, site: 1, target, system: 'AIDA' }), movie = timeline(log)
+for (const [code, target, form] of [['CWT', 30, 1], ['CWTB', 45, 1], ['CWTB', 30, .1], ['VWT', 30, 1]] as const) {
+  const log = publicDemo({ code, site: 1, target, system: 'AIDA', vwtMono: code === 'VWT' ? 1 : 0 }), movie = timeline(log)
   const w = cameraScene(0, log.kit)
   const d = w.dive = new Dive({ code, site: sites[1], target, perks: log.kit })
   const { player } = w, p = V(), line = V()
@@ -97,17 +97,23 @@ for (const [code, target, form] of [['CWT', 30, 1], ['CWTB', 45, 1], ['CWTB', 30
   }
   movie.sample(d, movie.finish)
   const turn = d.turnAt, hz = 30
-  for (let i = Math.ceil(3 * hz); i < (movie.finish - 6) * hz; i++) {
+  // Include the roll onto the VWT sled. The blade used to cross the
+  // line before the hands settled on the grips at around 1.6 seconds.
+  for (let i = Math.ceil((d.sled ? .75 : 3) * hz); i < (movie.finish - 6) * hz; i++) {
     const t = i / hz
     const now = pose(t)
+    if (d.sled) for (const leg of player.legs) {
+      const pocket = V(-leg.side * .067, 0, 0).applyQuaternion(player.monoRoot.quaternion).add(player.monoRoot.position)
+      assert(pocket.distanceTo(leg.c) < .003, 'Heel left the monofin pocket at ' + t + ' s')
+    }
     // The tuck and its hand contacts have their own checks.
-    const swimming = t < turn - 2 || t > turn + 3
+    const swimming = t >= 3 && (t < turn - 2 || t > turn + 3)
     if (swimming && last) for (let j = 6 * 2; j < now.length; j += 3)
       speed = Math.max(speed, hz * Math.hypot(now[j] - last[j], now[j+1] - last[j+1], now[j+2] - last[j+2]))
     last = swimming ? now : undefined
     if (i % 97 === 0) drawn.push([t, now])
-    if (d.freefall === 1 && d.d < target - 3) continue
-    for (const blade of code === 'CWT' ? [player.mono.object] : player.legs.map(l => l.blade.object)) {
+    if (!d.sled && d.freefall === 1 && d.d < target - 3) continue
+    for (const blade of d.e.style === 'mono' ? [player.mono.object] : player.legs.map(l => l.blade.object)) {
       blade.updateWorldMatrix(true, false)
       const points = blade.geometry.attributes.position
       for (let j = 0; j < points.count; j += 3) {

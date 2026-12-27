@@ -329,6 +329,7 @@ for (const file of ['README.md', 'HANDBOOK.md', 'ROADMAP.md']) {
   const src = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
   const find = (what: RegExp) => { const found = src.match(what); assert(found, String(what)); return found[0] }
   const code = new Bun.Transpiler({ loader: 'ts' }).transformSync(find(/^function selectSite\([\s\S]*?^\}/m) +
+    '\n' + find(/^function fitReturn\([\s\S]*?^\}/m) +
     '\nfunction follow(page, option) {\n' + find(/^    if \(page === 'surface' \|\| page === 'float'\) \{[\s\S]*?^    \}/m) + '\n}')
   const follow = (state, hash: string) => {
     const { page, option } = route(hash, state.site, sites) as any
@@ -347,6 +348,19 @@ for (const file of ['README.md', 'HANDBOOK.md', 'ROADMAP.md']) {
   ]
   for (const dive of dives) for (const firstPerson of [false, true])
     assert.deepEqual(follow({ ...dive }, address('surface', { ...dive, firstPerson })), dive, 'A reload changed the dive')
+  const kit = { vwtMono: 1, saltKg: 1.5, flex: 1 }
+  const sled = { site: 0, code: 'VWT', target: 30 }
+  const mono = { ...sled, vwtMono: 1 }
+  const setup = { ...mono, system: 'AIDA', mode: 'Training', lighting: 'Daylight', headTorch: true, assist: false, race: 'Solo' }
+  assert.deepEqual(route(setupAddress(setup), 0, sites), { page: 'setup', option: setup })
+  const player = { ...sled, tune: { ...kit, vwtMono: 0 } }
+  assert.deepEqual(follow(player, address('surface', mono)).tune, kit)
+  // Old links, and the same player returning to bifins, still use the pair.
+  assert.deepEqual(follow(player, address('surface', sled)).tune, { ...kit, vwtMono: 0 })
+  const film = { ...mono, system: 'CMAS', camera: 'fin', relaxed: true, paused: true, cueAt: 22.5 }
+  assert.deepEqual(route(address('ascent', film), 0, sites), { page: 'ascent', option: film })
+  for (const bad of ['#surface-0?code=VWT&target=30&fin=rope', '#ascent?site=0&code=VWT&target=30&view=fin',
+    '#setup?site=0&code=CWTB&target=30&fin=mono']) assert.equal(route(bad, 0, sites), null)
   // Another dive ends the stage, as choosing it on the page does.
   const other = follow({ ...dives[0] }, '#surface-0?code=FIM&target=20')
   assert.deepEqual([other.site, other.code, other.target, other.tour, other.mode], [0, 'FIM', 20, -1, 'Training'])

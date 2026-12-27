@@ -38,6 +38,10 @@ try {
     if (window.speechSynthesis) window.speechSynthesis.speak = block
   })
   const page = await context.newPage()
+  // The FPS counter is now opt-in. Exercise it when changing cameras.
+  await page.addInitScript(key => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ showFPS: true, sound: false, soundChosen: true }))
+  }, profileKey)
   page.setDefaultTimeout(45000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -187,10 +191,42 @@ try {
     await page.locator('#surfaceAt').click()
     await turn.click()
   }
+  // Compare from the same VWT turn without touching the player's fin slot.
+  await page.goto(origin + '/?silent=1&vwt=1#ascent?site=1&code=VWT&target=60&fin=mono&graph=10s')
+  const bladeChoice = page.locator('#returnBlade')
+  const wearing = () => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.tune?.vwtMono, profileKey)
+  await turn.tap()
+  const worn = await wearing()
+  for (const [width, height] of [[320,568], [520,320], [568,320], [390,844]]) {
+    await page.setViewportSize({ width, height })
+    assert(await page.locator('.returnChoices').evaluate(choices =>
+      [...choices.querySelectorAll('button')].every(button => {
+        const b = button.getBoundingClientRect()
+        const scrub = document.querySelector('.scrub').getBoundingClientRect()
+        return b.right < innerWidth * .47 && b.bottom < scrub.top &&
+          button.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))
+      })), [width, height, 'VWT comparison switches'].join(' '))
+  }
+  await blade.tap()
+  await page.locator('#returnPace').tap()
+  await page.locator('#returnPace[aria-pressed=true]').waitFor()
+  assert.equal(camera(), 'fin')
+  await bladeChoice.tap()
+  await page.locator('#returnBlade[aria-pressed=false]').waitFor()
+  assert.equal(camera(), 'side')
+  assert(!page.url().includes('fin=mono') && page.url().includes('pace=relaxed'))
+  assert.equal(await blade.count(), 0)
+  await bladeChoice.tap()
+  await page.locator('#returnBlade[aria-pressed=true]').waitFor()
+  assert(page.url().includes('fin=mono') && page.url().includes('graph=10s'))
+  assert.equal(await wearing(), worn)
   const buoy = '#surface-0?code=CWT&target=80'
   await page.goto(origin + '/?silent=1&buoy=1' + buoy + '&view=first')
   const eyes = page.locator('[data-do="firstView"]')
   await eyes.waitFor()
+  // The HUD is painted under the loading cover before it accepts taps.
+  await page.locator('#hud:not([inert])').waitFor()
+  await page.locator('#game .loading').waitFor({ state: 'hidden' })
   assert.equal(await eyes.textContent(), 'Track camera')
   for (const [width, height] of [[320,568], [375,580], [375,635], [390,844], [430,932],
     [568,320], [740,360], [844,390], [1366,768], [914,586]]) {
@@ -229,7 +265,15 @@ try {
     return { ...plan, mode: 'Training', card: 'white', result: plan.target, film, kit, time, trace,
       energy: Math.round(film.at(-1)[3] / 10), when: Date.now() - 3600000 * i, points: 62.5, credits: 130 }
   })
-  const save = JSON.stringify({ ...fresh(), ...plan, sound: false, soundChosen: true, logs })
+  // A monofin in the player's kit should never change an older bifin film.
+  const sled = { site: 1, code: 'VWT', target: 45, system: 'AIDA' }
+  for (const vwtMono of [1, 0]) {
+    const { film, kit, time, trace } = ascentDemo({ ...sled, vwtMono })
+    if (!vwtMono) assert(!('vwtMono' in kit))
+    logs.push({ ...logs[1], ...sled, result: sled.target, film, kit, time, trace,
+      energy: Math.round(film.at(-1)[3] / 10), when: Date.now() - 3600000 * logs.length })
+  }
+  const save = JSON.stringify({ ...fresh(), ...plan, tune: { vwtMono: 1 }, sound: false, soundChosen: true, logs })
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [profileKey, save])
   await page.goto(origin + '/?silent=1#logbook')
   await page.locator('[data-do="entry.0"]').tap()
@@ -252,7 +296,21 @@ try {
     await page.locator('#exitFilm').tap()
     await page.locator('#sheet .lengths').waitFor()
   }
+  await page.setViewportSize({ width: 320, height: 568 })
+  for (const [i, label] of [[2, 'Monofin'], [3, 'Bifins']] as const) {
+    await page.goto(origin + '/?silent=1&saved=' + i + '#logbook')
+    await page.locator('[data-do="entry.' + i + '"]').tap()
+    const card = page.locator('#sheet .legCard:not(.paceSamples)')
+    assert.equal(await card.locator('h3').innerText(), 'VWT · ' + label)
+    assert(!await card.evaluate(c => c.classList.contains('paired') || c.scrollWidth > c.clientWidth + 1))
+    await page.locator('[data-do="legReplay.' + i + '-2"]').tap()
+    await turn.tap()
+    assert.equal(await blade.count(), +(i === 2))
+    assert.equal(await bladeChoice.count(), 0)
+    assert.equal(await wearing(), 1)
+  }
   assert.deepEqual(errors, [])
+  console.log('Variable weight · compare pace and fins on previews, preserve both personal recordings')
   console.log('Pool splits · previous and current wall contact, camera alignment, finish time and return to entry')
   console.log('Buoy camera · ten viewports, first-person link, touch, keyboard and return to Chase')
   console.log('Speed graph · seek by touch and keyboard, reload, pool and broadcast layout')

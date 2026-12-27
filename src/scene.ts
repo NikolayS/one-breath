@@ -955,8 +955,9 @@ export class DiveScene {
       // Approach the tag beside the line, before the trailing fins
       // swing across it. The sled still needs a centred grip on the way down.
       const seated = d.code === 'VWT' ? 1 - smooth((d.best - d.target + 2.8) / 2.1) : 0
-      const lane = d.e.style === 'mono' ? .435 : d.e.style === 'bi'
-        ? .375 * (1 - seated * (up ? 1 - smooth(atTurn / .42) : 1)) : 0
+      const leaveSled = up ? smooth(atTurn / .42) : 0
+      const width = d.e.style === 'mono' ? (d.sled ? mix(.375, .435, leaveSled) : .435) : d.e.style === 'bi' ? .375 : 0
+      const lane = width * (1 - seated * (1 - leaveSled))
       // Calculate the line before orienting the body or solving either hand.
       if (this.diveLine?.target !== d.target) this.diveLine = new DiveLine(d.target)
       this.diveLine.update(d, t, u, this.buoy.position.y - .011, pose.reach, pose.eq)
@@ -1055,7 +1056,7 @@ export class DiveScene {
         ? (d.tag ? 0 : 1 - smooth(atTurn / .69)) + smooth((atTurn - 1.35) / 1.65) * smooth((d.d - 4.6) / 4.1)
         : 1
       const align = d.e.style === 'mono' && !d.drift
-        ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) : 0
+        ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) * (d.sled ? leaveSled : 1) : 0
       if (up && hauling && d.tag) {
         // Circle the rig instead of pivoting the shoulders through
         // the ballast. Step back from the line again on final release.
@@ -1154,6 +1155,13 @@ export class DiveScene {
         const step = smooth((d.t - .85) / .57) * (1 - smooth((d.t - 1.43) / .49))
         root.position.z += .14 * step
         root.position.x -= .082 * step
+      }
+      if (d.sled && d.e.style === 'mono' && pose.sledEntry) {
+        // Roll the hips around the bridle, then settle over the handles.
+        // A straight somersault would sweep the wide blade through the cable.
+        const bank = .12 * pose.sledEntry
+        root.rotation.z += bank
+        root.position.x += .65 * sin(bank)
       }
       if (duck && duck.time < .86) {
         duck.vertical = V(0,1,0).applyQuaternion(root.quaternion.clone().invert())

@@ -1,12 +1,12 @@
 import { trainingGoal, targetNote, beyondRange } from './training-view.ts'
 import { fitKeys, kitLabel, stock, tuning } from './balance.ts'
 import { fitFields, balanceReport } from './balance-panel.ts'
-import { Dive, events, range, clamp, pretty } from './engine.ts'
+import { Dive, events, fittedEvent, range, clamp, pretty } from './engine.ts'
 import { gear, loadout } from './equipment.ts'
 import { lensStyle } from './eyewear.ts'
 import { strokeControl } from './glide.ts'
 
-const finSlot = code => ({ bi: 0, mono: 1 }[events[code].style] ?? -1)
+const finSlot = event => ({ bi: 0, mono: 1 }[event.style] ?? -1)
 const finName = item => item.brand + ' · ' + item.name
 const faceName = item => item.brand === 'One Breath' ? item.name :
   item.id === '6-1' ? 'Equalization Academy clip' :
@@ -21,6 +21,13 @@ export function rigLabel(event, previous, icon) {
     '<b>' + fittings[event.lanyard] + '</b></div>'
 }
 const tags = ['Bifins', 'Monofin', 'No fins']
+export function returnFins(mono = 0) {
+  return '<fieldset class="ruleChoice" id="returnFins"><legend>Fins for the ascent</legend>' +
+    ['Alternating kicks', 'Dolphin kick'].map((kick, slot) =>
+      '<label><input type="radio" name="returnFin" value="' + slot + '"' +
+      (slot === mono ? ' checked' : '') + '><span>' + tags[slot] + '</span><small>' + kick + '</small></label>'
+    ).join('') + '</fieldset>'
+}
 const depthStyles = [['CWTB', 'Bifins'], ['CWT', 'Monofin'], ['CNF', 'No fins'], ['FIM', 'Line pull']]
 export function depthChoices(selected, direct = false) {
   const group = direct ? 'quickDepth' : 'finChoice depthChoice'
@@ -93,13 +100,14 @@ export class SurfacePlan {
     return range(this.code, this.current.site.limit)
   }
   get slot() {
-    return finSlot(this.code)
+    return finSlot(fittedEvent(events[this.code], this.tune))
   }
   get fins() {
     return this.available.find(g => g.s === this.slot && g.id === this.equipped[this.slot])
   }
   get retuned() {
-    return Object.keys(stock).some(key => this.tune[key] !== this.initialTune[key])
+    return Object.keys(stock).some(key => (key !== 'vwtMono' || this.code === 'VWT') &&
+      this.tune[key] !== this.initialTune[key])
   }
   get perks() {
     return loadout({ ...this.state, equipped: this.equipped, tune: this.tune },
@@ -131,6 +139,10 @@ export class SurfacePlan {
     this.aim(this.targets.get(this.current.fitness ? code : units(code)) ?? goal, false)
   }
   wear(slot) {
+    if (this.code === 'VWT') {
+      if (slot === 0 || slot === 1) this.tune.vwtMono = slot
+      return
+    }
     // These shortcuts change dynamic disciplines. A race uses a
     // monofin too, but inspecting that blade must preserve the event.
     if (!this.hasFinShortcuts) return
@@ -150,7 +162,7 @@ export class SurfacePlan {
   }
   get stowed() {
     const d = this.current
-    const oldSlot = finSlot(d.code)
+    const oldSlot = finSlot(d.e)
     const old = this.state.equipped[oldSlot]
     if (oldSlot >= 0 && this.fins?.id !== old) {
       const { fin, finModel, finVariant, bifinVariant, livery } = d.gear
@@ -166,7 +178,8 @@ export class SurfacePlan {
     for (const s of [2, 6]) equipped[s] = this.equipped[s]
     const changes: { code: string, target: number, equipped: string[], tune?: ReturnType<typeof tuning>, tour?: number, mode?: string } = { code: this.code, target: this.target, equipped }
     if (this.leaveTour) Object.assign(changes, { tour: -1, mode: 'Training' })
-    if (this.retuned) changes.tune = { ...this.tune }
+    if (this.retuned) changes.tune = { ...this.tune,
+      vwtMono: this.code === 'VWT' ? this.tune.vwtMono : this.initialTune.vwtMono }
     const perks = this.perks
     const stowed = this.stowed
     if (stowed) perks.stowed = stowed
@@ -195,7 +208,7 @@ export function planEditor(plan, ui, commit) {
     '<div class="spread sub" id="planEnds"></div><div id="planGoal" aria-live="polite"></div></div>' +
     (d.pool ? '<div id="laneStyles" role="group" aria-label="Dynamic disciplines" class="finChoice">' +
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
-    '</div>' : depthChoices(plan.code)) +
+    '</div>' : depthChoices(plan.code) + returnFins(plan.tune.vwtMono)) +
     '<div id="planKit"></div><div id="planFace"></div><div class="planDetails" aria-live="polite">' +
     '<div id="planRig"></div><div id="planNote"></div></div>' +
     '<button id="editBalance" aria-controls="planBalance">' + icon('sliders',18) +
@@ -238,6 +251,10 @@ export function planEditor(plan, ui, commit) {
     slider.hidden = q('planEnds').hidden = lo === hi
     q('planEnds').innerHTML = '<span>' + pretty(plan.code, lo) + '</span><span>' + pretty(plan.code, hi) + '</span>'
     if (d.pool) q('laneStyles').hidden = !plan.hasFinShortcuts
+    else {
+      q('returnFins').hidden = plan.code !== 'VWT'
+      sheet.querySelector('.depthChoice').hidden = plan.code === 'VWT'
+    }
     for (const b of sheet.querySelectorAll('[data-slot]'))
       b.setAttribute('aria-pressed', String(+b.dataset.slot === plan.slot))
     for (const b of sheet.querySelectorAll('[data-style]'))
@@ -308,6 +325,8 @@ export function planEditor(plan, ui, commit) {
   }
   for (const button of sheet.querySelectorAll('[data-slot]'))
     button.onclick = () => { plan.wear(+button.dataset.slot); refresh() }
+  for (const radio of sheet.querySelectorAll('input[name=returnFin]'))
+    radio.onchange = () => { plan.wear(+radio.value); refresh() }
   for (const button of sheet.querySelectorAll('[data-style]'))
     button.onclick = () => { plan.discipline(button.dataset.style); refresh() }
   q('planDiscipline').onchange = e => { plan.discipline(e.target.value); refresh() }

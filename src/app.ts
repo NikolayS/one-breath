@@ -4,9 +4,9 @@ import { payShare, settleTraining, fitness } from './training.ts'
 import { bindProfile, profileChart, reserveBreakdown } from './dive-profile.ts'
 import { afterDive, keepRecovery, moreTired, recoveryAt, reserveNeeded, restAdvice, restUntil } from './recovery.ts'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult, onward, nextDive, nextLine } from './training-view.ts'
-import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.ts'
+import { stock, tuning, fitKeys, kitLabel, pitchLabel, returnBlade } from './balance.ts'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.ts'
-import { SurfacePlan, planEditor, rigLabel, depthChoices, buoyControls, goalLine, riskLine } from './at-buoy.ts'
+import { SurfacePlan, planEditor, rigLabel, depthChoices, returnFins, buoyControls, goalLine, riskLine } from './at-buoy.ts'
 import { addPlayStyle } from './play-style.ts'
 import { howToPlay, quickHelp } from './how-to-play.ts'
 import { lesson, learning, learned } from './first-dive.ts'
@@ -55,7 +55,7 @@ import { planRestore, applyRestore, markAfterFailure } from './restore.ts'
 import { SharedSave } from './tabs.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
-import { turnAge, events, distanceText, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
+import { turnAge, events, fittedEvent, distanceText, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
 import { slots, gear, bonus, gain, needs, loadout, fresh, buy, extendKit, noteSpent, applies, studioTiles } from './equipment.ts'
@@ -352,7 +352,7 @@ function menuView(keep = true) {
       icon('globe') + '<span>All sites</span>',
       'allSites ' + (s.id > 4 && !s.indoor ? 'active' : ''),
     )
-  const event = events[state.code]
+  const event = fittedEvent(events[state.code], state.tune)
   const gearIndex = event.style === 'mono' ? 1 : event.style === 'bi' ? 0 : 3
   const item = loadout(state,event).set[gearIndex]
   const kitName = (item.price ? item.brand + ' ' : '') + item.name + (gearIndex === 3 && !/suit/i.test(item.name) ? ' wetsuit' : '')
@@ -609,7 +609,12 @@ function floaters() {
   }
   requestAnimationFrame(frame)
 }
-let config: Pick<ReturnType<typeof fresh>, 'code' | 'system' | 'target' | 'site' | 'mode' | 'race' | 'assist' | 'lighting' | 'headTorch'>
+let config: Pick<ReturnType<typeof fresh>, 'code' | 'system' | 'target' | 'site' | 'mode' | 'race' | 'assist' | 'lighting' | 'headTorch'> & { vwtMono?: number }
+// The address carries the return method, never the other player's kit.
+function fitReturn(mono = 0) {
+  if (state.code === 'VWT' && mono !== (state.tune?.vwtMono ?? 0))
+    state.tune = { ...state.tune, vwtMono: mono }
+}
 function setup(first = true, previousTarget = null) {
   if (first)
     config = {
@@ -622,6 +627,7 @@ function setup(first = true, previousTarget = null) {
       assist: state.assist,
       lighting: state.lighting,
       headTorch: state.headTorch,
+      vwtMono: tuning(state.tune).vwtMono,
     }
   const c = config,
     e = events[c.code],
@@ -660,7 +666,7 @@ function setup(first = true, previousTarget = null) {
         'Discipline',
       ) +
       '</label>' +
-      (e.pool ? '' : depthChoices(c.code)) +
+      (e.pool ? '' : c.code === 'VWT' ? returnFins(c.vwtMono) : depthChoices(c.code)) +
       '<p class="sub">' +
       e.desc +
       '</p>' + rigLabel(e, null, icon) +
@@ -738,6 +744,8 @@ function setup(first = true, previousTarget = null) {
   if(chart)chart.ontoggle=updateStation
   for (const radio of sheet.querySelectorAll('input[name=system]'))
     radio.onchange = () => (c.system = radio.value)
+  for (const radio of sheet.querySelectorAll('input[name=returnFin]'))
+    radio.onchange = () => (c.vwtMono = +radio.value)
   $('#venue').onchange = (ev) => {
     c.site = +ev.target.value
     const v = sites[c.site]
@@ -1237,7 +1245,9 @@ function action(raw) {
     return setup(false)
   }
   if (a === 'apply' || a === 'applystart') {
-    Object.assign(state, config, { tour: -1 })
+    const { vwtMono, ...plan } = config
+    Object.assign(state, plan, { tour: -1 })
+    fitReturn(vwtMono)
     close()
     menuView()
     if (a === 'applystart') start()
@@ -1522,7 +1532,7 @@ async function applyAtSurface(plan) {
     game.querySelector('.program')?.remove()
     game.querySelector('.viewfinder')?.remove()
     bindDiveView()
-    if (next.code !== before.code || next.target !== before.target)
+    if (next.code !== before.code || next.target !== before.target || next.e.style !== before.e.style)
       shareBuoy(true, scene.state.view === 2)
     save()
     drawHud()
@@ -1601,7 +1611,7 @@ function surfaceNow() {
 }
 function shareBuoy(replace: boolean, firstPerson: boolean) {
   const { site, code, target, lighting } = state
-  share('surface', { site, code, target, firstPerson, lighting }, replace)
+  share('surface', { site, code, target, firstPerson, lighting, vwtMono: state.tune?.vwtMono }, replace)
 }
 function setCamera(next = (scene.state.view + 1) % views.length) {
   if (dive?.drift) {
@@ -1654,8 +1664,7 @@ async function start(floating = false, firstPerson = false) {
   if (checkingPhone) deviceCheck = new DeviceCheck(performance.now())
   close()
   if (floating) share('float', state.site)
-  else if (firstPerson || state.view === 2) shareBuoy(false, true)
-  else share('surface', state)
+  else shareBuoy(false, firstPerson || state.view === 2)
   activateAudio()
   inplay = true
   paused = false
@@ -1666,7 +1675,7 @@ async function start(floating = false, firstPerson = false) {
   $('#world').hidden = true
   const code = state.code,
     site = sceneSite(sites[state.site], snapshot(sites[state.site])),
-    e = events[code]
+    e = fittedEvent(events[code], state.tune)
   dive = new Dive({
     code,
     target: state.target,
@@ -1854,7 +1863,7 @@ function bindDiveView() {
   ruler.replaceChildren($('#index'))
   dive.pacer = state.paceMarker !== false && dive.opts.mode === 'Training' &&
     previousDive(state.logs, { site: dive.site.id, code: dive.code, target: dive.target,
-      system: dive.rules.name, assist: dive.assist }, -1, true)
+      system: dive.rules.name, assist: dive.assist, kit: dive.gear }, -1, true)
   for (let i = 0; i <= 10; i++)
     ruler.insertAdjacentHTML('beforeend', '<span style="top:' + i * 10 + '%">' +
       (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
@@ -2418,7 +2427,7 @@ function drawHud() {
           ? 'Ride the ' +
             (d.code === 'SKA' ? 'stone.' : 'sled.') +
             (d.assist ? '' : ' Tap E to equalize.') +
-            ' Take the tag at the plate.'
+            (d.code === 'VWT' ? ' Tag, then kick up in your ' + returnBlade(d.gear).toLowerCase() + '.' : ' Take the tag at the plate.')
           : (d.code === 'CNF' ? 'Tap Stroke for a pull and kick. Hold to repeat.' :
             d.code === 'FIM' ? 'Tap Pull, glide, then tap again while you still move. Or just hold.' :
             'After the countdown, tap or hold to swim.') + (d.assist ? '' : ' Tap E to equalize.')
@@ -3378,6 +3387,7 @@ function logbook(which) {
                 l.code +
                 ' · ' +
                 pretty(l.code, l.result) +
+                (l.code === 'VWT' ? ' · ' + returnBlade(l.kit) : '') +
                 '</b><small>' +
                 sites[l.site].name +
                 ' · ' +
@@ -3466,7 +3476,8 @@ function shop(s = shopSlot, query = '', filter = 'All items', brand = '') {
   shopBrand = brand
   shopQuery = query
   shopFilter = filter
-  const { set: kit, perks } = loadout(state, events[state.code])
+  const event = fittedEvent(events[state.code], state.tune)
+  const { set: kit, perks } = loadout(state, event)
   let html =
     pageTop('Gear shop', btn('workshop', icon('sliders', 18) + 'Tune kit', 'primary')) +
     '<div class="tabs shopTabs">' +
@@ -3515,7 +3526,7 @@ function shop(s = shopSlot, query = '', filter = 'All items', brand = '') {
               if (shopFilter === 'Affordable' && (g.price > state.credits || state.owned.includes(g.id) || locked(g)))
                 return false
               if (shopFilter === 'Owned' && !state.owned.includes(g.id)) return false
-              if (shopFilter.startsWith('For ') && !applies(g.s, events[state.code]) &&
+              if (shopFilter.startsWith('For ') && !applies(g.s, event) &&
                 g.s !== 6 && !lensStyle(g.id)) return false
               return folded([g.slot, g.brand, g.name, description(g)].join(' ')).includes(q)
             })
@@ -3611,11 +3622,12 @@ async function product(id) {
   const fins = g.s === 1 || (g.s === 0 && modelled(g))
   const buoy = g.s === 10 && modelled(g)
   const model = inspected(g)
-  const ev = events[state.code]
+  const ev = fittedEvent(events[state.code], state.tune)
   const proposed = loadout(test, ev).perks
   const diff = kitEffects(proposed, loadout(state, ev).perks)
   const inactive = (g.s === 7 && !proposed.beltKg) || (g.s === 8 && !proposed.neckKg)
-  const compare = !applies(g.s, ev) ? 'No bonus in this event' : inactive
+  const compare = !applies(g.s, ev) ? (state.code === 'VWT' && g.s < 2
+    ? 'Choose ' + (g.s === 1 ? 'Monofin' : 'Bifins') + ' for the ascent in Dive setup.' : 'No bonus in this event') : inactive
     ? 'Set a weight in Tune kit to use this item' : diff || 'No change in stats'
   show(
     'item',
@@ -4423,7 +4435,7 @@ async function archTrip() {
   try {
     activateAudio()
     const { exploreArch } = await import('./arch-swim.ts')
-    const event = events[state.code].style === 'mono' ? events.CWT : events.CWTB
+    const event = fittedEvent(events[state.code], state.tune).style === 'mono' ? events.CWT : events.CWTB
     game.replaceChildren()
     stopBroadcast = exploreArch(game, state, loadout(state, event, sites[1]).perks, event.style, save, back, bindSound)
   } catch (error) {
@@ -4533,14 +4545,17 @@ async function expedition(zone, subject) {
 
 async function workshop() {
   const draft = tuning(state.tune)
+  const event = fittedEvent(events[state.code], draft)
+  const style = event.style
   const option = (id, title, choices, value = draft[id]) =>
     '<label>' + label(title) + select(id, choices, value, title) + '</label>'
   const controls =
     option(
       'blades',
       'Stroke',
-      [['bi', 'Bifins'], ['mono', 'Monofin'], ['bare', 'No fins'], ['pull', 'FIM · Line pull']],
-      ['mono', 'bare', 'pull'].includes(events[state.code].style) ? events[state.code].style : 'bi',
+      [['bi', 'Bifins'], ['mono', 'Monofin'], ['bare', 'No fins'], ['pull', 'FIM · Line pull'],
+        ['vwtBi', 'VWT · Bifins'], ['vwtMono', 'VWT · Monofin']],
+      event.finReturn ? (style === 'mono' ? 'vwtMono' : 'vwtBi') : ['mono', 'bare', 'pull'].includes(style) ? style : 'bi',
     ) +
     option(
       'waterTest',
@@ -4591,20 +4606,24 @@ async function workshop() {
     const pool = site === 4
     const stroke = $('#blades')
     stroke.querySelector('[value="bare"]').textContent = pool ? 'DNF · No fins' : 'CNF · No fins'
-    if (pool && stroke.value === 'pull') stroke.value = 'bare'
-    stroke.querySelector('[value="pull"]').disabled = pool
-    const style = stroke.value
+    for (const [test, lane] of [['pull', 'bare'], ['vwtBi', 'bi'], ['vwtMono', 'mono']]) {
+      if (pool && stroke.value === test) stroke.value = lane
+      stroke.querySelector('[value="' + test + '"]').disabled = pool
+    }
     const code = (pool ? { mono: 'DYN', bi: 'DYNB', bare: 'DNF' } :
-      { mono: 'CWT', bi: 'CWTB', bare: 'CNF', pull: 'FIM' })[style]
+      { mono: 'CWT', bi: 'CWTB', bare: 'CNF', pull: 'FIM', vwtBi: 'VWT', vwtMono: 'VWT' })[stroke.value]
     const controls = $('#studioFields')
     if (controls.dataset.site !== String(site)) {
       controls.innerHTML = fitFields(events[code], sites[site], draft, select)
       controls.dataset.site = site
     }
-    $('#flex').disabled = style === 'bare' || style === 'pull'
+    $('#flex').disabled = stroke.value === 'bare' || stroke.value === 'pull'
     for (const key of ['flex', 'color', ...fitKeys(events[code], sites[site])]) draft[key] = +$('#' + key).value
-    const result = trial(state, draft, code, site),
-      base = trial(state, stock, code, site)
+    // Isolate the tuning change by using the same return fins on both
+    // runs. Trying a stroke here leaves the player's dive plan intact.
+    const test = fit => trial(state, code === 'VWT' ?
+      { ...fit, vwtMono: +(stroke.value === 'vwtMono') } : fit, code, site)
+    const result = test(draft), base = test(stock), style = result.style
     studioView?.set(result)
     const fins = result.kit.set[+(style === 'mono')],
       suit = result.kit.set[3]
@@ -4612,6 +4631,7 @@ async function workshop() {
       '<br>' + esc(suit.brand + ' ' + suit.name) + ' · ' + result.kit.perks.suitMm + ' mm'
     $('#fitHelp').textContent = (pool
       ? 'Waist and neck weights change lift and pitch. Holding the lane against either costs reserve.'
+      : code === 'VWT' ? 'The sled carries you down. This preview shows the ascent. Choose your fins in Dive setup.'
       : 'A thicker suit adds lift and saves reserve in cold water. More belt weight helps descent and adds work on ascent.') +
       ' Trials use your diver’s lung volume with fixed endurance.'
     function delta(value, unit) {
@@ -4796,6 +4816,7 @@ async function followLink() {
           state.code = option.code
           state.target = option.target
         }
+        fitReturn(option.vwtMono)
       } else if ((option?.site ?? option) !== state.site) selectSite(option?.site ?? option)
       if (option?.lighting) state.lighting = option.lighting
       return start(page === 'float', option?.firstPerson)

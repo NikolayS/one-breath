@@ -1,8 +1,11 @@
 import type { Kit } from './engine.ts'
+import { returnBlade } from './balance.ts'
 
 // Phase boundaries and depth samples come from the same film as the replay.
 // Keep the summary small enough to survive eviction of the full recording.
 export const depthEvents = ['CWT', 'CWTB', 'FIM', 'CNF']
+// VWT also has a tag and a self-powered return, but the descent is a ride.
+const depthSplits = (code: string) => code === 'VWT' || depthEvents.includes(code)
 const dynamicEvents = ['DYN', 'DYNB', 'DNF']
 export type Splits = {
   ms: number[]
@@ -60,15 +63,19 @@ function turnTime(plate, up) {
 }
 export function legTimes(log): Splits | null {
   if (dynamicEvents.includes(log.code)) return lengths(log)
-  if (!depthEvents.includes(log.code)) return null
+  if (!depthSplits(log.code)) return null
   if (log.legs) return log.legs
   const frames = log.film
-  if (!frames?.length) return null
+  if (!Array.isArray(frames) || !frames.length || !frames.every(Array.isArray)) return null
   const plate = frames.find(r => r[6] === 1)
   const up = frames.find(r => r[6] === 2)
   const end = frames.find(r => r[6] === 6)
   if (!plate || !up?.[10] || !end || !(plate[0] > 0 && plate[0] <= up[0] && up[0] < end[0])) return null
   const lastPlate = frames[frames.indexOf(up) - 1]
+  // Recover legacy VWT splits only when the film has a coherent turn.
+  // A damaged recording must not block a save while older films are trimmed.
+  if (lastPlate?.[6] !== 1 || lastPlate[0] < plate[0] || lastPlate[0] > up[0] ||
+    ![plate, lastPlate, up, end].every(r => Number.isFinite(r[0]) && Number.isFinite(r[3]))) return null
   const turn = turnTime(lastPlate, up)
   const left = turn < up[0] ? lastPlate[3] : up[3]
   // Reserve is recorded in tenths of a point. Older logs started full.
@@ -86,14 +93,16 @@ const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg
   'neoprene', 'trim', 'flex', 'optic']
 export function sameSetup(a: Setup, b: Setup) {
   return a.mode === b.mode && a.kit && b.kit && a.weather?.water === b.weather?.water &&
+    returnBlade(a.kit) === returnBlade(b.kit) &&
     !!a.kit.clip === !!b.kit.clip && effects.every(k => a.kit[k] === b.kit[k])
 }
 
 export function previousDive(logs, plan, before = -1, needFilm = false) {
   const pool = dynamicEvents.includes(plan.code)
-  if (!pool && !depthEvents.includes(plan.code)) return null
+  if (!pool && !depthSplits(plan.code)) return null
   return logs.find((l, i) => i > before && l.card === 'white' && l.site === plan.site &&
     l.code === plan.code && l.target === plan.target && l.system === plan.system &&
+    (plan.code !== 'VWT' || returnBlade(l.kit) === returnBlade(plan.kit)) &&
     (pool || !!l.assist === !!plan.assist) && (!needFilm || l.film?.length) && legTimes(l)) || null
 }
 
@@ -134,7 +143,9 @@ export function legStart(legs: Splits, index: number) {
 export const lengthLabel = (index: number, target: number) => 50 * index + '–' + Math.min(target, 50 * (index + 1)) + ' m'
 
 const total = list => list.reduce((a, b) => a + b, 0)
-const elapsed = ms => (Math.round(ms / 100) / 10).toFixed(1) + ' s'
+// A quick tap can land in the same recorded frame as the tag. The
+// tenth-second display cannot resolve that interval to an exact zero.
+const elapsed = ms => ms < 50 ? '&lt;0.1 s' : (Math.round(ms / 100) / 10).toFixed(1) + ' s'
 // Use the same film timestamp and precision for the result and its
 // breakdown. The live clock truncates seconds and can be one second behind.
 export function splitClock(log) {
@@ -154,7 +165,10 @@ export function splitCard(logs, log, playIcon) {
   const ref = other && legTimes(other)
   const playable = index >= 0 && log.film?.length
   const sum = total(legs.ms)
-  const labels = legs.wait ? legs.ms.map((_, i) => lengthLabel(i, log.target)) : ['Descent', 'At plate', 'Ascent']
+  const sled = log.code === 'VWT'
+  const title = legs.wait ? 'Pool splits' : sled ? 'VWT · ' + returnBlade(log.kit) : 'Dive splits'
+  const labels = legs.wait ? legs.ms.map((_, i) => lengthLabel(i, log.target)) :
+    [sled ? 'Sled' : 'Descent', 'At plate', 'Ascent']
   const rows = labels.map((name, i) => {
     const spent = (legs.spent[i] / 10).toFixed(1)
     const change = ref ? delta((legs.ms[i] - ref.ms[i]) / 1000) + ' s' : ''
@@ -166,7 +180,7 @@ export function splitCard(logs, log, playIcon) {
       : '<div class="splitRow">' + cells + '</div>'
   }).join('')
   return '<section class="legCard' + (legs.wait ? ' lengths' : '') + (ref ? ' paired' : '') +
-    '"><div class="spread"><h3>' + (legs.wait ? 'Pool splits' : 'Dive splits') + '</h3>' +
+    '"><div class="spread"><h3>' + title + '</h3>' +
     '<b>' + elapsed(sum) + '</b></div><div class="legStrip" aria-hidden="true">' +
     legs.ms.map(v => '<i style="flex:' + v + '"></i>').join('') +
     '</div><div class="splitRow splitKey"><span>' + (legs.wait ? 'Length' : 'Phase') + '</span><span>Time</span><span>Spent</span>' +

@@ -2372,12 +2372,17 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .film .label {
   margin-bottom: 5px;
 }
-.film #returnPace {
+.film .returnChoices {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 7px 0 2px;
+  gap: 5px;
+}
+.film .returnChoices button {
   display: flex;
   align-items: center;
   min-height: 34px;
   padding: 0 9px;
-  margin: 7px 0 2px;
   background: #031d30cf;
   color: #78f6e3;
   border: 1px solid #78f6e380;
@@ -2385,7 +2390,7 @@ button.diveMoment:hover { border-color: var(--aqua); }
   font-size: 13px;
   white-space: nowrap;
 }
-.film #returnPace[aria-pressed=true] { background: #12494d; color: white }
+.film .returnChoices [aria-pressed=true] { background: #12494d; color: white }
 .scrub {
   position: absolute;
   bottom: 4vh;
@@ -4535,6 +4540,28 @@ button.diveMoment:hover { border-color: var(--aqua); }
   }
   #hud.airing:not(.ready):not(.count):not(.protocol) .program {
     display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Leave a channel between the two preview controls and the toolbar so
+     the blade stays visible above the diver on the sled. */
+  .film:not(.airing) .diveHead:has(#returnBlade) .row {
+    max-width: 40vw;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .film:not(.airing) .diveHead:has(#returnBlade) > :first-child {
+    max-width: 36vw;
+  }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  .film:not(.airing) .diveHead:has(#returnBlade) > :first-child {
+    max-width: 43vw;
+  }
+  .film .returnChoices:has(#returnBlade) button {
+    padding-inline: 6px;
+    font-size: 12px;
   }
 }
 

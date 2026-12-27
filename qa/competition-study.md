@@ -94,7 +94,9 @@ The CNF examples took almost identical time for depths 11 m apart. The DYN 276 m
 | NLT | Tanya Streeter | 160 | 3:26 | 206 | [Guinness, Turks and Caicos 2002][streeter] |
 | NLT | Loïc Leferme | 162 | 3:36 | 216 | [AIDA record reported in 2002][leferme] |
 
-The game uses bifins for VWT and adds manual release for NLT. Keep these examples separate from matched-equipment checks. The published [Carol Schrappe 101 m in 2:26][red] received a red card on that attempt, so it is excluded.
+The standard VWT test uses bifins. Run `bun qa/competition-splits.ts --monofin` to repeat the same cases with the game's monofin. Both options use the same weighted sled and exclude rope pulls. [AIDA rules v14, §2.1][sled-rules] allowed both fin types and rope pulls, so a matching target alone does not identify the return technique. The game adds manual release for NLT. The published [Carol Schrappe 101 m in 2:26][red] received a red card on that attempt, so it is excluded.
+
+[sled-rules]: https://www.freedivingcompetition.com/uploads/1/3/9/9/13998175/aida_international_competition_rules_v14.pdf#page=7
 
 [25]: https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
 [24]: https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf

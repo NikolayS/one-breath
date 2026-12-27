@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
-import { damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile, trimLogs } from '../src/profile.ts'
 import { SharedSave, keptKey } from '../src/tabs.ts'
 import { applyRestore, markAfterFailure, planRestore } from '../src/restore.ts'
 import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
@@ -82,6 +82,28 @@ for (const k of ['credits', 'owned', 'earlier', 'equipped', 'training', 'surveys
   assert.deepEqual(back.profile[k], json(player[k]), k)
 assert.equal(back.profile.logs.length, Object.keys(events).length)
 assert.deepEqual(back.photos, [['0-1', picture]])
+// The recorded blade and the spare on the buoy can differ from today's kit.
+{
+  const old = player.logs.find(log => log.code === 'VWT')
+  const ascent = { ...player, tune: { vwtMono: 1 } }
+  const kit = loadout(ascent, events.VWT).perks
+  const copy = readBackup(writeBackup({ ...ascent, logs: [old, { ...old, kit }] }, () => '')).profile
+  const [pair, mono] = copy.logs
+  assert.equal(copy.tune.vwtMono, 1)
+  assert.equal(new Dive({ code: 'VWT', target: 10, perks: pair.kit }).e.style, 'bi')
+  assert.equal(new Dive({ code: 'VWT', target: 10, perks: mono.kit }).e.style, 'mono')
+  assert.equal(mono.kit.finVariant, kit.finVariant)
+  const [legacy, same] = trimLogs([{ ...pair, legs: undefined }, mono], 0, 0)
+  assert(!legacy.film && !same.film)
+  assert(legacy.legs && same.legs)
+  assert.deepEqual(legacy.legs, pair.legs)
+  assert.deepEqual(same.legs, mono.legs)
+  assert.equal(trimLogs([{ ...pair, legs: undefined, film: [null] }], 0, 0)[0].legs, undefined)
+  const upFirst = [pair.film.find(row => row[6] === 2), ...pair.film]
+  assert.equal(trimLogs([{ ...pair, legs: undefined, film: upFirst }], 0, 0)[0].legs, undefined)
+  const parked = cleanLog({ ...old, kit: { ...old.kit, stowed: { id: '1-1', finVariant: 1 } } })
+  assert.deepEqual((parked.kit as any).stowed, { id: '1-1', finVariant: 1, mono: true })
+}
 assert.deepEqual([back.savedAt, back.skipped, back.rings], [1_800_000_000_000, 0, 7])
 const settled = extendKit(restoreProfile(fresh(), back.profile))
 assert.equal(settled.credits, player.credits)

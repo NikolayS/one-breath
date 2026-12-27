@@ -121,8 +121,11 @@ export function cleanLog(v: unknown) {
     (!pool || (wait.length === parts && wait.every(x => x === null || finite(x)))))
     optional.legs = pool ? { ms, spent, wait } : { ms, spent }
   const stowed = record(record(l.kit)?.stowed)
-  if (optional.kit && gear.some(g => g.id === stowed?.id))
-    (optional.kit as Loose).stowed = { ...numbers(stowed), id: stowed.id }
+  // Derive the blade from the stored slot. Earlier exports dropped the
+  // boolean and rendered a parked monofin as two separate fins.
+  const parked = stowed && gear.find(g => g.id === stowed.id && g.s < 2)
+  if (optional.kit && parked)
+    (optional.kit as Loose).stowed = { ...numbers(stowed, [], ['finVariant', 'bifinVariant']), id: parked.id, mono: parked.s === 1 }
   // The scorecard shows these three together. Older dives have none of them.
   const kit = optional.kit as Loose
   if (kit && !['suitMm', 'beltKg', 'neckKg'].every(k => finite(kit[k]))) delete kit.suitMm

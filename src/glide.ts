@@ -62,7 +62,7 @@ class StrokeControl {
     this.response = 0
   }
   press(d) {
-    // VWT swims back in bifins. Never queue a kick on the sled.
+    // VWT swims back under fin power. Never queue a kick on the sled.
     if ((d.sled && !d.up) || d.lineReleased) return
     if (d.phase === 'count' || d.braking) {
       this.queued = true

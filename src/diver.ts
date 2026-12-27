@@ -445,8 +445,9 @@ function basePose(d, cycle: number, time: number) {
     pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
     // Load the hips as the hand takes the line. The ankles follow later.
     finnedDepth: d.finnedDepth,
-    // Shape the kicks only between leaving and regaining the surface.
-    effort: d.finnedDepth && !surface && !ready ? strokeEffort(d, up, turn) : undefined,
+    // On a variable-weight dive the blade only works after sled release.
+    effort: (d.finnedDepth || (d.e.finReturn && up)) && !surface && !ready
+      ? strokeEffort(d, up, turn) : undefined,
     gatherLoad: d.finnedDepth && !surface && (!up || d.tag || early)
       ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
@@ -475,7 +476,8 @@ function basePose(d, cycle: number, time: number) {
     finish,
     glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : finish?.glance ?? 0,
     unhook: d.sled ? carry * smooth((launch - .11) / .56) : 0,
-    stoneEntry: d.code === 'SKA' ? carry * smooth((launch - .85) / .5) * (1 - smooth((launch - 1.55) / .57)) : 0,
+    sledEntry: d.code === 'SKA' || (d.sled && d.e.style === 'mono')
+      ? carry * smooth((launch - .85) / .5) * (1 - smooth((launch - 1.55) / .57)) : 0,
     sledGrip: d.sled ? carry * smooth((launch - .74) / .72) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
     stepOff: d.code === 'SKA' && up && !surface

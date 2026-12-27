@@ -70,13 +70,14 @@ function shade(eye: ReturnType<typeof V>, points: ReturnType<typeof V>[]) {
 const failed = new Set<string>(), mm = (v: number) => (1000 * v).toFixed(0)
 const degrees = 180 / Math.PI
 let frames = 0
-for (const [code, site, target, hold] of [['CWT', 0, 80, 0], ['CWT', 0, 10, 0], ['CWT', 1, 90, 5], ['CWTB', 0, 80, 0], ['CWTB', 0, 10, 0],
+for (const [code, site, target, hold, vwtMono] of [['CWT', 0, 80, 0], ['CWT', 0, 10, 0], ['CWT', 1, 90, 5], ['CWTB', 0, 80, 0], ['CWTB', 0, 10, 0],
   ['CNF', 0, 80, 0], ['CNF', 0, 10, 0], ['FIM', 0, 80, 0], ['FIM', 0, 10, 0], ['VWT', 1, 80, 0], ['VWT', 1, 10, 0],
+  ['VWT', 1, 80, 0, 1], ['VWT', 1, 10, 0, 1],
   ['NLT', 1, 80, 0], ['NLT', 1, 10, 0], ['SKA', 1, 80, 0], ['SKA', 1, 10, 0]] as const) {
-  const d = scene.dive = new Dive({ site: sites[site], code, target })
-  const log = demo(code, site, target, {}, 'AIDA', undefined, 0, hold), movie = timeline(log)
+  const d = scene.dive = new Dive({ site: sites[site], code, target, perks: { vwtMono } })
+  const log = demo(code, site, target, { vwtMono }, 'AIDA', undefined, 0, hold), movie = timeline(log)
   const start = log.film.find(row => row[6] === 1)![0] / 1000, turn = log.film.find(row => row[6] === 2)![0] / 1000
-  const label = `${code} ${target} m`
+  const label = `${code}${vwtMono ? ' mono' : ''} ${target} m`
   const need = (fine: boolean, text: string) => { if (!fine) failed.add(label + ': ' + text) }
   const plate = V(0, -target - .895, -.263), tilt = arm.end.quaternion.clone().setFromAxisAngle(V(1, 0, 0), .12)
   const most = { wrist: 0, far: 0, through: 0, thumb: 0, index: 0, middle: 0, cross: -1, jump: 0, swing: 0, plate: 1 }

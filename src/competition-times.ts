@@ -125,7 +125,7 @@ function panel(rows: readonly Performance[], log?: Result) {
   const format = speedEvent ? raceClock : clock
   const context = code === 'SKA' ? 'Times include the team haul.' :
     code === 'NLT' ? 'Historical sled dives. Lift equipment and release times vary.' :
-    code === 'VWT' ? 'The game uses bifins for the ascent. These athletes used different return techniques.' :
+    code === 'VWT' ? 'Choose bifins or a monofin for the ascent. Some historical dives also used rope pulls.' :
     code === 'DYN' ? 'Kardašević used her monofin throughout. Kozerska added arm strokes. The game models monofin propulsion.' :
     speedEvent ? 'The race clock includes every wall stop.' + (speedEvent === 16 ? ' Historical format.' : '') : ''
   const row = (name: string, metres: number, time: number, source?: string) => {

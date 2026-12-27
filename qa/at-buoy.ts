@@ -114,6 +114,53 @@ off.drift = null
 off.start()
 assert.equal(deeper.build(), null, 'cannot change setup during countdown')
 
+// In VWT the blade changes the return, not the event or plate position.
+// An upgrade in the other slot must neither contribute nor be discarded.
+{
+  const saved = fresh()
+  saved.owned.push('1-7')
+  saved.tune = { freshKg: 1.5, saltKg: 3.5 }
+  const original = new Dive({ code: 'VWT', target: 60, site: sites[1],
+    perks: loadout(saved, events.VWT, sites[1]).perks })
+  const ascent = new SurfacePlan(original, saved)
+  const snapshot = structuredClone(saved)
+  ascent.wear(-1)
+  assert.equal(ascent.build(), null)
+  ascent.wear(1)
+  assert.equal(ascent.fins.id, '1-0')
+  assert.equal(ascent.preview().e.style, 'mono')
+  assert.equal(ascent.preview().gear.beltKg, 3.5)
+  ascent.equip('1-7')
+  assert.equal(ascent.preview().gear.finVariant, 7)
+  assert.equal(ascent.preview().gear.bifinVariant, null)
+  assert.deepEqual(saved, snapshot)
+  const mono = ascent.build()
+  Object.assign(saved, mono.changes)
+  assert(mono.next.sled && mono.next.gear.speed > 0)
+  assert.equal(mono.next.e.lanyard, 'wrist')
+  assert.equal(mono.next.gear.stowed.id, '0-0')
+  assert.equal(mono.next.target, 60)
+  assert.equal(saved.tune.vwtMono, 1)
+  assert.equal(loadout(saved, events.CWTB, sites[1]).perks.finVariant, null)
+  const swap = new SurfacePlan(mono.next, saved)
+  swap.wear(0)
+  const pair = swap.build()
+  assert.equal(pair.next.code, 'VWT')
+  assert.equal(pair.next.e, events.VWT)
+  assert.equal(pair.next.gear.stowed.id, '1-7')
+  assert.equal(pair.next.gear.stowed.mono, true)
+  assert.equal(pair.next.gear.speed, original.gear.speed)
+  assert.equal(pair.changes.equipped[1], '1-7')
+  // A preview of the other blade followed by a switch to FIM must
+  // leave the VWT preference alone, even if the suit changes too.
+  swap.discipline('FIM')
+  assert(!swap.retuned && !swap.build().changes.tune)
+  swap.tune.suitMm = 2
+  assert.equal(swap.build().changes.tune.vwtMono, 1)
+  swap.discipline('VWT')
+  assert.equal(swap.build().changes.tune.vwtMono, 0)
+}
+
 const tour = { ...fresh(), mode: 'World tour', tour: 1, owned: [...fresh().owned, '0-1'] }
 const stage = new SurfacePlan(prepare(sites[0], tour), tour)
 stage.equip('0-1')

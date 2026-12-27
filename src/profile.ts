@@ -5,6 +5,7 @@ import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
 import { keepsGain } from './equipment.ts'
+import { legTimes } from './pace.ts'
 export const key = 'abyss.game.v1'
 export const damagedKey = key + '.damaged'
 // Second copies of the records and of the replays. See tabs.ts.
@@ -106,6 +107,11 @@ export const trims = [
 export const trimLogs = (logs, films: number, graphs: number) => logs.map((entry, i) => {
   if (i < films) return entry
   const shortened = { ...entry }
+  // Preserve newly available splits before retiring an older VWT film.
+  if (entry.code === 'VWT' && !entry.legs && entry.film) {
+    const legs = legTimes(entry)
+    if (legs) shortened.legs = legs
+  }
   delete shortened.film
   if (i >= graphs) shortened.trace = []
   return shortened

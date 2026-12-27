@@ -26,7 +26,7 @@ export function trial(state, tune, code, siteId) {
     d.tick(1 / 90, true)
   }
   const lift = [5, 10, 15, 20].map((depth) => ({ depth, force: d.buoyancyAt(depth) }))
-  return { dive: d, time: d.t, reserve: d.energy, style: event.style, kit, lift,
+  return { dive: d, time: d.t, reserve: d.energy, style: d.e.style, kit, lift,
     complete: d.phase === 'protocol' && d.progress >= d.target }
 }
 
@@ -40,7 +40,7 @@ export function preview(host, motion) {
   camera.position.set(0.12, -5, 4.44)
   camera.lookAt(0, -5, 0)
   let actor,
-    style, lane, rope: ReturnType<typeof straightGrip> | null,
+    style, lane, returnPeriod: number, rope: ReturnType<typeof straightGrip> | null,
     spin = 0.55,
     lastSpin,
     grab = null,
@@ -114,10 +114,10 @@ export function preview(host, motion) {
     }
     camera.lookAt(0, -5, 0)
     const noFins = !lane && style === 'bare'
-    const cycle = rope ? t / events.FIM.period : noFins ? t / events.CNF.period : t * .6
+    const cycle = rope ? t / events.FIM.period : noFins ? t / events.CNF.period : returnPeriod ? t / returnPeriod : t * .6
     if (rope) rope.offset = .94 - ((cycle * 2) % 1) * 1.72
     actor.animate({ style, cycle, power: lane ? .22 : rope || noFins ? 1 : .66,
-      time: t, pool: !!lane, rope, up: !!rope })
+      time: t, pool: !!lane, rope, up: !!rope || !!returnPeriod })
     sea.update(t, 5, camera)
     renderer.render(scene, camera)
   }
@@ -133,6 +133,7 @@ export function preview(host, motion) {
       actor = new Athlete(scene, sea, result.kit.perks)
       width = 0
       style = result.style
+      returnPeriod = result.dive.e.finReturn ? result.dive.e.period : 0
       rope = null
       if (style === 'pull') {
         const line = new T.Mesh(new T.CylinderGeometry(.0105, .0105, 6, 10),

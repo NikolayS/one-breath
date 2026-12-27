@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { timeline, demo } from '../src/film.ts'
-import { legTimes, legStart, previousDive, paceAt, splitCard } from '../src/pace.ts'
+import { legTimes, legStart, previousDive, paceAt, sameSetup, splitCard } from '../src/pace.ts'
 import { waterline, signals } from '../src/surface.ts'
 import { strokePose } from '../src/diver.ts'
 import { Dive, events } from '../src/engine.ts'
@@ -46,7 +46,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'DNF', 'DYN']) {
 }
 
 const sum = values => values.reduce((a,b) => a + b, 0)
-for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT']) {
   const log = { ...demo(code, 9, 20, {}, 'AIDA'), card: 'white', assist: false }
   const legs = legTimes(log), end = log.film.at(-1)
   assert.equal(sum(legs.ms), end[0])
@@ -77,6 +77,28 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
   assert.match(markup, /last white card/)
   assert.equal(markup.match(/legReplay/g).length, 3)
 }
+// Separate pace comparisons by return technique, including an older
+// bifin recording without a blade selector or a stored split summary.
+{
+  const old = { ...demo('VWT', 1, 30, {}, 'AIDA'), mode: 'Training', card: 'white' }
+  const pair = { ...old, kit: { vwtMono: 0 } }
+  const mono = { ...old, ...demo('VWT', 1, 30, { vwtMono: 1 }, 'AIDA') }
+  const up = legTimes(mono), down = legTimes(pair)
+  assert.deepEqual(up.ms.slice(0, 2), down.ms.slice(0, 2))
+  assert(up.ms[2] < down.ms[2])
+  assert(sameSetup(old, pair) && !sameSetup(mono, pair))
+  assert.equal(previousDive([mono], pair), null)
+  assert.equal(previousDive([old, pair], mono, -1, true), null)
+  assert.equal(previousDive([mono, old], pair), old)
+  assert.equal(previousDive([pair, mono], mono, -1, true), mono)
+  const legacy = splitCard([pair, mono, old], pair, '')
+  assert.match(legacy, /VWT · Bifins.*Sled.*At plate.*Ascent.*last white card/)
+  const result = splitCard([mono, old], mono, '')
+  assert.match(result, /VWT · Monofin.*legReplay\.0-2/)
+  assert.doesNotMatch(result, /last white card/)
+  assert.equal(legTimes(demo('VWT', 1, 30, mono.kit, 'AIDA', undefined, 0, 0, 12)), null)
+  for (const code of ['NLT', 'SKA']) assert.equal(legTimes({ ...old, code }), null)
+}
 // Older saves could have a turn rounded to the nearest 10 ms and the
 // first ascent sample delayed by several hundred ms on slow displays.
 const legacyTurn = {code:'CWT', film:[
@@ -85,6 +107,7 @@ const legacyTurn = {code:'CWT', film:[
   [28000,0,0,612,0,0,6,0,0,1264,1],
 ]}
 assert.deepEqual(legTimes(legacyTurn), { ms: [12644,0,15356], spent:[185,0,203] })
+assert.match(splitCard([legacyTurn], legacyTurn, ''), /At plate.*&lt;0\.1 s/)
 assert.equal(paceAt(legacyTurn, 12.744).label, 'Last ↑')
 console.log('PASS · Depth splits, training pace, phase replays and legacy turn timing')
 const rows = new Set()

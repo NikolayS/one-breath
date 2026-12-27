@@ -1,6 +1,6 @@
 // Follow the stone and both sled disciplines through a descent, turn and return.
 import assert from 'node:assert/strict'
-import { Dive } from '../src/engine.ts'
+import { Dive, events } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { eliteProfile } from '../src/training.ts'
 import { sites } from '../src/world.ts'
@@ -100,3 +100,19 @@ assert.equal(fast.turnAt, soft.turnAt, 'An idle blade powered the sled')
 assert(fast.t < soft.t && fast.strokeCost > soft.strokeCost, 'Faster return should require more effort')
 console.log('VWT 60 m split', ride.down.toFixed(2), ride.up.toFixed(2), 'loaded',
   loaded.down.toFixed(2), loaded.up.toFixed(2), '145 m held', fast.t.toFixed(2), soft.t.toFixed(2))
+
+// Same site, ballast and held input. There is no propulsive stroke on
+// the ride. Only the leg back to the surface should change.
+for (const equipment of ['club', 'upgraded'] as const) {
+  const base = { hold: true, siteId: 24, equipment }
+  const pair = play('VWT', 60, base)
+  const mono = play('VWT', 60, { ...base, tune: { vwtMono: 1 } })
+  assert(mono.card === 'white' && pair.card === 'white')
+  assert.equal(mono.turnAt, pair.turnAt)
+  assert.equal(mono.rideSeconds, pair.rideSeconds)
+  assert.equal(mono.e.period, events.CWT.period)
+  assert(mono.e.style === 'mono' && pair.e.style === 'bi')
+  assert(mono.t < pair.t && mono.strokeCost > 0)
+  const early = play('VWT', 60, { ...base, earlyAt: 18, tune: { vwtMono: 1 } })
+  assert(!early.tag && early.turnAt < mono.turnAt && early.strokeCost > 0)
+}

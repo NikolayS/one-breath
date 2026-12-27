@@ -231,9 +231,9 @@ function lowerBody(body, p) {
       knee -= s * .119 * p.fold
     }
     if (p.handle) {
-      // Unpowered feet stream out behind the load. Let the two
-      // knees settle separately when the line changes speed.
-      const lag = time * 1.46 + s * .91
+      // Only separate fins settle independently behind the load.
+      // A monofin holds both ankles in pockets on the same blade.
+      const lag = time * 1.46 + (mono ? 0 : s * .91)
       hip += p.handle.load * (.025 * sin(lag) + .049 * (1 - p.flow))
       knee += p.handle.load * (.049 + .038 * sin(lag - .74) + .09 * (1 - p.flow))
     }
@@ -327,8 +327,9 @@ function lowerBody(body, p) {
     const width = spread + (mono ? 0 : p.learning * (bare ? .061 : .042 + .048 * p.rideBlend)) +
       trimKick * (.026 + .012 * sin(ph - .49)) + tow * (.048 + .024 * sin(time * 1.27 + .86 * s))
     const d = V(s * sin(width), -cos(hip) * cos(width), sin(hip) * cos(width))
-    // Pass both feet to the same side while reaching for the slab.
-    if (p.stoneEntry) d.addScaledVector(X, .18 * p.stoneEntry).normalize()
+    // Pass both feet to one side of the slab or sled cable. Keep the
+    // paired boots the same distance apart across the whole sweep.
+    if (p.sledEntry) d.addScaledVector(X, (mono ? .29 : .18) * p.sledEntry).normalize()
     // The pull is on one side of the body, so the free end swings to the
     // other. The shins arrive after the thighs.
     const sway = p.lead * (.047 * p.follow - .021 * p.haul)
@@ -336,12 +337,12 @@ function lowerBody(body, p) {
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
     const drift = mono
-      ? (s * 0.067 - hi.to.x) / mid.length
+      ? (s * 0.067 + .27 * (p.sledEntry || 0) - hi.to.x) / mid.length
       : s * ((bifins ? 0.024 : -0.046) + .014 * trail * sin(follow - 2.36) * power + 0.03 * pose + 0.27 * sweep +
         (frog ? frog.sweep - .025 * frog.close : 0))
     const c = sqrt(1 - drift * drift)
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
-    if (p.stoneEntry) shin.addScaledVector(X, .18 * p.stoneEntry).normalize()
+    if (p.sledEntry && !mono) shin.addScaledVector(X, .18 * p.sledEntry).normalize()
     if (trail) shin.applyAxisAngle(Z, 1.6 * sway).applyAxisAngle(Y, p.hipRoll)
     mid.set(hi.to, align(mid.unit, shin))
     // Water lengthens a relaxed ankle on the downbeat. On the way back the
@@ -446,6 +447,16 @@ function lowerBody(body, p) {
     }
     body.monoRoot.position.copy(body.legs[0].c).lerp(body.legs[1].c, 0.5)
     body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
+    if (p.sledEntry) {
+      // The ankles bank as they pass the bridle. Carry both pockets
+      // around that same axis so neither heel slips out of the blade.
+      const tilt = align(X, V().subVectors(body.legs[1].c, body.legs[0].c).normalize())
+      body.monoRoot.quaternion.premultiply(tilt)
+      for (const { lo, toes } of body.legs) {
+        lo.set(lo.pos, lo.q.premultiply(tilt))
+        toes.child(lo)
+      }
+    }
     // Water resists the trailing edge before the heels leave the surface.
     const drag = p.duck ? (p.duck.flex * .84 + .91 * pulse(p.duck.time, .24, .58, .86, 1.23)) * p.duck.blend : 0
     let phase = phi + snap * sin(phi - .63) + .052 * sin(2 * phi - 1.07) * legPower - 2.06 - load * .093,
@@ -2292,7 +2303,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // Re-solve for the curved index finger as the wrist rolls into contact.
   // The sled holds the shoulder farther back in variable weight. Ease in
   // the extra passes at full reach to avoid a jerk on release.
-  const extended = p.rideBlend && p.style === 'bi'
+  const extended = p.rideBlend && (p.style === 'bi' || p.mono)
   // On a rope pivot guide the hand farther into the lift so that it
   // does not snap back as the elbow begins to fold.
   // Let the free arm swing into range before pulling the fingertips to the tab.
@@ -2596,7 +2607,7 @@ export function articulate(body, params) {
     rope: params.rope,
     handle: params.handle,
     stoneRide: params.stoneRide,
-    stoneEntry: params.stoneEntry,
+    sledEntry: params.sledEntry,
     stepOff: params.stepOff || 0,
     unhook: params.unhook || 0,
     tab: params.tab,
@@ -2666,7 +2677,7 @@ export function articulate(body, params) {
     trunkPhase?: number, pelvis?: number, bladeLoad?: number, press?: number
     grasp?: number, tubePoint?: T.Vector3, unwind?: number, clipPinch?: number, clipPoint?: T.Vector3
   } = base
-  // Depth fins shape every stroke to the load. Pools, sleds, escorts and
+  // Depth fins shape every stroke to the load. Pools, sled rides, escorts and
   // the surface swim keep their own rhythm.
   const shaped = p.shaped = params.effort == null || p.safety ? 0 : (1 - p.drift) * (1 - pose)
   p.legs = p.blade = 1
