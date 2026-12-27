@@ -356,7 +356,16 @@ for (const system of ['AIDA', 'CMAS']) {
       const pose = strokePose(d, 0, rig.time)
       const eye = player.head.worldToLocal(camera.position.clone())
       const lifting = pose.remove > .23 && pose.remove < .8
-      assert(eye.distanceTo(V(0, .096, .155)) < (lifting ? .034 : .0001), label)
+      const pinching = d.pool && !d.sta && target % 50 === 0 && pose.unclip > 0 && pose.unclip < .87
+      assert(eye.distanceTo(V(0, .096, .155)) < (lifting || pinching ? .034 : .0001), label)
+      if (pinching) {
+        // At the wall favour the eye opposite the reaching hand, without
+        // moving forward through the lens or losing the clip as it comes off.
+        const across = d.laps % 2 ? eye.x : -eye.x
+        assert(across > -.0001 && Math.abs(eye.z - .155) < .0001, label + ' eye crossed the grip')
+        if (pose.unclip > .43 && pose.unclip < .54) assert(across > .028, label + ' palm across both eyes')
+      }
+      if (pose.unclip >= .48 && pose.unclip < .54) assert(player.clipMount?.visible, label + ' clip appeared late')
       if (lastEye) assert(eye.distanceTo(lastEye) < .0035, label + ' abrupt eye shift')
       lastEye = eye
       // The first clear view as the seal breaks should pass through a
