@@ -47,11 +47,12 @@ const shoulders = (d: Dive) => direction(d) > 0 ? -.8 : 0
 // athlete's own eyes and for every other camera. It stays close to the line, or
 // the safety swimmer leaves the picture on a phone. They come up `near`, clear
 // of the athlete's last pull, and ease back to their `post` over the first
-// breaths. There both faces and both raised hands fit side by side. `turn`
+// breaths. There both faces and both raised hands fit side by side, and the
+// answer stays clear of the mask in the athlete's other hand. `turn`
 // brings the shoulders round until the hand that answers clears their own hood. `orbit` is as far as
 // the lens can go before the athlete's hand covers the athlete's cheek.
 export const outside = {
-  near: { x: .84, z: .52, turn: -.55 }, post: { x: 1, z: .7, turn: -.85 },
+  near: { x: .84, z: .52, turn: -.55 }, post: { x: 1.08, z: .7, turn: -.95 },
   from: 4.3, over: 3.6, orbit: .125, bend: [V(-.9, 0, .3), V(.7, 0, .95)],
 }
 const easedBack = (d: Dive, k: 'x' | 'z' | 'turn') => mix(outside.near[k], outside.post[k], smooth(onSurface(d) / 1.8))
