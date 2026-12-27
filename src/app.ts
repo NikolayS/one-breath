@@ -16,6 +16,7 @@ import { SurfaceSwim } from './drift.ts'
 import { reefGuide } from './reef-guide.ts'
 import { breathe } from './mist.ts'
 import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExposure } from './vitals.ts'
+import { DeviceCheck } from './device-check.ts'
 import { watchPlay, watchRest } from './play-focus.ts'
 import { SwimInput, bindTaps, strayLift } from './swim-input.ts'
 import { EvenClock, tick } from './even-clock.ts'
@@ -1171,6 +1172,8 @@ function bindSound(playing) {
 // choice in the player's save. This applies to replays and resumes too.
 const silentPreview = (location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) &&
   new URLSearchParams(location.search).get('silent') === '1'
+const checkingPhone = new URLSearchParams(location.search).get('check') === 'phone'
+let deviceCheck: DeviceCheck | undefined
 const playback = new AudioPlayback(() => new AudioSea(state.audioMix), soundUI)
 function activateAudio(tap = false) {
   if (silentPreview || !state.sound) return
@@ -1639,6 +1642,7 @@ const steady = () => new Promise<void>(done => {
 })
 async function start(floating = false, firstPerson = false) {
   if (inplay) return
+  if (checkingPhone) deviceCheck = new DeviceCheck(performance.now(), new URL(import.meta.url).searchParams.get('v'))
   close()
   if (floating) share('float', state.site)
   else if (firstPerson || state.view === 2) shareBuoy(false, true)
@@ -1943,6 +1947,8 @@ function resultRecovery() {
 
 function loop(ts) {
   if (!inplay || paused || !scene) return
+  // Exit, rescue and signal animations can render and return early.
+  deviceCheck?.observe(ts, dive, !!dive.drift, state.sound && !silentPreview, playback.waiting, playback.clockTime)
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
     dt = Math.min(0.16, elapsed)
   lastFrame = ts
@@ -2670,6 +2676,7 @@ function absFocus(d) {
 function pause(value = true, background = false) {
   if (!inplay || !scene || dive.finished || value === paused) return
   paused = value
+  if (paused) deviceCheck?.suspend(background || document.hidden)
   scene.budget.suspend()
   powerUp()
   cancelAnimationFrame(frame)
@@ -2692,6 +2699,7 @@ function pause(value = true, background = false) {
         btn('end', 'Return to dive sites', 'secondary') +
         (touchHints.matches ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
         audioControls() +
+        (deviceCheck?.report() ?? '') +
         quickHelp(touchHints.matches) + safety +
         '</div>',
     )
@@ -3005,6 +3013,7 @@ function showResult() {
     'results',
     upper(l.card) + ' card',
     resultBody(state.logs[0], true) +
+      (deviceCheck?.report() ?? '') +
       '<div class="resultButtons">' +
       (stage && l.card === 'white' && tour[stage.id + 1]
         ? btn('next.' + (stage.id + 1), 'Next stage', 'primary')
