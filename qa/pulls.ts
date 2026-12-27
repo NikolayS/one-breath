@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, linePull, pinchAmount, pullContact, turnAge } from '../src/engine.ts'
+import { eliteProfile, trainingProfile } from '../src/training.ts'
+import { fresh, loadout } from '../src/equipment.ts'
+import { Dive, events, linePull, pinchAmount, pullContact, turnAge } from '../src/engine.ts'
 import { strokeSound } from '../src/sound.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film, inspect } from '../src/film.ts'
@@ -371,18 +373,23 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
     .filter(i => suit.list[joints.getX(i)].name.includes('Hand'))
   const vertices = new Float32Array(hands.length * 3)
   const vertex = V(), centre = V()
+  function clearance(dive: Dive) {
+    let least = Infinity
+    draw(dive, 0)
+    skin(suit, hands, vertices)
+    // Measure from the line itself. Under load it bends 15 cm off its axis.
+    for (let j = 0; j < vertices.length; j += 3) {
+      vertex.fromArray(vertices, j).applyMatrix4(root.matrixWorld).sub(w.lineGroup.position)
+      least = Math.min(least, vertex.distanceTo(w.diveLine.sample(-vertex.y, centre)))
+    }
+    return least
+  }
   function follow(dive: Dive, seconds: number, move: (second: number) => void) {
     let least = Infinity, fastest = 0
     const last: ReturnType<typeof V>[] = []
     for (let i = 0; i < seconds * hz; i++) {
       move(i / hz)
-      draw(dive, 0)
-      skin(suit, hands, vertices)
-      // Measure from the line itself. Under load it bends 15 cm off its axis.
-      for (let j = 0; j < vertices.length; j += 3) {
-        vertex.fromArray(vertices, j).applyMatrix4(root.matrixWorld).sub(w.lineGroup.position)
-        least = Math.min(least, vertex.distanceTo(w.diveLine.sample(-vertex.y, centre)))
-      }
+      least = Math.min(least, clearance(dive))
       w.player.arms.forEach(({ c }, k) => {
         if (last[k]) fastest = Math.max(fastest, hz * c.distanceTo(last[k]))
         last[k] = c.clone()
@@ -462,6 +469,40 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
   for (const [when, gap] of Object.entries(worst))
     assert(gap > .008, 'A hand went through the line on ' + when + ', ' + (gap * 1000).toFixed(1) + ' mm from its centre')
   assert(rush < 4, 'Threw the hand off the line at ' + rush + ' m/s')
+
+  // The first pull of an early ascent used to close on empty water
+  // before the wrist came across the shoulder. At the plate a fingertip
+  // sometimes caught the line while the forearm rolled into the grip.
+  const club = trainingProfile({ xp: 500, practice: { FIM: 150 }, best: { FIM: 40 } })
+  const routes = [
+    [15, trainingProfile(), 2.4, true],
+    [20, trainingProfile(), 2.9, true],
+    [12, club, 2.4, false],
+    [15, club, 2.4, false],
+    [35, club, 0, false],
+    [20, eliteProfile('FIM'), 2.4, false],
+  ] as const
+  for (hz of [60, 90]) for (const [target, training, period, early] of routes) {
+    const site = sites[1], perks = loadout(fresh(), events.FIM, site).perks
+    const dive = new Dive({ code: 'FIM', target, site, perks, mode: 'Training', assist: true, training: structuredClone(training) })
+    const control = strokeControl(dive)
+    dive.start()
+    let next = 2.2
+    const advance = () => {
+      if (dive.fillDue) dive.chargeFill()
+      if (period && dive.t >= next) { control.press(dive); next += period }
+      control.tick(dive, 1/hz, !period)
+    }
+    until(dive, () => early ? dive.up && turnAge(dive) >= 1.15 : dive.target - dive.d <= 1.6, advance)
+    const where = `FIM ${target} m ${early ? 'early turn' : 'plate'} at ${hz} Hz`
+    let checked = 0
+    for (; checked < 4*hz && (early ? turnAge(dive) < 1.72 : dive.phase === 'down'); checked++) {
+      const gap = clearance(dive)
+      assert(gap > .008, `${where} at ${dive.t.toFixed(3)} s, hand ${(gap*1000).toFixed(2)} mm from centre`)
+      advance()
+    }
+    assert(checked >= hz*.35, where+' missed the grip')
+  }
 }
 
 // The last draw lands at a different depth for each target. Check a
