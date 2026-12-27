@@ -305,8 +305,15 @@ export class Athlete {
     return gone
   }
 }
-// Derive the pose directly from simulation time, including the independently
-// timed surface protocol. Sampling an earlier frame does not carry residual state.
+
+// A stand-in for a straight vertical line in the kit studio.
+export function straightGrip(point: T.Vector3, offset = 0): NonNullable<PoseTargets['rope']> {
+  return {
+    axis: V(0, 1, 0), tilt: new T.Quaternion(), point, offset, grip: 1,
+    lead: point.clone().setY(1.16),
+  }
+}
+
 interface PoseTargets {
   stoneRide?: import('./sled.ts').StoneRide
   rest?: number
@@ -341,7 +348,7 @@ interface PoseTargets {
   pivotPole?: T.Vector3
   anchor?: T.Vector3
   gripFrame?: T.Quaternion
-  rope?: { axis: T.Vector3, point: T.Vector3, lead: T.Vector3, offset: number, grip: number }
+  rope?: { axis: T.Vector3, tilt: T.Quaternion, point: T.Vector3, lead: T.Vector3, offset: number, grip: number }
   harnessClearance?: number
   stopperClearance?: number
   lane?: { heading: number, side: number, landing: number, shoulderTurn: number }
@@ -354,6 +361,8 @@ function lowerSign(age: number, voice: number, reply?: number) {
   const tired = smooth((age - 1.27) / .62)
   return mix(tired, answered, smooth(voice / .2) * (1 - smooth((age - voice - 1.3) / .1)))
 }
+// Derive the pose directly from simulation time, including the independently
+// timed surface protocol. Sampling an earlier frame does not carry residual state.
 export function strokePose(d, cycle: number, time: number): ReturnType<typeof basePose> & PoseTargets {
   return basePose(d, cycle, time)
 }

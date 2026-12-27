@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { sharedRenderer, releaseTree } from './scene.ts'
 import { Sea } from './ocean.ts'
-import { Athlete } from './diver.ts'
+import { Athlete, straightGrip } from './diver.ts'
 import { Dive, events } from './engine.ts'
 import { sites } from './world.ts'
 import { loadout } from './equipment.ts'
@@ -33,21 +33,26 @@ export function trial(state, tune, code, siteId) {
 export function preview(host, motion) {
   const renderer = sharedRenderer(),
     canvas = renderer.domElement
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const scene = new T.Scene(),
     sea = new Sea(scene, { water: 'open', vis: 48 })
   const camera = new T.PerspectiveCamera(45, 1, 0.03, 160)
   camera.position.set(0.12, -5, 4.44)
   camera.lookAt(0, -5, 0)
   let actor,
-    style, lane, rope,
+    style, lane, rope: ReturnType<typeof straightGrip> | null,
     spin = 0.55,
+    lastSpin,
     grab = null,
     width,
     height,
+    top = 0, bottom = 0,
     frame,
     last = 0,
     t = 0
   host.prepend(canvas)
+  const invalidate = () => { width = 0 }
+  canvas.addEventListener('webglcontextrestored', invalidate)
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
     grab = e.clientX
@@ -68,13 +73,22 @@ export function preview(host, motion) {
     if (document.hidden || !actor) return
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
-    if (motion) {
+    const animate = motion && !reduce.matches
+    const resized = width !== host.clientWidth || height !== host.clientHeight
+    if (!animate && !resized && lastSpin === spin) return
+    if (animate) {
       t += dt
       if (grab === null && !lane) spin += dt * 0.192
     }
-    if (width !== host.clientWidth || height !== host.clientHeight) {
+    lastSpin = spin
+    if (resized) {
       width = host.clientWidth
       height = host.clientHeight
+      // Frame the moving hands and blade tips between the instruction and
+      // the fitted kit. The caption can wrap on a phone.
+      const hint = host.querySelector('small'), caption = host.querySelector('strong')
+      top = hint ? hint.offsetTop + hint.offsetHeight + 4 : 0
+      bottom = caption ? caption.offsetHeight - parseFloat(getComputedStyle(caption).paddingTop) + 5 : 0
       camera.aspect = width / height
       camera.updateProjectionMatrix()
       renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1))
@@ -89,9 +103,14 @@ export function preview(host, motion) {
       // The long blades extend farther from the hips than the hands.
       actor.root.translateY(style === 'bare' ? -0.06 : 0.21)
     } else {
-      camera.position.z = 4.44
+      const short = style === 'pull' || style === 'bare'
+      const span = short ? 2.47 : 3.08
+      const visible = Math.max(.45, 1 - (top + bottom) / height)
+      const aperture = 2 * Math.tan(camera.fov * Math.PI / 360)
+      camera.position.z = .34 + Math.max(span / visible, 1.45 / camera.aspect) / aperture
+      const shift = (bottom - top) * camera.position.z * aperture / (2 * height)
       actor.root.rotation.set(0, spin, 0, 'YXZ')
-      actor.root.position.set(0, -4.75 + 0.027 * Math.sin(t * 1.2), 0)
+      actor.root.position.set(0, -5 + (short ? -.093 : .21) + shift + .027 * Math.sin(t * 1.2), 0)
     }
     camera.lookAt(0, -5, 0)
     const noFins = !lane && style === 'bare'
@@ -112,20 +131,22 @@ export function preview(host, motion) {
         releaseTree(actor.root, new Set(sea.mats.values()))
       }
       actor = new Athlete(scene, sea, result.kit.perks)
+      width = 0
       style = result.style
       rope = null
       if (style === 'pull') {
-        const line = new T.Mesh(new T.CylinderGeometry(.009, .009, 6, 8),
-          new T.MeshBasicMaterial({ color: new T.Color(0xd6eeef).convertLinearToSRGB() }))
+        const line = new T.Mesh(new T.CylinderGeometry(.0105, .0105, 6, 10),
+          sea.mat(0xeff8e1, .4, .41, 2))
         line.position.z = .391
         actor.root.add(line)
-        rope = { point: line.position, axis: new T.Vector3(0, 1, 0), grip: 1 }
+        rope = straightGrip(line.position)
       }
       if (!!lane !== !!result.dive.lane) spin = result.dive.lane ? 0 : 0.55
       lane = result.dive.lane
     },
     destroy() {
       cancelAnimationFrame(frame)
+      canvas.removeEventListener('webglcontextrestored', invalidate)
       releaseTree(scene)
       for (const mat of sea.mats.values()) mat.dispose()
       renderer.renderLists.dispose()

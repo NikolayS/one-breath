@@ -1558,7 +1558,11 @@ export class Dive {
     if (
       pull &&
       !this.settled && !ropeTurn &&
+      // Reaching the next half-cycle with an open hand can leave the
+      // swimmer gliding past the old station while drive is still fading.
+      // Take a fresh grip as the hand starts moving again.
       (restart || previousCycle === 0 || (this.up && previousCycle === this.catchCycle) ||
+        (active && previousCycle % .5 === 0 && this.cycle > previousCycle) ||
         Math.floor(2 * this.cycle) > Math.floor(2 * previousCycle))
     ) {
       // A new hand loads the line at each half-cycle. Keep its catch in

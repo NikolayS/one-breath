@@ -1477,7 +1477,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // palm. Only then does it follow the forearm.
     const back = flex(quit, .2, .6), clear = .03 * (back + palmUp)
     station.add(V(s * (.1065 - .008 * cant + .0774 * back + .52 * clear), 0, -.0165 - .0457 * back + .86 * clear)
-      .applyAxisAngle(Y, purchase).applyQuaternion(diagonal))
+      .applyAxisAngle(Y, purchase).applyQuaternion(diagonal).applyQuaternion(p.rope.tilt))
     target.lerp(station, hold * lineGrip)
     // Approach from the side of the line, then turn the palm in. On
     // release, clear the fingertips before drawing the wrist back.
@@ -2046,7 +2046,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     const across = V(-s, 0, 0).applyQuaternion(align(Z, closed)).applyAxisAngle(closed, -s * 1.51)
     const correct = align(across, axis)
     correct.premultiply(around(Y, purchase))
-    correct.premultiply(diagonal)
+    correct.premultiply(diagonal).premultiply(p.rope.tilt)
     palm.premultiply(q().slerp(correct, hold * lineGrip))
   }
   if (paddleStroke) {
