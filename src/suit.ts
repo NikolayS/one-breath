@@ -710,7 +710,8 @@ void main(){
   // Soft return from the open water along a forest edge. Apply the
   // same exposure to the face and hands, before the camera path fades
   // their contrast. Preserve the relative brightness of nails and folds.
-  if(kelpForest>.5 && sandyShelf<.5 && firstPerson<.5 && cameraPosition.y<0. && mirrorPass<.5){
+  // Corneas, lashes and teeth have their own specular response.
+  if(feature.x<1.5 && kelpForest>.5 && sandyShelf<.5 && firstPerson<.5 && cameraPosition.y<0. && mirrorPass<.5){
     float canopyLight=smoothstep(.35,2.,-P.y)*(1.-smoothstep(9.,19.,-P.y))*(1.-smoothstep(.0,.42,dusk));
     float sleeve=fabric.g*(1.-ownSkin.a);
     vec3 lift=vec3(.245,.34,.385)*ownSkin.a+vec3(.12,.27,.32)*sleeve;
