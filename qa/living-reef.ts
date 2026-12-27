@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { openPage } from './counting-gl.ts'
+import { SurfaceSwim } from '../src/drift.ts'
 import { Dive, events } from '../src/engine.ts'
 import { fresh, loadout } from '../src/equipment.ts'
 import { DiveScene } from '../src/scene.ts'
@@ -129,4 +130,41 @@ for (let t = 0; t < 90; t += 1.5) {
   })
 }
 assert(met < 12,`${label}: fish swim through corals ${met} times in 90 s`)
+
+// At Dahab the lens follows the swimmer across a radius of five metres.
+// A whole stand used to change shape there, even when the lens barely moved.
+if (id === 1) {
+  const camera = new T.PerspectiveCamera(), d = w.dive
+  const lip = w.alive.getObjectByName('Corals on the lip')
+  function outlines(x: number, z: number) {
+    camera.position.set(x,-.46,z)
+    camera.updateMatrixWorld()
+    const visible: number[] = []
+    for (const part of w.alive.children) {
+      if (part instanceof T.LOD) part.update(camera)
+      part.traverseVisible((o: T.Object3D) => { if (o instanceof T.Mesh) visible.push(o.id) })
+    }
+    return visible
+  }
+  const line = outlines(1,-1)
+  d.snorkel = 1
+  const atBuoy = outlines(1,-1)
+  const swim = d.drift = new SurfaceSwim(d)
+  assert.deepEqual(outlines(1,-1),atBuoy,label+' changes shape on leaving the buoy face down')
+  swim.x = 0
+  for (const z of [4.99,5.01,4.99]) {
+    swim.z = z
+    assert.deepEqual(outlines(1.4,z-2.2),atBuoy,label+' changes colonies at '+z+' m')
+    assert(!lip.visible,label+' draws the hidden lip')
+  }
+  // Close enough for the shader to reveal them, the lip colonies still draw.
+  outlines(0,13)
+  assert(lip.visible,label+' lost the lip on approach')
+  d.drift = null
+  assert.deepEqual(outlines(1,-1),atBuoy,label+' changes shape on returning face down')
+  d.snorkel = 0
+  assert.deepEqual(outlines(1,-1),line,label+' keeps the swim detail on the line')
+  assert.notDeepEqual(atBuoy,line,label+' lost the close coral shapes')
+  assert(atBuoy.some(id => w.alive.getObjectById(id).name === 'Living stag'),label+' lost the staghorn')
+}
 process.exit(0)
