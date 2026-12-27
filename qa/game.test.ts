@@ -139,6 +139,7 @@ suite([
   'ascent',
   'cwt',
   'cnf',
+  'cnf-rope',
   'arch',
   'rim-back',
   'protocol',
