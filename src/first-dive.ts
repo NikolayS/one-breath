@@ -25,6 +25,10 @@ export function lesson(d: Dive, touch: boolean): { title: string, hint: string }
   }
   if (d.ears >= 1 || d.returnCue || d.braking || d.earlyTurn || d.sinking || d.lineReleased || d.atBottomStop ||
       d.eqLocked || d.canFill || d.stalled > 2.5 || (d.up && !d.tag) || d.tagQueued) return null
+  // After a tired start the way back can be in doubt before the running
+  // estimate has anything to go by. The call to turn never waits for a lesson,
+  // and no lesson says to swim on when it eases for a moment between strokes.
+  if (d.lowDescentReserve || (d.phase === 'down' && d.warned?.length)) return null
   if (d.phase === 'plate' || d.canQueueTag) return say('Take the tag', touch ? 'Tap Tag & turn.' : 'Press T to take it and turn.')
   if (d.phase === 'down') {
     if (d.ears > .61 && !d.assist) return say('The gauge is gold', touch ? 'Tap Equalize.' : 'Press E to equalize.')

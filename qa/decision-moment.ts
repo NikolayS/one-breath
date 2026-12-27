@@ -12,8 +12,9 @@ import { joinBackup } from '../src/bring.ts'
 import { readSave, restoreProfile } from '../src/profile.ts'
 import { shownWarning, titleOf } from '../src/warnings.ts'
 import { equalizeHint } from '../src/equalize-hint.ts'
-import { most } from '../src/film-track.ts'
+import { most, shownPrompt } from '../src/film-track.ts'
 import { urgeLabel } from '../src/breath.ts'
+import { lesson } from '../src/first-dive.ts'
 
 // What the live view puts on screen, in the order of its own list and kept
 // apart from the recorder. Prompts that never meet a warning are left out.
@@ -295,6 +296,63 @@ for (const back of brought(calm.log)) assert.deepEqual(back.warned, [], 'No warn
   const left = JSON.parse(JSON.stringify(abandonedLog(d, fresh())))
   assert.equal(left.warned.length, 1)
   for (const back of brought(left)) assert.deepEqual([back.abandoned, back.warned], [true, left.warned])
+}
+// 18: a new player can start tired, and then the call to turn comes within the
+// first seconds, while the lesson is still on. It gives way in the same frame,
+// stays away for the rest of the descent, and the replay shows the same.
+{
+  const calls = new Set(['Turn now', 'Blackout ahead', 'Turn soon', 'Urge to breathe'])
+  let early = 0, called = 0
+  for (const code of ['CWTB', 'CWT', 'CNF', 'FIM']) for (const energy of [25, 30, 35, 40, 45, 50, 60, 100])
+    for (const rate of [1, 2]) for (const tap of [false, true]) {
+      const what = [code, energy + '%', rate + '×', tap ? 'tapping' : 'holding'].join(' ')
+      const run = (learning: boolean) => {
+        const d = new Dive({ code, target: 10, site: sites[0], training: trainingProfile(), perks: loadout(fresh(), events[code], sites[0]).perks })
+        const film = new Film(), ticks: { t: number, title: string }[] = []
+        let first = Infinity, taught = 0
+        film.track.learning = () => learning
+        d.start(energy < 100 ? { energy, remaining: 60 } : undefined)
+        d.playRate = rate
+        for (let i = 0; i < 60 * 300 && !d.finished; i++) {
+          if (d.ears > .72) d.equalize()
+          if (d.phase === 'plate') d.turn()
+          if (d.phase === 'protocol') d.signal(d.protocol)
+          d.tick(1 / 60, !tap || d.t % 1.3 < .8)
+          film.take(d, d.cycle)
+          if (d.phase !== 'down' || !d.t) continue
+          const title = screen(d), line = lesson(d, false)
+          ticks.push({ t: d.t, title: titleOf(shownPrompt(d, learning)) })
+          if (calls.has(title)) {
+            first = Math.min(first, d.t)
+            for (const touch of [false, true]) assert.equal(lesson(d, touch)?.title, undefined, what + ' covers ' + title + ' at ' + d.t.toFixed(2) + ' s')
+            assert.equal(ticks.at(-1).title, title, what)
+          } else if (line && !d.canQueueTag) {
+            assert(first === Infinity, what + ' goes on with the lesson after a warning, at ' + d.t.toFixed(2) + ' s')
+            taught++
+          }
+        }
+        assert(d.finished, what)
+        return { d, film, ticks, first, taught }
+      }
+      const { d, film, ticks, first, taught } = run(true), plain = run(false).d
+      // A lesson is only words. The dive under it stays the same.
+      for (const key of ['trace', 't', 'energy', 'card', 'cycle', 'warned', 'turned', 'reason'] as const) assert.deepEqual(d[key], plain[key], what + ' · ' + key)
+      assert(taught > 30, what + ' teaches nothing')
+      if (energy === 100) assert.equal(first, Infinity, what + ' warned on a rested first dive')
+      const track = timeline(JSON.parse(JSON.stringify({ code, site: 0, target: 10, film: film.frames, warned: d.warned })))
+      const s = new Dive({ code, target: 10, site: sites[0] }) as any
+      for (const [i, { t, title }] of ticks.slice(0, -1).entries()) {
+        const now = (t + ticks[i + 1].t) / 2
+        if (now > track.finish - .005) break
+        track.sample(s, now)
+        assert.equal(titleOf(track.seen.prompt), title, what + ' in the replay at ' + now.toFixed(2) + ' s')
+      }
+      if (first < Infinity) called++
+      // Before three seconds only the rehearsal of the way back can speak up.
+      if (first < 3) early++
+    }
+  assert(early > 40 && called > early, 'Too few early calls: ' + early + ' of ' + called)
+  shown.push('First lesson after a tired start · ' + called + ' warnings, ' + early + ' in the first 3 s, none covered')
 }
 // A blackout after a turn with enough in hand was not a late turn.
 const { log: slow } = dive('CWT', 40, 4.5)
