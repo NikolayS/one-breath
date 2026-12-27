@@ -28,8 +28,8 @@ export function rangeReason(code: string, f: { familiar: number, best: number, x
   return source + ' White cards in ' + code + ' extend it.'
 }
 
-// What to expect past the range. A step or two is a gamble. Further than
-// that the dive cannot come back with a tag.
+// The distance past the range determines the extra reserve cost. Gear,
+// pacing and the starting reserve can still change the outcome.
 export function beyondRange(profile, code: string, target: number) {
   const f = fitness(profile, code)
   if (events[code].speedEvent || target <= f.familiar) return
@@ -37,7 +37,7 @@ export function beyondRange(profile, code: string, target: number) {
   return {
     title: (far ? 'Far beyond' : 'Beyond') + ' your ' + pretty(code, f.familiar) + ' range in ' + code,
     note: !far ? 'This can end in a blackout.' :
-      f.level <= 3 ? 'Expect an early stop or a blackout.' : 'Expect a blackout.',
+      f.level <= 3 ? 'Risk of an early stop or blackout.' : 'Higher risk of a blackout.',
   }
 }
 
