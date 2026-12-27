@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { eliteProfile } from '../src/training.ts'
 import { cameraScene } from './camera-scene.ts'
-import { Dive, turnAge } from '../src/engine.ts'
+import { Dive, turnAge, distanceText } from '../src/engine.ts'
 import { Film, inspect } from '../src/film.ts'
 import { strokeControl } from '../src/glide.ts'
 import { sites } from '../src/world.ts'
@@ -118,3 +118,37 @@ assert(blocked.tagQueued)
 blocked.tick(1 / 60, true)
 assert(blocked.eqLocked && !blocked.tag && !blocked.tagQueued && blocked.phase === 'down')
 console.log(samples, 'freefall poses and reverse seeks ·', turns, 'queued turns · maximum speed step', peak.toFixed(3))
+
+// A second thumb acting on the first target reading must find the plate.
+// A deliberate early turn before it stays short, even while braking.
+let reads = 0
+for (const hz of rates) for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+  for (const target of [10, 25, 45]) for (const early of [false, true]) {
+    const d = new Dive({ ...setup, code, target, training: eliteProfile(code), mode: 'Training' })
+    d.start()
+    let requested = false, close = false
+    for (let i = 0; i < 150 * hz && !d.finished; i++) {
+      if (d.fillDue) d.chargeFill()
+      const value = Number(distanceText(d))
+      if (d.phase === 'down' && d.d > target - .05) {
+        close = true
+        assert(value < target)
+        if (early && !requested) {
+          d.turn()
+          requested = true
+        }
+      }
+      if (early && requested) assert(value < target && !d.tag)
+      if (!early && !requested && value === target) {
+        assert(d.phase === 'plate')
+        d.requestTurn()
+        requested = true
+      }
+      if (d.up && turnAge(d) > .7) break
+      d.tick(1 / hz, true)
+    }
+    assert(close && requested && d.up && !!d.tag === !early, [hz, code, target, early, d.phase, d.d].join(' '))
+    reads++
+  }
+}
+console.log(reads, 'plate readings and intentional early turns')

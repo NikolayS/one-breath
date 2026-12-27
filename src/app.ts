@@ -54,7 +54,7 @@ import { planRestore, applyRestore, markAfterFailure } from './restore.ts'
 import { SharedSave } from './tabs.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
-import { turnAge, events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
+import { turnAge, events, distanceText, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
 import { slots, gear, bonus, gain, needs, loadout, fresh, buy, extendKit, noteSpent, applies, studioTiles } from './equipment.ts'
@@ -2123,6 +2123,7 @@ function glideMeter(d) {
   const reading = moving ? g.distance : g.best
   const target = g.marks[g.level] ?? g.marks[2]
   const pull = d.code === 'FIM' ? pullReadout(d, g) : undefined
+  meter.classList.toggle('pullCue', !!pull && d.deepEvent && d.phase === 'down')
   setText('glideLabel', pull?.label ?? (moving ? 'Glide' : g.best ? 'Best glide' : 'Glide goal'))
   setText('glideValue', pull?.value ?? (reading ? (Math.floor(reading * 10) / 10).toFixed(1) : target) + ' m')
   meter.classList.toggle('coasting', pull?.lit ?? moving)
@@ -2247,7 +2248,7 @@ function drawHud() {
   setText('rate', (protocol || count ? 1 : simRate) + '×')
   const rateButton = $('#rate').parentElement
   rateButton.toggleAttribute('disabled', protocol || count)
-  const value = sta ? clock(d.t) : (d.entering ? 0 : d.d).toFixed(1) + '<small> m</small>'
+  const value = sta ? clock(d.t) : (d.entering ? '0.0' : distanceText(d)) + '<small> m</small>'
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
   $('#gas').style.width = d.energy + '%'
@@ -2498,6 +2499,9 @@ function drawHud() {
   } else if (ears && d.fillTime != null && d.mouthfill <= 0.2) {
     title = 'Mouthfill low'
     hint = 'At zero, equalization locks and descent stops.'
+  } else if (d.nearingPlate) {
+    title = 'Plate ahead'
+    hint = 'Wait for the tag prompt.'
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'

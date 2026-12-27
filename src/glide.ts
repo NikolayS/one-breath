@@ -30,6 +30,8 @@ class StrokeControl {
   declare since: number
   // When the next stroke was tapped, if that was before the end of this one.
   declare tapped: number | null
+  // Feedback only. The cadence still decides which taps count.
+  declare pullReply: { at: number, linked: boolean } | null
   // Seconds since the last pull on this leg let go. None before the first.
   declare rest: number | null
   // Free-immersion pulls that caught a glide.
@@ -52,6 +54,7 @@ class StrokeControl {
     this.until = this.distance = 0
     this.armed = false
     this.leg = this.tapped = this.rest = this.calls = null
+    this.pullReply = null
   }
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
@@ -69,6 +72,7 @@ class StrokeControl {
     }
     if (this.leg !== d.phase) this.reset()
     this.leg = d.phase
+    this.pullReply = null
     // Account for the stroke that continues under inertia after release.
     const stroke = d.e.style === 'pull' ? 0.5 : 1
     const carry = !d.pool || d.e.style === 'bare' ? 0.46 : 0.28
@@ -108,17 +112,20 @@ class StrokeControl {
     return d.code === 'FIM' && !d.liftedHome && this.rest != null && this.leg === d.phase && d.cycle >= this.until &&
       !this.turning(d) && !this.wavering(d) && timing(d, this.rest) >= wellTimed
   }
-  // The early tap that will be answered when this pull is through.
-  waiting(d) {
-    return this.tapped != null && d.t - this.tapped <= early && !this.turning(d)
-  }
   turning(d) {
     return d.lineReleased || d.braking || (!d.up && (d.turnPending || d.tagQueued))
   }
   // One early tap waits for the end of the stroke, and not for long.
-  chain(d) {
-    if (this.tapped == null || d.cycle < this.until) return false
-    if (this.turning(d) || d.t - this.tapped > early) {
+  chain(d, held) {
+    if (this.tapped == null) return false
+    const expired = d.t - this.tapped > early
+    const fim = this.training && d.code === 'FIM'
+    // The arm may take longer to finish than the tap can wait. Report
+    // expiry when it happens, even if the first pull is still running.
+    if (d.cycle < this.until && !(fim && expired)) return false
+    const turning = this.turning(d)
+    if (fim && !turning && !(expired && held)) this.pullReply = { at: d.t, linked: !expired }
+    if (turning || expired) {
       this.tapped = null
       return false
     }
@@ -154,7 +161,7 @@ class StrokeControl {
     const fromCycle = d.cycle
     const wasSettled = d.settled
     const cue = d.returnCue
-    const active = !this.chain(d) && (held || fromCycle < this.until) && !d.lineReleased
+    const active = !this.chain(d, held) && (held || fromCycle < this.until) && !d.lineReleased
     d.tick(dt, active, held)
     if (active) this.rest = 0
     else if (this.rest != null) this.rest += dt

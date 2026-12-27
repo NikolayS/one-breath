@@ -40,7 +40,12 @@ export const pullForce = (d: Swimmer) => 1 + longer * timed(d)
 // glide, and the moment for the next pull. A press shows at once, while the hand
 // is still reaching. An early tap says that it waits.
 export function pullReadout(d: Dive, control: ReturnType<typeof strokeControl>) {
-  if (control.waiting(d)) return { label: 'Next pull queued', value: '', lit: false }
+  if (!control.turning(d) && !control.wavering(d) && control.leg === d.phase) {
+    if (control.tapped != null) return { label: 'Pull pending', value: '', lit: false }
+    const reply = control.pullReply
+    if (reply && d.t - reply.at < .52 && !control.timely(d))
+      return { label: reply.linked ? 'Next pull queued' : 'Too early', value: '', lit: false }
+  }
   const f = d.cycle % .5, now = Math.floor(2 * d.cycle + 1e-6)
   // Tapped, and the hand is on its way to the line or drawing past it.
   const own = d.cycle < control.until && (d.pullTiming?.pull > now || (d.pullTiming?.pull === now && f < .25))

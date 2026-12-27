@@ -1,5 +1,5 @@
 import { sign } from './address.ts'
-import { clock, pretty } from './engine.ts'
+import { clock, pretty, distanceText } from './engine.ts'
 import { icon } from './icons.ts'
 
 // Capture only the canvas we paint. No camera, microphone, desktop stream,
@@ -45,7 +45,7 @@ function paint(c, scene) {
   c.fillText(d.code + '  /  ' + pretty(d.code, d.target), 13, 74, 215)
   c.font = '800 23px Manrope, sans-serif'
   c.fillStyle = 'white'
-  c.fillText(d.sta ? 'STA' : d.d.toFixed(1) + ' m', 13, 109, 112)
+  c.fillText(d.sta ? 'STA' : distanceText(d) + ' m', 13, 109, 112)
   c.fillText(clock(d.t), 146, 109)
   c.fillStyle = '#047972'
   c.fillRect(0, 126, 238, 31)
