@@ -1,0 +1,7 @@
+quality,build,site,surface cost p90 ms,surface rAF med ms,count rAF worst ms,entry rAF worst ms,crossing rAF worst ms,under rAF med ms,under rAF p90 ms,under rAF worst ms,under cost p90 ms,depth reached m
+Low,ade656d,Sharm,4.5,8.3,9.3,9.3,9.3,8.3,9.1,9.4,4.6,8.1
+Low,ade656d,Molokini,3.8,8.3,9.4,9.4,9.3,8.3,9.2,9.4,4.8,8
+Low,ade656d,Es Vedrà,3.7,8.3,9.4,9.4,9.3,8.3,9.2,9.4,4.2,8
+Low,a0d8c86,Sharm,4.5,8.3,9.3,9.4,9.4,8.3,9.1,9.4,3.7,8.1
+Low,a0d8c86,Molokini,4.6,8.3,9.4,9.4,9.3,8.3,9,9.4,4.7,8
+Low,a0d8c86,Es Vedrà,4.5,8.3,9.3,9.4,9.3,8.3,9.1,9.3,3.9,8

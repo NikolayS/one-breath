@@ -1,0 +1,158 @@
+PASS bun run typecheck
+PASS git diff --check
+PASS bun qa/surface-face.ts -v
+PASS bun qa/finish.ts
+PASS bun qa/observer.ts
+PASS bun qa/facemask.ts
+PASS bun qa/drainage.ts
+PASS bun qa/one-skin.ts
+PASS bun qa/living-face.ts
+PASS bun qa/close-up.ts
+PASS bun qa/eyes.ts
+PASS bun qa/own-eyes.ts
+PASS bun qa/face.ts
+PASS bun qa/strap.ts
+PASS bun qa/strap.ts --goggles
+PASS bun qa/eyewear.ts
+PASS bun qa/lens-film.ts
+PASS bun qa/lens-film.ts --curved
+PASS bun qa/sphera.ts
+PASS bun qa/mist.ts
+PASS bun qa/lamp-skin.ts
+PASS bun qa/low-skin.ts
+PASS bun qa/lamp-shape.ts
+PASS bun qa/grip-skin.ts
+PASS bun qa/hands.ts
+PASS bun qa/hand-outline.ts
+PASS bun qa/gesture.ts
+PASS bun qa/protocol.ts
+PASS bun qa/surface.ts
+PASS bun qa/pool-view.ts
+PASS bun qa/breach.ts
+PASS bun qa/emergence.ts
+
+OLD • first breaths, with blink closure at 60 Hz for FIM training
+CWTB 10 AIDA mask Training · first breath 2.1° from the responder · on them for 92% of the time · still for 0.12 s · jaw moves 0.40 · step 0.33
+CWTB 10 AIDA mask Competition · first breath 15.0° from the responder · on them for 24% of the time · still for 0.13 s · jaw moves 0.40 · step 0.48
+lid frame -1 0.893
+lid frame 0 0.080
+lid frame 1 0.080
+lid frame 2 0.080
+lid frame 3 0.080
+lid frame 4 0.080
+lid frame 5 0.080
+lid frame 6 0.080
+lid frame 7 0.080
+FIM 10 AIDA goggles Training · first breath 2.1° from the responder · on them for 92% of the time · still for 0.13 s · jaw moves 0.40 · step 0.33
+FIM 10 AIDA goggles Competition · first breath 16.2° from the responder · on them for 37% of the time · still for 0.27 s · jaw moves 0.40 · step 0.48
+FIM 10 CMAS mask Training · first breath 2.1° from the responder · on them for 100% of the time · still for 0.02 s · jaw moves 0.40 · step 0.11
+FIM 10 CMAS mask Competition · first breath 16.2° from the responder · on them for 30% of the time · still for 0.27 s · jaw moves 0.40 · step 0.27
+CNF 25 AIDA mask Training · first breath 3.1° from the responder · on them for 92% of the time · still for 0.17 s · jaw moves 0.43 · step 0.40
+CNF 25 AIDA mask Competition · first breath 24.3° from the responder · on them for 20% of the time · still for 0.13 s · jaw moves 0.43 · step 0.48
+
+NEW • first breaths, with blink closure at 60 Hz for FIM training
+CWTB 10 AIDA mask Training · first breath 1.8° from the responder · on them for 92% of the time · still for 0.12 s · jaw moves 0.40 · step 0.33
+CWTB 10 AIDA mask Competition · first breath 1.9° from the responder · on them for 91% of the time · still for 0.12 s · jaw moves 0.40 · step 0.36
+lid frame -1 0.893
+lid frame 0 0.792
+lid frame 1 0.660
+lid frame 2 0.518
+lid frame 3 0.377
+lid frame 4 0.251
+lid frame 5 0.152
+lid frame 6 0.092
+lid frame 7 0.080
+FIM 10 AIDA goggles Training · first breath 1.8° from the responder · on them for 92% of the time · still for 0.13 s · jaw moves 0.40 · step 0.33
+FIM 10 AIDA goggles Competition · first breath 1.9° from the responder · on them for 92% of the time · still for 0.13 s · jaw moves 0.40 · step 0.37
+FIM 10 CMAS mask Training · first breath 1.8° from the responder · on them for 100% of the time · still for 0.02 s · jaw moves 0.40 · step 0.12
+FIM 10 CMAS mask Competition · first breath 1.9° from the responder · on them for 100% of the time · still for 0.05 s · jaw moves 0.40 · step 0.26
+CNF 25 AIDA mask Training · first breath 3.1° from the responder · on them for 92% of the time · still for 0.15 s · jaw moves 0.43 · step 0.41
+CNF 25 AIDA mask Competition · first breath 2.5° from the responder · on them for 91% of the time · still for 0.18 s · jaw moves 0.43 · step 0.42
+
+surface-face -v
+CWTB 10 AIDA mask Training peak step 0.33 peak reopening 0.16
+CWTB 10 AIDA mask Training · first breath 1.8° from the responder · on them for 92% of the time · still for 0.12 s · jaw moves 0.40 · step 0.33
+CWTB 10 AIDA mask Competition peak step 0.36 peak reopening 0.16
+CWTB 10 AIDA mask Competition · first breath 1.9° from the responder · on them for 91% of the time · still for 0.12 s · jaw moves 0.40 · step 0.36
+FIM 10 AIDA goggles Training peak step 0.33 peak reopening 0.16
+FIM 10 AIDA goggles Training · first breath 1.8° from the responder · on them for 92% of the time · still for 0.13 s · jaw moves 0.40 · step 0.33
+FIM 10 AIDA goggles Competition peak step 0.37 peak reopening 0.16
+FIM 10 AIDA goggles Competition · first breath 1.9° from the responder · on them for 92% of the time · still for 0.13 s · jaw moves 0.40 · step 0.37
+FIM 10 CMAS mask Training peak step 0.12 peak reopening 0.16
+FIM 10 CMAS mask Training · first breath 1.8° from the responder · on them for 100% of the time · still for 0.02 s · jaw moves 0.40 · step 0.12
+FIM 10 CMAS mask Competition peak step 0.26 peak reopening 0.16
+FIM 10 CMAS mask Competition · first breath 1.9° from the responder · on them for 100% of the time · still for 0.05 s · jaw moves 0.40 · step 0.26
+CNF 25 AIDA mask Training peak step 0.41 peak reopening 0.16
+CNF 25 AIDA mask Training · first breath 3.1° from the responder · on them for 92% of the time · still for 0.15 s · jaw moves 0.43 · step 0.41
+CNF 25 AIDA mask Competition peak step 0.42 peak reopening 0.16
+CNF 25 AIDA mask Competition · first breath 2.5° from the responder · on them for 91% of the time · still for 0.18 s · jaw moves 0.43 · step 0.42
+CWTB 10 m · film 12.4 cm from the axis at first · 16 cm high ahead, 6 cm behind
+FIM 10 m · film 13.7 cm from the axis at first · 16 cm high ahead, 7 cm behind
+DYN 50 m · film under the lens at first · 17 cm high ahead, 2 cm behind
+DYN 100 m · film under the lens at first · 16 cm high ahead, 1 cm behind
+
+one-skin
+Diver · shade, in the air face 87 71 52 · hand 87 72 55 · hue 3% · light 1%
+Diver · shade, 4 m        face 75 61 49 · hand 73 60 50 · hue 3% · light -1%
+Diver · day, 4 m          face 124 95 76 · hand 121 93 76 · hue 2% · light -2%
+Diver · day, 18 m         face 80 75 65 · hand 77 74 65 · hue 2% · light -2%
+Diver · day, green water  face 107 87 71 · hand 104 85 72 · hue 2% · light -2%
+Diver · dusk, 6 m         face 79 63 52 · hand 78 62 52 · hue 2% · light -1%
+Diver · night, 19 m       face 171 115 87 · hand 169 114 88 · hue 2% · light -1%
+Diver · own torch         face 194 125 93 · hand 192 125 96 · hue 3% · light -0%
+Diver · day, in the air   face 185 122 92 · hand 184 123 94 · hue 2% · light 0%
+Diver · dusk, in the air  face 144 94 70 · hand 143 95 72 · hue 2% · light 0%
+Safety · shade, in the air face 53 41 29 · hand 53 41 29 · hue 1% · light 1%
+Safety · shade, 4 m        face 61 44 33 · hand 53 39 30 · hue 3% · light -12%
+Safety · day, 4 m          face 103 73 56 · hand 91 63 48 · hue 2% · light -13%
+Safety · day, 18 m         face 66 58 49 · hand 57 49 41 · hue 2% · light -15%
+Safety · day, green water  face 89 66 52 · hand 78 57 45 · hue 2% · light -13%
+Safety · dusk, 6 m         face 66 48 38 · hand 58 42 33 · hue 2% · light -13%
+Safety · night, 19 m       face 143 87 62 · hand 129 78 57 · hue 2% · light -10%
+Safety · own torch         face 162 95 67 · hand 146 86 62 · hue 3% · light -9%
+Safety · day, in the air   face 123 77 58 · hand 121 73 54 · hue 2% · light -4%
+Safety · dusk, in the air  face 96 59 44 · hand 94 57 41 · hue 2% · light -3%
+
+facemask
+Optic 0 flat · eye 33.8 mm · strap past the skirt 0.37 mm
+Optic 0 curved · eye 34.9 mm · strap past the skirt 0.76 mm
+Optic 1 flat · eye 22.4 mm · strap past the skirt 6.42 mm
+Optic 2 flat · eye 22.3 mm · strap past the skirt 6.42 mm
+Optic 3 flat · eye 22.3 mm · strap past the skirt 5.66 mm
+Face gear · 252 seal stations on two faces · 125 views, 11050662 pixels · {
+  mask: 5968,
+  "curved mask": 5896,
+  "goggles 1": 4656,
+  "clip 0": 1168,
+  "goggles 2": 5088,
+  "clip 1": 1468,
+  "goggles 3": 5232,
+  "clip 2": 1544,
+  "safety snorkel": 2484,
+  snorkel: 2108,
+  torch: 2288,
+}
+
+drainage
+2072 drainage frames, combined peak count 93 across eight surface sequences
+
+finish
+5064 finish frames · 180 OK gestures, breathing, backward seek and escort framing
+5692 sightline samples · peak error 1.04 degrees
+Escort {
+  paired: 1182,
+  watched: 1182,
+  below: 29,
+  finGap: 100.39434145335798,
+  hands: 0.48920101887906664,
+  margin: 39.049158305020676,
+}
+
+observer
+3870 frames from outside, with the sign and the answer in the picture
+3168 moments with the mask in hand, 1.0% of it behind the safety diver at most, the circle 0.78 open
+6180 frames of a pool finish on a phone. The answer is at least 1.01 of a hood clear, its circle 0.37 open, the card 71% clear
+40270 frames. Fastest swimmer 2.06 m/s, fastest turn 2.44 rad/s, closest to the athlete 0.86 m, to the float 0.18 m
+
+gesture
+Hands reach, sign and come to rest smoothly in 12 finishes

@@ -1,0 +1,12 @@
+# One Breath · December 27 UTC
+
+These comparisons use game footage and synthetic saves. The clips are silent. Download a clip to review it at 1×. Desktop browser tests at phone dimensions do not measure phone hardware.
+
+| Check | What to look for |
+| --- | --- |
+| [Surface protocol](gaze/) | Eye contact during the sign and nod, eyelids through the first breath, mask and nose clip, first-person and outside controls |
+| [Cove and Casino Point](kelp/) | Separation among the fronds, movement over rock, daylight fish and the same water after dark |
+| [Molokini and Es Vedrà](coast/) | Wash on volcanic rock, both walls and 32 shoreline orbits, place references and the refreshed Es Vedrà cards |
+| [Red Sea and frame timing](reef/) | Reef preservation checks, the first visit, crossing the waterline and steady descent |
+
+The [combined release](https://github.com/NikolayS/one-breath/commit/a0d8c868ec448c0bb07ea23e77032b6b8278f5f2) also includes the separate capture revisions identified in each report. Published copies of the videos use H.264 encoding at their original dimensions, frame counts and frame rates.
