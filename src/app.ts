@@ -1455,6 +1455,7 @@ function setText(id, value) {
   if (e && e.textContent !== String(value)) e.textContent = value
 }
 function setHold(value) {
+  if (inplay && value !== held && dive && !dive.drift && !dive.finished) film?.hold(dive, !!value)
   held = value
   if (inplay) $('#thrust')?.classList.toggle('pressed', held)
 }
@@ -1741,6 +1742,7 @@ async function start(floating = false, firstPerson = false) {
     // Opening the driver takes long once the browser is painting.
     sharedRenderer()
     film = new Film()
+    film.track.learning = () => learning(state)
     if (dive.pool && !dive.sta && state.race !== 'Solo') {
       const { Race } = await import('./race.ts')
       if (session !== dive) return
@@ -2063,7 +2065,7 @@ function loop(ts) {
   // path. A photograph should match the instant the player framed.
   evenClock.draw(dive, acc, () => scene.render(scene.framing && dive.drift ? 0 : dt))
   onAir()
-  if (!dive.drift) film.take(dive, dive.cycle)
+  if (!dive.drift) film.take(dive, dive.cycle, scene)
   if (dive.finished) {
     if (!scoreSaved) recordDive()
     return

@@ -53,7 +53,9 @@ export const playStyle = `
   #game #hud#hud .command kbd { display:none }
 }
 #hud:has(.riskLine) #prepState { margin-bottom:46px }
-.film #filmStat.gold { color:#ffda80 }
+.film #filmStat.gold, #filmMissed { color:#ffda80 }
+/* Below the title. Changes here never move the header. */
+.filmTrack { position:absolute; top:100%; left:0; padding-top:4px; white-space:nowrap; pointer-events:none }
 /* The slider's thumb is 16 px wide, so its centre stops 8 px from each end. */
 .timeMarks { position:relative; height:0; grid-column:1 / -1; pointer-events:none }
 .timeMarks i { position:absolute; top:-9px; left:calc(8px + (100% - 16px) * var(--u, 0)); width:3px; height:7px; margin-left:-1.5px;

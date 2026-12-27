@@ -17,17 +17,27 @@ import { turnsOnLine } from './plate-turn.ts'
 import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
 import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
 import { cueOf, noteWarning, titleOf, warningAt, warningsIn } from './warnings.ts'
+import { FilmTrack, readTrack } from './film-track.ts'
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
 export class Film {
   declare frames: number[][]
+  readonly track = new FilmTrack()
 
   constructor() {
     this.frames = []
   }
-  take(d, phase) {
+  // The live view adds its lens. Nobody watches or steers a demonstration.
+  take(d, phase, lens?: Parameters<FilmTrack['take']>[2]) {
     if (!d.t || d.phase === 'done') return
     if (d.warned) noteWarning(d)
+    this.pose(d, phase)
+    if (d.warned) this.track.take(d, this.frames[0], lens)
+  }
+  hold(d: Dive, on: boolean) {
+    this.track.hold(on, d.t, this.frames[0])
+  }
+  private pose(d, phase) {
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
       // The hand can take the plate part way through a step.
@@ -315,12 +325,17 @@ export function timeline(log) {
   const completed = Number.isFinite(lastAction)
   const stamp = completed ? (handOnly ? stamps.hand : stamps.voice) : stamps?.end
   const stop = stamps ? clamp(seconds - (stamp ?? 0), 0, seconds) : 0
-  const warned = warningsIn(log)
+  const warned = warningsIn(log), track = readTrack(log.film)
+  // The latest sample: the prompt, a warning too brief to read, and the
+  // player's own input. Null where the log doesn't say.
+  const seen = { prompt: 0, missed: '', input: null as { held: boolean | null, urge: string } | null, look: null as ReturnType<typeof track.look> }
   const end = finish + (completed ? lastAction + afterword(log.mode) : stamps ? stop : hasSurface ? 0.69 : 0)
   function sample(d, now) {
     d.rules = rules
     d.card = log.card
-    d.returnCue = 0
+    d.returnCue = seen.prompt = 0
+    seen.missed = ''
+    seen.input = seen.look = null
     d.turnForm = log.turnForm ?? 1
     // A replay always shows the form used to earn that card. Older
     // films predate graded poses, so keep their original full reach.
@@ -365,11 +380,20 @@ export function timeline(log) {
       d.count = -now
       return d.count > 2.56 ? 'Preparation' : 'Final breath'
     }
-    // As in the dive, until the turn, the plate or the surface. A diver who
-    // obeyed at once leaves it up just long enough to read.
+    // Exactly what was on screen, in either direction. Earlier films only have
+    // the start of each warning: show it until the turn, the plate or the
+    // surface, and after a turn at once just long enough to read.
     const warning = warningAt(warned, now)
-    if (warning && (now - warning[0] < 1.2 || (['down', 'swim', 'static'].includes(d.phase) && !d.braking && !d.canQueueTag)))
-      d.returnCue = cueOf(warning)
+    if (track?.known(now)) {
+      if (now < finish) {
+        seen.prompt = track.prompt(now)
+        seen.input = { held: track.held(now), urge: track.urge(now) }
+        seen.look = track.look(now)
+      }
+      seen.missed = track.missed(warned, now)
+    } else if (warning && (now - warning[0] < 1.2 || (['down', 'swim', 'static'].includes(d.phase) && !d.braking && !d.canQueueTag)))
+      seen.prompt = warning[2]
+    d.returnCue = cueOf(seen.prompt)
     if (now < finish || !hasSurface) return ''
     const elapsed = now - finish
     d.phase = 'protocol'
@@ -424,7 +448,7 @@ export function timeline(log) {
       }
     }
   }
-  return { start, finish, end, sample, hasSurface, effects, warned }
+  return { start, finish, end, sample, hasSurface, effects, warned, seen }
 }
 
 // Compare the same phase in one live rig. Equipment, camera, timing,
@@ -445,6 +469,9 @@ export function techniqueDemo(code: string, training: ReturnType<typeof import('
   return { ...log, preview: true, study: { cue, form: fitness(training, code).technique,
     start, end: last ? Math.min(last[0] / 1000, start + 10) : start + 10 } }
 }
+
+const lookingAt = (look: { yaw: number, pitch: number } | null) => !look || Math.hypot(look.yaw, look.pitch) < .12 ? '' :
+  ' · Looking ' + (Math.abs(look.pitch) > Math.abs(look.yaw) ? look.pitch < 0 ? 'up' : 'down' : look.yaw < 0 ? 'right' : 'left')
 
 // Small ticks under the slider. They follow it when the speed graph zooms in.
 function timeMarks(slider: HTMLInputElement, times: [label: string, at: number | undefined][]) {
@@ -506,6 +533,14 @@ export function playFilm(host, state, log, done, bindSound,
   const study = log.study
   const track = timeline(log)
   const { finish, sample, effects } = track
+  // The recorded glance through the mask, on top of the viewer's own.
+  const ahead = { yaw: 0, pitch: 0 }
+  let glance = ahead
+  const lookAs = (to: typeof ahead) => {
+    scene.yaw += to.yaw - glance.yaw
+    scene.pitch += to.pitch - glance.pitch
+    glance = to
+  }
   const lengthCue = Number.isFinite(log.cue?.contact)
   const loggedTime = !log.preview && log.card && (log.race || s.sprint
     ? raceClock(log.time) : splitClock(log) ?? clock(log.time))
@@ -567,7 +602,7 @@ export function playFilm(host, state, log, done, bindSound,
       '</div><strong>' +
       (study ? s.code : log.early ? s.code + ' · ' + log.early + '&nbsp;m<br>' + s.site.name
         : log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
-      '</strong><small id="filmFocus"></small></div><div class="row">' +
+      '</strong><small id="filmFocus"></small></div><div class="filmTrack"><small id="filmInput"></small><small id="filmMissed"></small></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
         : '') +
@@ -714,6 +749,7 @@ export function playFilm(host, state, log, done, bindSound,
     button.setAttribute('aria-pressed', String(enabled))
     copy.view = 0
     scene.reset()
+    glance = ahead
     appliedYaw = 0
     sidePreview = trackSide && !enabled && !cinematic
     if (!enabled && log.ascentPreview) scene.distance = 1.01
@@ -729,7 +765,7 @@ export function playFilm(host, state, log, done, bindSound,
   // seeking to the surface during the comparison still follows the face.
   const framing = () => ({
     view: copy.view, fin: !!scene.followFin, orbit: cinematic, sidePreview,
-    yaw: scene.yaw - appliedYaw, pitch: scene.pitch, distance: scene.distance,
+    yaw: scene.yaw - appliedYaw - glance.yaw, pitch: scene.pitch - glance.pitch, distance: scene.distance,
   })
   let outside: ReturnType<typeof framing>, offAir: ReturnType<typeof framing>
   function view(target: number | ReturnType<typeof framing> = (copy.view + 1) % 4) {
@@ -743,6 +779,7 @@ export function playFilm(host, state, log, done, bindSound,
     if (scene.followFin) follow(false)
     orbit(false)
     scene.switchView(next)
+    glance = ahead
     // switchView clears the lens transform. Never subtract the old
     // tracking offset from a new first-person or chase camera.
     appliedYaw = 0
@@ -884,6 +921,7 @@ export function playFilm(host, state, log, done, bindSound,
     if (running) now = Math.min(duration, now + dt * pace)
     if (study && running && now >= duration) now = start
     const phase = sample(s, now)
+    lookAs(ahead)
     if (sidePreview && copy.view === 0 && !cinematic) {
       // The blade's side view would line the escort up with the
       // swimmer's face at the surface. Return to the front over the last
@@ -917,6 +955,7 @@ export function playFilm(host, state, log, done, bindSound,
     }
     scene.time = now - start
     if (running) cameraControls.settleGaze(dt)
+    if (copy.view === 2 && track.seen.look) lookAs(track.seen.look)
     scene.render(0)
     showExposure(shade, s, copy.view, copy.motion)
     onAir()
@@ -939,9 +978,13 @@ export function playFilm(host, state, log, done, bindSound,
     }
     if (study) update('#formReadout', formReadout(s, scene.player))
     // The words the player saw then, for as long as they still applied.
-    const message = s.returnCue ? titleOf(warningAt(track.warned, now)[2]) : ''
+    const { missed, input } = track.seen, message = titleOf(track.seen.prompt)
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')
+    // The player's own button, and where they looked if this isn't their view.
+    update('#filmInput', !input ? '' : (input.held == null ? '' : (input.held ? '● ' : '○ ') + s.e.action + ' · ') + input.urge + ' urge' +
+      (copy.view === 2 ? '' : lookingAt(track.seen.look)))
+    update('#filmMissed', missed)
     update(
       '#readout',
       phase || (s.sta ? 'Static' : s.d.toFixed(1) + ' m · ' + Math.abs(s.v).toFixed(2) + ' m/s'),
