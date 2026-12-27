@@ -1411,6 +1411,12 @@ export class DiveScene {
         // Let the shoulders follow slowly and keep the head free to track
         // a swimmer who has moved away, without spinning at the rear seam.
         const standing = tread * (1 - watch)
+        // With a judge in front the safety swimmer only stands by.
+        const watching = official(d)
+        const answering = surface && !watching ? reply(d) : 0
+        // Hold still behind the raised hand. Idle drift would carry it in
+        // front of the mask in the athlete's other hand.
+        const idle = standing * (1 - answering)
         const sweep = t * 2.17 + .48 * sin(.81 * t)
         // Reach the far side of the tube before crossing toward the
         // diver. Track the last metres by position so a replay seek or
@@ -1443,10 +1449,10 @@ export class DiveScene {
         const lineRoom = d.finnedDepth ? incomingRoom + .226 * team
           : hauling ? .18 * (approach + turnScull) : 0
         const pullClearance = hauling && !this.deepSafety ? .345 * tracking * smooth((depth - 7) / 4) : 0
-        let side = -.92 + (d.finnedDepth ? .11 : .05) * team - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
+        let side = -.92 + (d.finnedDepth ? .11 : .05) * team - .33 * watch + .044 * idle * sin(t * .77) + 1.35 * join - room -
           .43 * handoff * smooth(depth / 1.16) - lineRoom + .042 * tracking * sin(sweep * .53)
         let fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
-          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room +
+          -2.31 + .27 * join, shelter) + .043 * idle * sin(t * .94 - .53) - room +
           (d.finnedDepth ? -.27 : .19) * team + .05 * approach - .07 * turnScull + pullClearance
         if (round) [side, fore] = comeRound(d, round, side, fore)
         const localSwell = pacificSwell(d.site, side, fore, t)
@@ -1454,7 +1460,7 @@ export class DiveScene {
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
         const dx = root.position.x - side, dz = root.position.z - fore
         const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (official(d) ? 0 : shoulderTurn(d) * round), smooth(round * 4)) +
-          standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
+          idle * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
         const follow = (dx * cos(yaw) - dz * sin(yaw)) / focus * smooth((facing + .63) / 1.2)
@@ -1486,9 +1492,6 @@ export class DiveScene {
         s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown + bank + angle,
           yaw + .56 * follow * attend + roll,
           .04 - .45 * bank - .25 * turnScull + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
-        // With a judge in front the safety swimmer only stands by.
-        const watching = official(d)
-        const answering = surface && !watching ? reply(d) : 0
         s.animate({
           cycle: stroke,
           power: (.42 + .37 * speed + .11 * sin(t * 1.17 - .46)) * (1 - tread) * (1 - .58 * turnScull) + .16 * watch,

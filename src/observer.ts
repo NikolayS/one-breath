@@ -47,16 +47,18 @@ const shoulders = (d: Dive) => direction(d) > 0 ? -.8 : 0
 // athlete's own eyes and for every other camera. It stays close to the line, or
 // the safety swimmer leaves the picture on a phone. They come up `near`, clear
 // of the athlete's last pull, and ease back to their `post` over the first
-// breaths. There both faces and both raised hands fit side by side. `turn`
+// breaths. There both faces and both raised hands fit side by side, and the
+// mask in the athlete's other hand shows between their hood and the answer. `turn`
 // brings the shoulders round until the hand that answers clears their own hood. `orbit` is as far as
 // the lens can go before the athlete's hand covers the athlete's cheek.
 export const outside = {
-  near: { x: .84, z: .52, turn: -.55 }, post: { x: 1, z: .7, turn: -.85 },
+  near: { x: .84, z: .52, turn: -.55 }, post: { x: .99, z: .78, turn: -.85 }, answer: -1.15,
   from: 4.3, over: 3.6, orbit: .125, bend: [V(-.9, 0, .3), V(.7, 0, .95)],
 }
 const easedBack = (d: Dive, k: 'x' | 'z' | 'turn') => mix(outside.near[k], outside.post[k], smooth(onSurface(d) / 1.8))
-/** How far their shoulders are turned from the line to the athlete. */
-export const shoulderTurn = (d: Dive) => easedBack(d, 'turn')
+/** How far their shoulders are turned from the line to the athlete. The arm that
+ * goes up to answer brings its shoulder further round, clear of the mask. */
+export const shoulderTurn = (d: Dive) => mix(easedBack(d, 'turn'), outside.answer, reply(d))
 
 /** Where the person being answered ends up, in metres on the surface. */
 export function station(d: Dive, root: T.Vector3, to = V()) {
