@@ -425,8 +425,17 @@ function sandFloor(w, floor, target, site) {
     // Transport the slow variations in drift with the terrain. Only the
     // ripples, shell fragments and fine sand need pixel-scale detail.
     vertexShader:
-      valueNoise + '\nvarying vec4 driftBed; varying vec2 grains;\n' +
+      valueNoise + `
+      varying vec4 driftBed; varying vec2 grains;
+      #ifdef SAND_PATCHES
+        uniform vec4 sandPatches[SAND_PATCHES];
+        flat varying vec4 patchTile;
+      #endif
+      ` +
       vertex.replace('vUv=uv;', `vUv=uv;
+        #ifdef SAND_PATCHES
+          patchTile=sandPatches[int(uv.x)];
+        #endif
         vec2 q=P.xz;
         vec2 s=q+vec2(noise(q*.72),noise(q.yx*.64))*.24;
         driftBed=vec4(s,noise(q*.97),noise(q*.61));
@@ -443,6 +452,9 @@ function sandFloor(w, floor, target, site) {
       uniform vec4 sharkCast[2];
       uniform sampler2D colonyShade;
       uniform float colonySpan;
+      #ifdef SAND_PATCHES
+        flat varying vec4 patchTile;
+      #endif
     #endif
     void main(){
       // fogMix replaces the seabed completely by 17 metres, sooner
@@ -508,7 +520,16 @@ function sandFloor(w, floor, target, site) {
         sand*=vec3(.91,.972,1.058)*(.94+.25*speck-.118*deposit);
         float fragments=smoothstep(.65,.89,chips)*sediment*leeward;
         sand+=vec3(.07,.075,.065)*fragments-.10*smoothstep(.76,.96,chips);
-        shade*=texture2D(colonyShade,.5+q/colonySpan).r;
+        #ifdef SAND_PATCHES
+          // Each 3.2 m tile has bare sand around its edge. Keep the
+          // next tile out of view, even in the coarser mip levels.
+          vec2 local=q-patchTile.xy;
+          vec2 stamp=patchTile.zw+local/colonySpan;
+          float contact=texture2D(colonyShade,stamp).r;
+          shade*=mix(contact,1.,smoothstep(2.1,2.5,dot(local,local)));
+        #else
+          shade*=texture2D(colonyShade,.5+q/colonySpan).r;
+        #endif
         if(wall>.0){
           // Trace clay seams through the bench cut by the survey.
           float ledge=9.8*P.y+2.41*driftBed.z+.88*bedDetail+1.24*speck;
