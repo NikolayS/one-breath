@@ -64,7 +64,7 @@ for (const safety of [false, true]) for (const light of [
   const white = points.filter(({ q }) => q > .0066), middle = mean(white.filter(({ x }) => Math.abs(x) < .0085).map(({ c }) => luma(c))), corner = mean(white.filter(({ x }) => Math.abs(x) > .0108).map(({ c }) => luma(c)))
   const who = safety ? 'Safety' : 'Diver'
   if (verbose || !wet.length) console.log(`${who} · ${light.name.padEnd(24)} iris ${dark.toFixed(2)}, brightest ${top.toFixed(2)}, ${size.toFixed(2)} mm · white ${middle.toFixed(2)}, in the corners ${corner.toFixed(2)}`)
-  expect(size > .3 && size < 2.6 && point < 1.6, `${who}, ${light.name}: no wet point of light in the eye (iris ${dark.toFixed(2)}, brightest ${top.toFixed(2)}, ${size.toFixed(2)} mm wide)`)
+  expect(size > .3 && size < 2.6 && point < 1.6, `${who}, ${light.name}: eye reflection outside the expected size or colour (iris ${dark.toFixed(2)}, brightest ${top.toFixed(2)}, ${size.toFixed(2)} mm wide)`)
   expect(corner < .90 * middle && middle < .86, `${who}, ${light.name}: the white of the eye is flat (${middle.toFixed(2)} in the middle, ${corner.toFixed(2)} in the corners)`)
 }
 
