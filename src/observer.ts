@@ -52,12 +52,13 @@ const shoulders = (d: Dive) => direction(d) > 0 ? -.8 : 0
 // brings the shoulders round until the hand that answers clears their own hood. `orbit` is as far as
 // the lens can go before the athlete's hand covers the athlete's cheek.
 export const outside = {
-  near: { x: .84, z: .52, turn: -.55 }, post: { x: .99, z: .78, turn: -.85 }, answer: -1.15,
+  near: { x: .84, z: .52, turn: -.55 }, post: { x: .99, z: .78, turn: -.85 }, answer: -1.15, roll: .4,
   from: 4.3, over: 3.6, orbit: .125, bend: [V(-.9, 0, .3), V(.7, 0, .95)],
 }
 const easedBack = (d: Dive, k: 'x' | 'z' | 'turn') => mix(outside.near[k], outside.post[k], smooth(onSurface(d) / 1.8))
 /** How far their shoulders are turned from the line to the athlete. The arm that
- * goes up to answer brings its shoulder further round, clear of the mask. */
+ * goes up to answer brings its shoulder further round, clear of the mask. The
+ * wrist makes up for it with a `roll`, so that the circle still faces them. */
 export const shoulderTurn = (d: Dive) => mix(easedBack(d, 'turn'), outside.answer, reply(d))
 
 /** Where the person being answered ends up, in metres on the surface. */

@@ -1952,7 +1952,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // Open the palm as the shoulders turn across the far gutter.
     const wall = p.lane?.side === -1 ? p.lane.landing : 0
     const roll = pool ? mix(.49, .11, wall) : .097
-    twist += ((p.lane?.shoulderTurn || 0) - roll - .045 * sin(time * 3.8)) * ok
+    twist += ((p.lane?.shoulderTurn || 0) - roll - .045 * sin(time * 3.8) + p.signalRoll) * ok
   }
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
@@ -2442,6 +2442,7 @@ export function articulate(body, params) {
     up,
     remove,
     signal: signal * (1 - (params.handRelease || 0)),
+    signalRoll: params.signalRoll || 0,
     lowering: params.handRelease > 0,
     rideBlend: style === 'sled' || style === 'stone' ? 1 : rideBlend,
     entry,
