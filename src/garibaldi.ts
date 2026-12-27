@@ -6,6 +6,7 @@ import * as T from 'three'
 import { common, randGen } from './ocean.ts'
 import { shoreDepth } from './habitat.ts'
 import { fish, schools } from './ecology.ts'
+import { frontRow } from './kelp.ts'
 
 const { sin, cos, PI } = Math
 
@@ -262,28 +263,45 @@ export function garibaldiMesh(world,count:number) {
 }
 
 // They hold a patch of rock or kelp and rest in a crevice at night. There is
-// neither on the sand of the Shores. Casa fish stay above the rock fingers.
+// neither on the sand of the Shores. These are boulders and fingers of
+// sandstone clear of the scuba divers' way, and how far above the bed a fish
+// stays there, over the top of the stone.
+const rock: Record<number, number[][]> = {
+  30: [[.55,4.35,1.05]],
+  39: [[1.95,-1.97,1.05],[-5.7,-2.6,2.3]],
+  70: [[.6,-2.8,1.75],[-1.05,-2.6,1.6],[0,4.85,2.3]],
+}
+// Metres between a fish and the frond that it keeps to, on the side of the
+// line, and how far from the line it can still be told from the leaves.
+const beside = .95, visible = 6.3
 function stations(world): number[][] {
   const { site, target = 10 } = world.dive
   if (site.id === 31 || (world.sea.u.dusk?.value ?? 0) > .7) return []
-  if (site.id === 70) return [
-    [.74,-2.68,9.34],[-2.39,.83,9.24],[-1.14,-2.51,9.46],
-  ]
-  // The Avalon line moves seaward with a deeper announcement. Leave
-  // room in the channel for the sea bass on both legs of its patrol.
-  const park = site.id === 39, survey = world.zone != null
+  const park = site.id === 39, count = schools[site.id][2]
+  if (world.zone == null) {
+    const shoreFloor = (x:number,z:number) => world.shoreFloor?.(x,z) ?? site.max
+    const low = rock[site.id].map(([x,z,up]) => [x,z,shoreFloor(x,z)-up])
+    if (site.id === 70) return low
+    // The others stay with the front row of the forest, one above another.
+    const row = frontRow(world.dive,shoreFloor), n = 7-low.length, deepest = park ? target-3 : site.max-.9
+    return [...low,...Array.from({length:n}, (_,i) => {
+      const depth = 3.6+(deepest-3.6)*i/(n-1), tall = row.filter(frond => frond.top < depth), [x,z] = tall[i%3].at(depth)
+      const away = Math.hypot(x,z+.49), share = Math.min(away-beside,visible)/away
+      return [x*share,(z+.49)*share-.49,depth]
+    })]
+  }
+  // Photo swims cross the whole park. Leave room in the channel for the sea
+  // bass on both legs of its patrol.
   const span = park ? target-1.96 : site.max-2.55
-  const count = schools[site.id][2]
   return Array.from({length:count}, (_,i) => {
     const d = 1.34+span*i/(count-1)
-    // On the open side of the line only the rock below is worth holding.
-    if (i===2 || i===6 || i===9) return [1.95,-1.97,survey ? d : 99]
+    if (i===2 || i===6 || i===9) return [1.95,-1.97,d]
     return [park && i>=7 ? -4.72 : -2.22-.63*(i%3),[-.69,2.26,-2.09,.81][i%4],d]
-  }).filter((_,i) => survey || ![0,3,6].includes(i))
+  })
 }
 
 export function territories(world) {
-  const { site } = world.dive
+  const { site } = world.dive, survey = world.zone != null
   const rng = randGen(3974+site.id)
   const [, , , min, max] = fish.garibaldi
   return stations(world).map(([x,z,level], index) => {
@@ -291,8 +309,10 @@ export function territories(world) {
     const b = rng(), side = index%2 ? -1 : 1
     const start = index*2.49+1.34*b
     const rate = .327+.165*rng()
-    const floor = world.shoreFloor?.(x,z) ?? (world.zone===3 ? shoreDepth(x,z) : site.max)
-    const center = Math.min(level,floor-1.46,site.max-.38,29.6)
+    const bed = (x:number,z:number) => world.shoreFloor?.(x,z) ?? (world.zone===3 ? shoreDepth(x,z) : site.max)
+    // Near a line, clear the highest ground on the whole way round.
+    const floor = survey ? bed(x,z) : Math.min(...Array.from({length:8}, (_,k) => bed(x+reach*cos(k*PI/4),z+sweep*sin(k*PI/4))))
+    const center = Math.min(level,floor-(survey ? 1.46 : 1.05),site.id===70 ? floor : site.max-.38)
     const bearing = (t:number, cycle = start+t*rate) => cycle+.23*sin(cycle*2)+.1*sin(t*.62+start)
     const swum = new Float64Array(65)
     for (let i=1; i<65; i++) swum[i] = swum[i-1]+Math.hypot(reach*sin((i-.5)*PI/32),sweep*cos((i-.5)*PI/32))*PI/32
