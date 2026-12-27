@@ -48,6 +48,9 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
   }
   const { width, height } = size(low), front = Math.round(height*split)
   const colour = new Uint8Array(width*height*4), form = new Uint8Array(width*height*4)
+  // The brush finishes one slab before starting another. Its relief grid
+  // can serve both windows, even when the driver interrupts a stroke.
+  const depth = new Float32Array(width*max(front,height-front))
   // Each paints a little more and says whether its slab is done.
   const strokes: (() => boolean)[] = []
   const spans = low ? [2,5,11] : [3,9,22]
@@ -58,7 +61,7 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
     top: (x: number) => number, carve: (x: number, y: number, rise: number) => number, stone: (x: number, y: number, rise: number, out: number[]) => void, air: number,
     turn?: (bearing: number) => number) {
     const { from, to, lift } = windows[ahead ? 0 : 1], row = ahead ? 0 : front, rows = ahead ? front : height-front
-    const depth = new Float32Array(width*rows).fill(NaN), rise = new Float32Array(width)
+    const rise = new Float32Array(width)
     const near = typeof range === 'number' ? null : range, tangents = Float64Array.from({ length: rows },(_,j) => (j+.5)/rows*(lift+foot)-foot)
     const bearing = (i: number) => from+(to-from)*(i+.5)/width, spot = new Float32Array(width), units = new Float32Array(width)
     // How far the face turns aside is the same all the way up a column.
@@ -113,6 +116,7 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
     // First the relief, column by column, then the light and the stone on it.
     let i = 0, j = 0
     return () => {
+      if (!i) depth.fill(NaN,0,width*rows)
       if (i < width) for (const end = min(width,i+64); i < end; i++) column(i)
       else for (const end = min(rows,j+8); j < end; j++) line(j)
       return j >= rows
