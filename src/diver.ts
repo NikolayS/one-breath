@@ -319,6 +319,8 @@ interface PoseTargets {
   wash?: T.Vector3
   checkTag?: number
   lineSight?: number
+  focus?: T.Vector3
+  attention?: number
   torch?: boolean
   coil?: number
   lineHold?: number

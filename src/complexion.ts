@@ -167,6 +167,11 @@ vec3 underLamps(vec3 c,vec3 before){
   vec3 hue=mix(c/max(peak,1e-4),ownSkin.rgb/max(top,1e-4),.8*share);
   return mix(c,hue*held,ownSkin.a*smoothstep(0.,.35,share));
 }
+// The same point seen from either eye. The nearer it is, the more the
+// two axes turn in towards each other.
+vec3 irisAxis(float side){
+  return normalize(vec3(3.55*expression.y*.0806-side*focus.z,-(1.05+2.93*focus.x)*.0806,1.));
+}
 vec3 intoHead(vec3 a){
   a=normalize(a*mat3(modelMatrix));
   return a+2.*cross(-headQ.xyz,cross(-headQ.xyz,a)+headQ.w*a);
@@ -461,7 +466,7 @@ vec4 complexion(){
     float b1=dot(o,vh1), d1=b1*b1-dot(o,o)+${f(globe.r ** 2)};
     if(d1>0.)o+=vh1*clamp(sqrt(d1)-b1,-.0012,.0012);
     vec3 e=normalize(o);
-    vec3 axis=normalize(vec3((3.55*expression.y-.9*side)*.0806,-(1.05+2.93*focus.x)*.0806,1.));
+    vec3 axis=irisAxis(side);
     vec3 right=normalize(cross(vec3(0.,1.,0.),axis)), top=cross(axis,right);
     vec2 q=vec2(dot(e,right),dot(e,top))*${f(globe.r)};
     float rho=length(q), iris=.00580, s=rho/iris;

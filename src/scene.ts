@@ -13,7 +13,7 @@ import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from 
 import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
-import { type Sight, creatures, glimpse, liveFace, recoveringFace, sightline, watchful } from './gaze.ts'
+import { type Sight, blinkDuration, creatures, glimpse, liveFace, recoveringFace, watchful } from './gaze.ts'
 import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, shoulderTurn, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
@@ -1311,6 +1311,19 @@ export class DiveScene {
       const { x, z } = current(d.site, root.position.x, root.position.z, t)
       pose.wash = V(x, 0, z).applyQuaternion(root.quaternion.clone().invert())
     }
+    // The surface protocol and its final gesture use the selected camera.
+    const first = d.drift ? d.drift.eyes : this.state.view === 2 && !this.rescue
+    // A judge at the float and a swimmer in the next lane can be well
+    // off to the side. Turn the head towards their station before solving
+    // the grip. The eyes follow the person once both rigs are posed.
+    // In first person regard() already frames the face and the sign.
+    const since = surface ? d.surfaceTime + (d.presentation || 0) : 0
+    const sinceTurn = up ? atTurn + since : 0
+    if (pose.finish && this.officials && !first && !this.rescue) {
+      const { x, z } = answerer(d, root.position, sinceTurn)
+      pose.focus = root.worldToLocal(V(x, .2, z))
+      pose.attention = smooth(since / .4)
+    }
     this.rescue?.settle(pose)
     body.animate(pose)
     if (pool) {
@@ -1326,12 +1339,9 @@ export class DiveScene {
     }
     if (!pool && body.linePoint) settleRig(body, d)
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
-    // The surface protocol and its final gesture use the selected camera.
-    const first = d.drift ? d.drift.eyes : this.state.view === 2 && !this.rescue
     // Through the athlete's eyes the person they answer stands a little to
     // the side, to leave room for the hand.
     const ownEyes = first && !d.drift
-    const sinceTurn = up ? atTurn + (surface ? d.surfaceTime + (d.presentation || 0) : 0) : 0
     root.visible = true
     body.firstPerson(first)
     body.suit.uniforms.waterY.value = depth<2 && !pool ? pacificSwell(d.site,root.position.x,root.position.z,t) : 0
@@ -1515,9 +1525,6 @@ export class DiveScene {
           breath: 0.34 * tread * sin(t * 1.28),
         })
         if (round && s.suit) meetEyes(s, body.head.localToWorld(V(0, .096, .155)), t, round, .7 * answering)
-        // The athlete looks at them too, not at the lens, while the sign is up.
-        if (!ownEyes && !official(d) && pose.finish && s.suit)
-          body.suit.uniforms.expression.value.y = mix(pose.finish.eyes, sightline(body, s.head.localToWorld(V(0, .09, .1))).aside, .95 * pose.finish.judge)
       }
     }
     // In a pool the one who stood beside the athlete is the one who helps.
@@ -2160,7 +2167,7 @@ export class DiveScene {
     const crew = [safety, deepSafety?.diver].filter(rig => rig?.suit && rig.head && rig.root.visible)
     let before: ReturnType<typeof glimpse> | undefined
     // The first moment in the air starts from what they saw on the way up.
-    const since = d.surfaceTime + (d.presentation || 0), landing = !!pose.finish && since < .08
+    const since = d.surfaceTime + (d.presentation || 0), landing = !!pose.finish && since < blinkDuration
     if (!first && (!pose.finish || landing)) {
       const sights: Sight[] = [{ at: player.head.localToWorld(V(.12, -.25, 2)), weight: .8 }]
       const add = (at: T.Vector3, weight: number) => { sights.push({ at, weight }) }
@@ -2181,7 +2188,7 @@ export class DiveScene {
         if (far < 9) add(head.localToWorld(V(0, .09, .1)), waiting ? 1.2 : 5 * (1 - far / 9))
       }
       sights.push(...this.creatures?.(mask) ?? [])
-      if (landing) before = glimpse(player, d, sights)
+      if (landing) before = glimpse(player, d, sights, since)
       else liveFace(player, d, t, waiting || !!d.drift, sights)
     }
     if (!first && pose.finish) {

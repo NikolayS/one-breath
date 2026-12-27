@@ -16,15 +16,16 @@ const rgb = (c: number[]) => c.map(v => Math.round(255 * v)).join(' ')
 // The mean of both cheeks on the map of the face.
 const cheek = [.77, .494, .362, 1]
 
-type Light = { name: string, site?: number, depth: number, dusk?: number, torch?: boolean, air?: boolean }
+type Light = { name: string, site?: number, depth: number, dusk?: number, torch?: boolean, air?: boolean, shade?: boolean }
 const lights: Light[] = [
+  { name: 'shade, in the air', depth: 0, air: true, shade: true }, { name: 'shade, 4 m', depth: 4, shade: true },
   { name: 'day, 4 m', depth: 4 }, { name: 'day, 18 m', depth: 18 }, { name: 'day, green water', site: 31, depth: 6 },
   { name: 'dusk, 6 m', depth: 6, dusk: .5, site: 31 }, { name: 'night, 19 m', depth: 19, dusk: 1, site: 39 },
   { name: 'own torch', depth: 19, dusk: 1, site: 39, torch: true },
   { name: 'day, in the air', depth: 0, air: true }, { name: 'dusk, in the air', depth: 0, dusk: .5, site: 31, air: true },
 ]
 const program = new Map<string, ReturnType<typeof shader>>()
-for (const safety of [false, true]) for (const { name, site = 30, depth, dusk = 0, torch, air } of lights) {
+for (const safety of [false, true]) for (const { name, site = 30, depth, dusk = 0, torch, air, shade } of lights) {
   const sea = new Sea(new Scene(), sites[site]), camera = new PerspectiveCamera()
   const p = V(0, air ? .16 : -depth, 0)
   camera.position.copy(p).add(V(.05, .06, .7))
@@ -40,10 +41,15 @@ for (const safety of [false, true]) for (const { name, site = 30, depth, dusk = 
   if (!program.has(fragmentShader)) program.set(fragmentShader, shader(fragmentShader))
   // A pixel of a tenth of a millimetre.
   const pixel = (axis: number) => (v: number | number[]) => Array.isArray(v) ? v.map((_, i) => i === axis ? 1e-4 : 0) : 0
+  // Turn both patches away from direct sunlight while the lens can still
+  // see them. Only the sky and the water light that side of the swimmer.
+  const normals = shade
+    ? [[1, -1], [1, -1.3], [1.3, -1.1], [.8, -1.2], [1.2, -.95]]
+    : [[0, .1], [.5, .3], [-.5, .35], [.2, -.5], [-.3, .8]]
   const paint = (hand: boolean) => {
     const sum = [0, 0, 0]
     let n = 0
-    for (const [a, b] of [[0, .1], [.5, .3], [-.5, .35], [.2, -.5], [-.3, .8]]) for (let k = 0; k < 6; k++) {
+    for (const [a, b] of normals) for (let k = 0; k < 6; k++) {
       const N = V(a, b, 1).normalize(), u = .008 * (k % 3) - .008, h = .045 + .011 * (k >> 1)
       // The back of the hand runs from the wrist to the knuckles.
       const at = hand ? V(.51543, .15066, .22695).add(V(-.5065, .5785, .6394).multiplyScalar(u)).add(V(.428, -.475, .769).multiplyScalar(h)).add(V(.749, .663, -.007).multiplyScalar(.012))

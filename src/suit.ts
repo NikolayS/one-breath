@@ -2,7 +2,7 @@ import * as T from 'three'
 import { common, V, vec, mesh } from './ocean.ts'
 import { sceneImage } from './scene-image.ts'
 import * as data from './assets/swimmer.ts'
-import { sculptHead, throatLine, type HeadStreams } from './face.ts'
+import { globe, sculptHead, throatLine, type HeadStreams } from './face.ts'
 import { faceFragment, faceVertex } from './complexion.ts'
 import { sealCode } from './mask-fit.ts'
 
@@ -14,7 +14,7 @@ const vertex = `
 attribute vec4 joints,weights,detail;
 attribute vec3 correction,normalFix;
 uniform vec2 reach;
-uniform vec2 focus;
+uniform vec3 focus;
 uniform vec4 expression;
 uniform vec4 torsoQ;
 uniform mat4 tubeFrame;
@@ -143,7 +143,7 @@ uniform sampler2D portrait;
 uniform float hasPortrait;
 uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded,veil,closeUp;
 uniform vec4 expression;
-uniform vec2 focus;
+uniform vec3 focus;
 float ripple; // moving light on this fragment, for skin and cloth alike
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
@@ -1239,7 +1239,8 @@ export class Suit {
       cheek: { value: 0 },
       relief: { value: 0 },
       expression: { value: new T.Vector4() },
-      focus: { value: new T.Vector2() },
+      // In the unposed portrait the eyes meet just beyond the hands.
+      focus: { value: new T.Vector3(0, 0, globe.x / .44) },
       mouth: { value: 0 },
       rounded: { value: 0 },
       masked: { value: 1 },
