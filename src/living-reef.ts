@@ -151,24 +151,24 @@ export function colony(form: Shape, low: boolean, lean = false) {
     for (const angle of low ? lean ? [-.62,.10,.74] : [-.80,-.26,.30,.86] : [-.98,-.46,.02,.48,1.0]) grow(V(.16*angle,-.12,-.06),angle+.12*(rng()-.5),low ? .58 : .42,low ? .070 : .052,low ? 1 : 2,.08)
   } else if (form === 'shelf') {
     // A plate that widens out of the wall like a bracket. Its back edge is in
-    // the stone and the underside runs down to the foot without a gap. The edge
-    // that meets the eye gets most of the corners, and no two are as far apart.
-    const whole = !low && !lean, tops = low ? 9 : 13, unders = whole ? tops : low ? 5 : 7, wave = 6*rng(), first = position.length/3
+    // the stone. The two fans meet on a common outline on lighter meshes.
+    // Keep two normals there, but bend both by exactly the same amount.
+    const whole = !low && !lean, sides = low ? 7 : lean ? 10 : 13, wave = 6*rng(), first = position.length/3
     const rim = (a: number) => 1+.10*sin(2*a+wave)+.09*sin(3*a+2*wave)+(low ? 0 : .07*sin(5*a-wave))
-    for (const [under,sides] of [tops,unders].entries()) for (let k = 0; k < sides; k++) {
-      const a = TAU*(k+.16*sin(2.4*k*tops/sides+wave))/sides, w = (under && !whole ? .86 : .92)*rim(a)
-      p.set(w*cos(a),.22-.05*under+.06*sin(3*a+wave),.36+.86*w*sin(a))
+    for (let under = 0; under < 2; under++) for (let k = 0; k < sides; k++) {
+      const a = TAU*(k+.16*sin(2.4*k+wave))/sides, w = .92*rim(a)
+      p.set(w*cos(a),.22-(whole ? .05*under : 0)+.06*sin(3*a+wave),.36+.86*w*sin(a))
       n.set(cos(a),under ? -.7 : 1.6,sin(a))
-      put(under ? .8 : 1,under ? .80 : 1)
+      put(under && whole ? .8 : 1,under ? .80 : 1)
     }
-    const hub = first+tops+unders
+    const hub = first+2*sides
     p.set(0,.12,.22); n.set(0,1,.1); put(.5,.92)
     p.set(0,-.26,-.26); n.set(0,-.7,.7); put(.3,.45)
-    for (let k = 0; k < tops; k++) index.push(first+k,first+(k+1)%tops,hub)
-    for (let k = 0; k < unders; k++) index.push(first+tops+k,first+tops+(k+1)%unders,hub+1)
-    if (whole) for (let k = 0; k < tops; k++) {
-      const a = first+k, b = first+(k+1)%tops
-      index.push(a,b,a+tops, a+tops,b,b+tops)
+    for (let k = 0; k < sides; k++) index.push(first+k,hub,first+(k+1)%sides)
+    for (let k = 0; k < sides; k++) index.push(first+sides+k,first+sides+(k+1)%sides,hub+1)
+    if (whole) for (let k = 0; k < sides; k++) {
+      const a = first+k, b = first+(k+1)%sides
+      index.push(a,b,a+sides, a+sides,b,b+sides)
     }
   } else if (form === 'knoll') {
     // Massive corals have spread over the stone and end in it all round.
