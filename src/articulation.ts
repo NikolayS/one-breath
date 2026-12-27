@@ -1277,6 +1277,11 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // The blade gives toward the hand as it takes the weight, before the
     // back starts to draw the shoulder down against it.
     shift.y += .021 * plant * p.effort * pulse(p.f % .5, .03, .09, .10, .19)
+    // Reach up and forward to the straight line. Let the shoulder settle
+    // back as the line bows, keeping the closing fingers around it.
+    const extend = plant * pulse(p.f % .5, .015, .074, .086, .15)
+    shift.y += .03 * extend
+    shift.z += .05 * extend
   }
   if (p.frog && !p.lane?.pivot) {
     // Let the shoulder blade travel around the rib cage. It leads the
@@ -1442,7 +1447,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // release, clear the fingertips before drawing the wrist back.
     const arc = sin(PI * hold) * p.rope.grip
     const hook = arc * (1 - flex(p.f % .5, .092, .184))
-    target.x += s * (.059 * arc + .029 * hook)
+    target.x += s * (.059 * arc + .022 * hook)
     target.y -= .028 * hook
     // Once the thumb is clear, lead the open hand back inside the
     // line. A symmetric arc swings the wrist back across the rope.
