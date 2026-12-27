@@ -59,6 +59,21 @@ function padContact() {
   }
   assert.fail('OK sign has only point contact')
 }
+// A raised finger bends mainly at the middle joint. The final joint
+// follows it a little, without twisting or closing the spaces in the fan.
+function raisedFingers() {
+  const raised = a.arms[1].fingers.slice(2)
+  const degrees = 180 / Math.PI
+  for (const [i, chain] of raised.entries()) {
+    const [base, middle, tip] = chain.map(bone => bone.to.clone().sub(bone.pos))
+    const bend = base.angleTo(middle) * degrees, end = middle.angleTo(tip) * degrees
+    const name = chain[0].name
+    assert(bend > 12 && bend < 38 && end > 5 && end < bend - 4, `${name} bends ${bend}° then ${end}°`)
+    for (let k=1; k<chain.length; k++)
+      assert(jointRoll(chain[k], chain[k-1]) * degrees < 2, 'Excess roll in ' + chain[k].name)
+    if (i) assert(chain[2].to.distanceTo(raised[i-1][2].to) > .024, 'Crowded fingertips at ' + name)
+  }
+}
 let peak = 0,
   count = 0
 for (const [code, e] of Object.entries(events)) {
@@ -83,6 +98,7 @@ for (const [code, e] of Object.entries(events)) {
       a.animate(pose)
       if (i===0 && pose.signal*(1-pose.handRelease) >= .68) padContact()
       if (j === 179) {
+        if (!e.pool) raisedFingers()
         const [thumb, index] = a.arms[1].fingers
         const gap = thumb.at(-1).to.distanceTo(index.at(-1).to)
         assert(gap < 0.009, 'OK fingertips too far apart')

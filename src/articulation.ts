@@ -2288,6 +2288,14 @@ const floatBend = [
   [-.0851, .114, .22, -.017],
   [-.086, .009, .048, -.038],
 ]
+// The open side of the OK sign, middle through little finger. Segment
+// directions in radians, from base to tip. The middle joint bends most.
+// The outer fingers curl towards the palm, each in its own plane.
+const signalFan = [
+  { bend: [.01, .42, .655], spread: .187, inward: -.117 },
+  { bend: [.12, .61, .865], spread: -.082, inward: .069 },
+  { bend: [.065, .52, .76], spread: -.34, inward: .15 },
+]
 function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number, nearWall: boolean, lowering: boolean) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
@@ -2329,14 +2337,20 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       } else if (signal) {
         // The ulnar fingers retain a little more bend. Open the base
         // joints before the tips and let the little finger lag.
-        const u = i-2
-        const settle = .024*cos(4.1*time-.57*u)
-        // With the elbow against the near wall, let the middle finger
-        // curl inwards and the outer knuckles fan away from the face.
-        const knuckle = nearWall ? [.28, .075, -.16][u] : -.071 + .042*u
-        const relax = knuckle + (.175 + (nearWall ? .007 : .071)*u + settle)*k
-        const spread = (.166-.222*u) * (1-.085*k) + settle*.34
-        desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
+        const settle = .024*cos(4.1*time-.57*outer)
+        const lift = flex(signal,.016*k,.88+.06*k)
+        if (nearWall) {
+          // With the elbow against the near wall, let the middle finger
+          // curl inwards and the outer knuckles fan away from the face.
+          const relax = [.28, .075, -.16][outer] + (.175 + .007*outer + settle)*k
+          const spread = (.166-.222*outer) * (1-.085*k) + settle*.34
+          desired.lerp(V(spread,cos(relax),-s*sin(relax)), lift)
+        } else {
+          const { bend, spread, inward } = signalFan[outer]
+          const relax = bend[k] + settle * [0, 1, 1.6][k]
+          desired.lerp(V(0,cos(relax),-s*sin(relax))
+            .applyAxisAngle(Y, -s*inward).applyAxisAngle(Z, -spread-.34*settle), lift)
+        }
       }
       if (carrying) {
         const close = [.61,1.58,2.14][k] + [.144,.146,.133][k]*outer -
@@ -2393,12 +2407,12 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const along = bone.unit.clone().applyQuaternion(parent.q)
         quat.slerp(align(along, desired).multiply(parent.q), load)
       }
-      if (signal && index) {
-        if (!k) quat.premultiply(around(desired, -.41 * signal))
-        else {
-          const along = bone.unit.clone().applyQuaternion(parent.q)
-          quat.slerp(align(along, desired).multiply(parent.q), signal)
-        }
+      if (signal && index && !k) quat.premultiply(around(desired, -.41 * signal))
+      // Carry the hinge from the previous segment as the fingers fan
+      // out. Keep the near-wall hand in its clearance pose.
+      if (signal && k && !thumb && (index || !nearWall)) {
+        const along = bone.unit.clone().applyQuaternion(parent.q)
+        quat.slerp(align(along, desired).multiply(parent.q), signal)
       }
       bone.child(parent, quat)
       parent = bone
