@@ -1,0 +1,214 @@
+site	name	target	style	tune	rest	initial	after	timeA	timeB	difference	reserveA	reserveB	reserveDiff	vMin	reverse	low	reason
+0	Dean’s Blue Hole	10	held	stock		white	white	11.4333	11.7333	0.3	30.6371	30.4251	-0.212	0.0511	0	0.0556	Tag returned. All surface signals accepted.
+0	Dean’s Blue Hole	10	staggered	stock		white	white	13.4556	13.6444	0.1889	33.5366	33.0109	-0.5257	0.0624	0	0.0444	Tag returned. All surface signals accepted.
+0	Dean’s Blue Hole	10	interrupted	stock	1.000	white	white	13.2444	13.3556	0.1111	29.9778	31.0055	1.0277	0.0494	0	0.3778	Tag returned. All surface signals accepted.
+1	Blue Hole	10	held	stock		white	white	11.5111	12	0.4889	29.538	29.0207	-0.5173	0.0483	0	0.0556	Tag returned. All surface signals accepted.
+1	Blue Hole	10	staggered	stock		white	white	13.6556	13.8667	0.2111	31.7165	30.7509	-0.9656	0.0495	0	0.0556	Tag returned. All surface signals accepted.
+1	Blue Hole	10	interrupted	stock	1.000	white	white	11.7667	13.6	1.8333	34.191	28.0136	-6.1774	0.0504	0	0.5778	Tag returned. All surface signals accepted.
+2	Cenote Angelita	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+2	Cenote Angelita	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+2	Cenote Angelita	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+3	West Bay	10	held	stock		white	white	11.5778	12.3889	0.8111	28.5145	27.4705	-1.044	0.048	0	0.0556	Tag returned. All surface signals accepted.
+3	West Bay	10	staggered	stock		white	white	13.9	14.1444	0.2444	29.2966	28.618	-0.6786	0.0621	0	0.0444	Tag returned. All surface signals accepted.
+3	West Bay	10	interrupted	stock	1.000	white	white	11.7111	13.8333	2.1222	33.1825	28.963	-4.2195	0.0118	0	0.8444	Tag returned. All surface signals accepted.
+5	Kalamata	10	held	stock		white	white	11.5	11.9444	0.4444	29.7388	29.2963	-0.4425	0.0502	0	0.0556	Tag returned. All surface signals accepted.
+5	Kalamata	10	staggered	stock		white	white	13.6222	13.8222	0.2	32.0074	31.1585	-0.8489	0.0482	0	0.0556	Tag returned. All surface signals accepted.
+5	Kalamata	10	interrupted	stock	1.000	white	white	11.7778	13.6	1.8222	34.3856	28.3189	-6.0668	0.0504	0	0.5778	Tag returned. All surface signals accepted.
+6	Soufrière	10	held	stock		white	white	11.5222	12.0222	0.5	29.4256	28.8953	-0.5303	0.0575	0	0.0556	Tag returned. All surface signals accepted.
+6	Soufrière	10	staggered	stock		white	white	13.6778	13.8889	0.2111	31.5824	30.5419	-1.0405	0.0521	0	0.0556	Tag returned. All surface signals accepted.
+6	Soufrière	10	interrupted	stock	1.000	white	white	11.7667	13.6111	1.8444	34.0988	30.653	-3.4458	0.0483	0	0.5778	Tag returned. All surface signals accepted.
+7	Kaş	10	held	stock		white	white	11.5667	12.2778	0.7111	28.7191	27.8456	-0.8735	0.06	0	0.0444	Tag returned. All surface signals accepted.
+7	Kaş	10	staggered	stock		white	white	13.8444	14.0778	0.2333	29.8108	28.9844	-0.8264	0.0628	0	0.0444	Tag returned. All surface signals accepted.
+7	Kaş	10	interrupted	stock	1.000	white	white	11.7222	13.7778	2.0556	33.4145	29.3186	-4.0959	0.02	0	0.7889	Tag returned. All surface signals accepted.
+8	Panglao	10	held	stock		white	white	11.6111	11.7889	0.1778	28.0037	28.1993	0.1956	0.0526	0	0.0556	Tag returned. All surface signals accepted.
+8	Panglao	10	staggered	stock		white	white	14.0333	14.3222	0.2889	27.8706	27.1292	-0.7414	0.0537	0	0.0556	Tag returned. All surface signals accepted.
+8	Panglao	10	interrupted	stock	1.000	white	white	11.6889	12.5667	0.8778	32.6455	31.9999	-0.6456	0.0606	0	0.0444	Tag returned. All surface signals accepted.
+9	Lighthouse Bay	10	held	stock		white	white	11.5222	12.0556	0.5333	29.3364	28.7472	-0.5891	0.0531	0	0.0556	Tag returned. All surface signals accepted.
+9	Lighthouse Bay	10	staggered	stock		white	white	13.7	13.9111	0.2111	31.423	30.3432	-1.0798	0.0559	0	0.0556	Tag returned. All surface signals accepted.
+9	Lighthouse Bay	10	interrupted	stock	1.000	white	white	11.7667	13.6222	1.8556	33.9918	30.4917	-3.5001	0.046	0	0.6	Tag returned. All surface signals accepted.
+10	Camotes Islands	10	held	stock		white	white	11.4889	11.8889	0.4	29.9238	29.5582	-0.3656	0.0566	0	0.0556	Tag returned. All surface signals accepted.
+10	Camotes Islands	10	staggered	stock		white	white	13.5778	13.7778	0.2	32.3564	32.0587	-0.2976	0.0483	0	0.0556	Tag returned. All surface signals accepted.
+10	Camotes Islands	10	interrupted	stock	1.000	white	white	11.7889	13.5889	1.8	34.5784	28.6874	-5.891	0.0519	0	0.5778	Tag returned. All surface signals accepted.
+11	Larnaca	10	held	stock		white	white	11.5	11.9444	0.4444	29.7388	29.2963	-0.4425	0.0502	0	0.0556	Tag returned. All surface signals accepted.
+11	Larnaca	10	staggered	stock		white	white	13.6222	13.8222	0.2	32.0074	31.1585	-0.8489	0.0482	0	0.0556	Tag returned. All surface signals accepted.
+11	Larnaca	10	interrupted	stock	1.000	white	white	11.7778	13.6	1.8222	34.3856	28.3189	-6.0668	0.0504	0	0.5778	Tag returned. All surface signals accepted.
+12	Laguna de Apoyo	10	held	stock		white	white	11.4444	11.6778	0.2333	30.1495	30.0894	-0.0601	0.0602	0	0.0444	Tag returned. All surface signals accepted.
+12	Laguna de Apoyo	10	staggered	stock		white	white	13.4	13.6111	0.2111	33.3664	32.778	-0.5884	0.0492	0	0.0556	Tag returned. All surface signals accepted.
+12	Laguna de Apoyo	10	interrupted	stock	1.000	white	white	13.1333	13.2556	0.1222	29.9775	30.7707	0.7932	0.0499	0	0.3111	Tag returned. All surface signals accepted.
+13	San Andrés	10	held	stock		white	white	11.6	12.5889	0.9889	28.2099	26.8622	-1.3477	0.0525	0	0.0556	Tag returned. All surface signals accepted.
+13	San Andrés	10	staggered	stock		white	white	13.9778	14.2556	0.2778	28.4707	28.3127	-0.1579	0.0605	0	0.0444	Tag returned. All surface signals accepted.
+13	San Andrés	10	interrupted	stock	1.000	white	white	11.6889	13.9444	2.2556	32.8669	28.3681	-4.4989	-0.0044	0.0001	0.9667	Tag returned. All surface signals accepted.
+14	Cebu	10	held	stock		white	white	11.5667	12.2778	0.7111	28.7191	27.8456	-0.8735	0.06	0	0.0444	Tag returned. All surface signals accepted.
+14	Cebu	10	staggered	stock		white	white	13.8444	14.0778	0.2333	29.8108	28.9844	-0.8264	0.0628	0	0.0444	Tag returned. All surface signals accepted.
+14	Cebu	10	interrupted	stock	1.000	white	white	11.7222	13.7778	2.0556	33.4145	29.3186	-4.0959	0.02	0	0.7889	Tag returned. All surface signals accepted.
+15	Y-40 The Deep Joy	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+15	Y-40 The Deep Joy	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+15	Y-40 The Deep Joy	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+16	Deep Dive Dubai	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+16	Deep Dive Dubai	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+16	Deep Dive Dubai	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+17	Deepspot	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+17	Deepspot	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+17	Deepspot	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+18	Nemo 33	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+18	Nemo 33	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+18	Nemo 33	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+19	Lake Garda	10	held	stock		white	white	11.4556	11.7	0.2444	30.0397	29.9576	-0.0821	0.0569	0	0.0556	Tag returned. All surface signals accepted.
+19	Lake Garda	10	staggered	stock		white	white	13.4111	13.6222	0.2111	33.2192	32.6254	-0.5937	0.0532	0	0.0556	Tag returned. All surface signals accepted.
+19	Lake Garda	10	interrupted	stock	1.000	white	white	13.1778	13.3	0.1222	29.7019	30.6123	0.9104	0.0523	0	0.3556	Tag returned. All surface signals accepted.
+20	Lake Taupō	10	held	stock		white	white	11.4778	11.7667	0.2889	29.7466	29.5793	-0.1674	0.0503	0	0.0556	Tag returned. All surface signals accepted.
+20	Lake Taupō	10	staggered	stock		white	white	13.4556	13.6667	0.2111	32.7701	32.1923	-0.5778	0.0538	0	0.0556	Tag returned. All surface signals accepted.
+20	Lake Taupō	10	interrupted	stock	1.000	white	white	13.3	13.4222	0.1222	29.0667	29.4043	0.3376	0.0621	0	0.4444	Tag returned. All surface signals accepted.
+21	Barracuda Lake	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+21	Barracuda Lake	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+21	Barracuda Lake	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+22	Villefranche	10	held	stock		white	white	11.5556	12.2333	0.6778	28.8329	28.0112	-0.8217	0.0594	0	0.0556	Tag returned. All surface signals accepted.
+22	Villefranche	10	staggered	stock		white	white	13.8222	14.0556	0.2333	30.0216	29.1662	-0.8553	0.0495	0	0.0556	Tag returned. All surface signals accepted.
+22	Villefranche	10	interrupted	stock	1.000	white	white	11.7333	13.7556	2.0222	33.5059	29.4906	-4.0153	0.0233	0	0.7667	Tag returned. All surface signals accepted.
+23	Limassol	10	held	stock		white	white	11.5222	12.0222	0.5	29.4256	28.8953	-0.5303	0.0575	0	0.0556	Tag returned. All surface signals accepted.
+23	Limassol	10	staggered	stock		white	white	13.6778	13.8889	0.2111	31.5824	30.5419	-1.0405	0.0521	0	0.0556	Tag returned. All surface signals accepted.
+23	Limassol	10	interrupted	stock	1.000	white	white	11.7667	13.6111	1.8444	34.0988	30.653	-3.4458	0.0483	0	0.5778	Tag returned. All surface signals accepted.
+24	Sharm El Sheikh	10	held	stock		white	white	11.5333	12.0889	0.5556	29.2237	28.5999	-0.6238	0.0513	0	0.0556	Tag returned. All surface signals accepted.
+24	Sharm El Sheikh	10	staggered	stock		white	white	13.7222	13.9333	0.2111	31.275	30.1245	-1.1506	0.061	0	0.0444	Tag returned. All surface signals accepted.
+24	Sharm El Sheikh	10	interrupted	stock	1.000	white	white	11.7667	13.6556	1.8889	33.8911	30.2836	-3.6075	0.0402	0	0.6444	Tag returned. All surface signals accepted.
+25	Bonaire	10	held	stock		white	white	11.6111	11.7889	0.1778	28.0037	28.1993	0.1956	0.0526	0	0.0556	Tag returned. All surface signals accepted.
+25	Bonaire	10	staggered	stock		white	white	14.0333	14.3222	0.2889	27.8706	27.1292	-0.7414	0.0537	0	0.0556	Tag returned. All surface signals accepted.
+25	Bonaire	10	interrupted	stock	1.000	white	white	11.6889	12.5667	0.8778	32.6455	31.9999	-0.6456	0.0606	0	0.0444	Tag returned. All surface signals accepted.
+26	Tenerife	10	held	stock		white	white	11.6222	11.8	0.1778	27.7967	27.9914	0.1947	0.0605	0	0.0444	Tag returned. All surface signals accepted.
+26	Tenerife	10	staggered	stock		white	white	14.1	14.3778	0.2778	27.2506	26.5563	-0.6943	0.0574	0	0.0556	Tag returned. All surface signals accepted.
+26	Tenerife	10	interrupted	stock	1.000	white	white	11.6889	12.3222	0.6333	32.3906	32.0647	-0.326	0.057	0	0.0556	Tag returned. All surface signals accepted.
+27	Dwejra	10	held	stock		white	white	11.4778	11.8667	0.3889	30.0351	29.6666	-0.3686	0.0542	0	0.0556	Tag returned. All surface signals accepted.
+27	Dwejra	10	staggered	stock		white	white	13.5556	13.7556	0.2	32.5424	32.226	-0.3164	0.0518	0	0.0556	Tag returned. All surface signals accepted.
+27	Dwejra	10	interrupted	stock	1.000	white	white	11.7889	13.5778	1.7889	34.6699	28.9089	-5.761	0.0521	0	0.5778	Tag returned. All surface signals accepted.
+28	Amed	10	held	stock		white	white	11.5444	12.1556	0.6111	29.0362	28.323	-0.7133	0.0563	0	0.0556	Tag returned. All surface signals accepted.
+28	Amed	10	staggered	stock		white	white	13.7667	13.9889	0.2222	30.9652	29.6659	-1.2993	0.0599	0	0.0444	Tag returned. All surface signals accepted.
+28	Amed	10	interrupted	stock	1.000	white	white	11.7333	13.7111	1.9778	33.7012	29.8602	-3.841	0.0306	0	0.7111	Tag returned. All surface signals accepted.
+29	Koh Tao	10	held	stock		white	white	11.5222	12.0222	0.5	29.4256	28.8953	-0.5303	0.0575	0	0.0556	Tag returned. All surface signals accepted.
+29	Koh Tao	10	staggered	stock		white	white	13.6778	13.8889	0.2111	31.5824	30.5419	-1.0405	0.0521	0	0.0556	Tag returned. All surface signals accepted.
+29	Koh Tao	10	interrupted	stock	1.000	white	white	11.7667	13.6111	1.8444	34.0988	30.653	-3.4458	0.0483	0	0.5778	Tag returned. All surface signals accepted.
+30	La Jolla Cove	10	held	stock		white	white	11.5222	12.0222	0.5	29.4256	28.8953	-0.5303	0.0575	0	0.0556	Tag returned. All surface signals accepted.
+30	La Jolla Cove	10	staggered	stock		white	white	13.6778	13.8889	0.2111	31.5824	30.5419	-1.0405	0.0521	0	0.0556	Tag returned. All surface signals accepted.
+30	La Jolla Cove	10	interrupted	stock	1.000	white	white	11.7667	13.6111	1.8444	34.0988	30.653	-3.4458	0.0483	0	0.5778	Tag returned. All surface signals accepted.
+31	La Jolla Shores	10	held	stock		white	white	11.5889	12.4444	0.8556	28.4155	27.3001	-1.1154	0.0538	0	0.0556	Tag returned. All surface signals accepted.
+31	La Jolla Shores	10	staggered	stock		white	white	13.9222	14.1889	0.2667	29.0374	28.4989	-0.5385	0.0501	0	0.0556	Tag returned. All surface signals accepted.
+31	La Jolla Shores	10	interrupted	stock	1.000	white	white	11.7	13.8667	2.1667	33.0884	28.758	-4.3304	0.0071	0	0.8778	Tag returned. All surface signals accepted.
+32	Blue Grotto	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+32	Blue Grotto	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+32	Blue Grotto	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+33	Devil’s Den	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+33	Devil’s Den	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+33	Devil’s Den	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+34	Spiegel Grove	10	held	stock		white	white	11.6222	11.8	0.1778	27.7967	27.9914	0.1947	0.0605	0	0.0444	Tag returned. All surface signals accepted.
+34	Spiegel Grove	10	staggered	stock		white	white	14.1	14.3778	0.2778	27.2506	26.5563	-0.6943	0.0574	0	0.0556	Tag returned. All surface signals accepted.
+34	Spiegel Grove	10	interrupted	stock	1.000	white	white	11.6889	12.3222	0.6333	32.3906	32.0647	-0.326	0.057	0	0.0556	Tag returned. All surface signals accepted.
+35	Cenote El Pit	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+35	Cenote El Pit	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+35	Cenote El Pit	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+36	Cenote Carwash	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+36	Cenote Carwash	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+36	Cenote Carwash	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+37	Cenote Zapote	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+37	Cenote Zapote	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+37	Cenote Zapote	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+38	Cenote Kin Ha	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+38	Cenote Kin Ha	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+38	Cenote Kin Ha	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+39	Casino Point	10	held	stock		white	white	11.5	11.9444	0.4444	29.7388	29.2963	-0.4425	0.0502	0	0.0556	Tag returned. All surface signals accepted.
+39	Casino Point	10	staggered	stock		white	white	13.6222	13.8222	0.2	32.0074	31.1585	-0.8489	0.0482	0	0.0556	Tag returned. All surface signals accepted.
+39	Casino Point	10	interrupted	stock	1.000	white	white	11.7778	13.6	1.8222	34.3856	28.3189	-6.0668	0.0504	0	0.5778	Tag returned. All surface signals accepted.
+40	Molokini Crater	10	held	stock		white	white	11.5556	12.2333	0.6778	28.8329	28.0112	-0.8217	0.0594	0	0.0556	Tag returned. All surface signals accepted.
+40	Molokini Crater	10	staggered	stock		white	white	13.8222	14.0556	0.2333	30.0216	29.1662	-0.8553	0.0495	0	0.0556	Tag returned. All surface signals accepted.
+40	Molokini Crater	10	interrupted	stock	1.000	white	white	11.7333	13.7556	2.0222	33.5059	29.4906	-4.0153	0.0233	0	0.7667	Tag returned. All surface signals accepted.
+41	Kealakekua Bay	10	held	stock		white	white	11.5111	12	0.4889	29.538	29.0207	-0.5173	0.0483	0	0.0556	Tag returned. All surface signals accepted.
+41	Kealakekua Bay	10	staggered	stock		white	white	13.6556	13.8667	0.2111	31.7165	30.7509	-0.9656	0.0495	0	0.0556	Tag returned. All surface signals accepted.
+41	Kealakekua Bay	10	interrupted	stock	1.000	white	white	11.7667	13.6	1.8333	34.191	28.0136	-6.1774	0.0504	0	0.5778	Tag returned. All surface signals accepted.
+42	Great Blue Hole	10	held	stock		white	white	11.5	11.9444	0.4444	29.7388	29.2963	-0.4425	0.0502	0	0.0556	Tag returned. All surface signals accepted.
+42	Great Blue Hole	10	staggered	stock		white	white	13.6222	13.8222	0.2	32.0074	31.1585	-0.8489	0.0482	0	0.0556	Tag returned. All surface signals accepted.
+42	Great Blue Hole	10	interrupted	stock	1.000	white	white	11.7778	13.6	1.8222	34.3856	28.3189	-6.0668	0.0504	0	0.5778	Tag returned. All surface signals accepted.
+43	Manta Point	10	held	stock		white	white	11.6	12.5889	0.9889	28.2099	26.8622	-1.3477	0.0525	0	0.0556	Tag returned. All surface signals accepted.
+43	Manta Point	10	staggered	stock		white	white	13.9778	14.2556	0.2778	28.4707	28.3127	-0.1579	0.0605	0	0.0444	Tag returned. All surface signals accepted.
+43	Manta Point	10	interrupted	stock	1.000	white	white	11.6889	13.9444	2.2556	32.8669	28.3681	-4.4989	-0.0044	0.0001	0.9667	Tag returned. All surface signals accepted.
+44	Moalboal	10	held	stock		white	white	11.5667	12.2778	0.7111	28.7191	27.8456	-0.8735	0.06	0	0.0444	Tag returned. All surface signals accepted.
+44	Moalboal	10	staggered	stock		white	white	13.8444	14.0778	0.2333	29.8108	28.9844	-0.8264	0.0628	0	0.0444	Tag returned. All surface signals accepted.
+44	Moalboal	10	interrupted	stock	1.000	white	white	11.7222	13.7778	2.0556	33.4145	29.3186	-4.0959	0.02	0	0.7889	Tag returned. All surface signals accepted.
+45	Shark Reef	10	held	stock		white	white	11.6333	11.8222	0.1889	27.6044	27.743	0.1386	0.0524	0	0.0556	Tag returned. All surface signals accepted.
+45	Shark Reef	10	staggered	stock		white	white	14.1556	14.4333	0.2778	26.7901	26.2407	-0.5494	0.0552	0	0.0556	Tag returned. All surface signals accepted.
+45	Shark Reef	10	interrupted	stock	1.000	white	white	11.6889	12.1667	0.4778	32.1679	32.0096	-0.1583	0.0597	0	0.0444	Tag returned. All surface signals accepted.
+46	Blue Corner	10	held	stock		white	white	11.6778	11.8667	0.1889	26.9534	27.039	0.0856	0.0597	0	0.0444	Tag returned. All surface signals accepted.
+46	Blue Corner	10	staggered	stock		white	white	14.3	14.4333	0.1333	24.9225	25.582	0.6595	0.0486	0	0.0556	Tag returned. All surface signals accepted.
+46	Blue Corner	10	interrupted	stock	1.000	white	white	11.7111	11.9889	0.2778	31.4743	31.5124	0.0381	0.0517	0	0.0556	Tag returned. All surface signals accepted.
+47	Cabo Pulmo	10	held	stock		white	white	11.5778	12.3889	0.8111	28.5145	27.4705	-1.044	0.048	0	0.0556	Tag returned. All surface signals accepted.
+47	Cabo Pulmo	10	staggered	stock		white	white	13.9	14.1444	0.2444	29.2966	28.618	-0.6786	0.0621	0	0.0444	Tag returned. All surface signals accepted.
+47	Cabo Pulmo	10	interrupted	stock	1.000	white	white	11.7111	13.8333	2.1222	33.1825	28.963	-4.2195	0.0118	0	0.8444	Tag returned. All surface signals accepted.
+48	Cygnus C-41	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+48	Cygnus C-41	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+48	Cygnus C-41	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+49	Rucker Park SSR	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+49	Rucker Park SSR	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+49	Rucker Park SSR	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+50	X·Water	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+50	X·Water	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+50	X·Water	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+51	DiveHub 46	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+51	DiveHub 46	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+51	DiveHub 46	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+52	Deep Station	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+52	Deep Station	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+52	Deep Station	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+53	Paradive 35	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+53	Paradive 35	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+53	Paradive 35	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+54	K-26	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+54	K-26	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+54	K-26	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+55	Divecube	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+55	Divecube	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+55	Divecube	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+56	dive4life	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+56	dive4life	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+56	dive4life	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+57	NEMO33 Genève	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+57	NEMO33 Genève	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+57	NEMO33 Genève	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+58	YoBuceo	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+58	YoBuceo	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+58	YoBuceo	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+59	Espace Plongée	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+59	Espace Plongée	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+59	Espace Plongée	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+60	Aqua 92	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+60	Aqua 92	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+60	Aqua 92	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+61	Abysséa	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+61	Abysséa	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+61	Abysséa	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+62	Dijon Olympique	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+62	Dijon Olympique	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+62	Dijon Olympique	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+63	Conflans	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+63	Conflans	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+63	Conflans	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+64	TODI	5	held	stock		white	white	5.5	5.5111	0.0111	69.4541	69.7247	0.2706	0.0608	0	0.0444	Tag returned. All surface signals accepted.
+64	TODI	5	staggered	stock		white	white	6.3444	6.5667	0.2222	68.8879	68.9116	0.0237	0.0511	0	0.0556	Tag returned. All surface signals accepted.
+64	TODI	5	interrupted	stock	1.000	white	white	5.5444	6.1111	0.5667	70.7216	70.3396	-0.3819	0.0567	0	0.0556	Tag returned. All surface signals accepted.
+65	monte mare	5	held	stock		white	white	5.5	5.5111	0.0111	69.4541	69.7247	0.2706	0.0608	0	0.0444	Tag returned. All surface signals accepted.
+65	monte mare	5	staggered	stock		white	white	6.3444	6.5667	0.2222	68.8879	68.9116	0.0237	0.0511	0	0.0556	Tag returned. All surface signals accepted.
+65	monte mare	5	interrupted	stock	1.000	white	white	5.5444	6.1111	0.5667	70.7216	70.3396	-0.3819	0.0567	0	0.0556	Tag returned. All surface signals accepted.
+66	Just Diving Shenzhen	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+66	Just Diving Shenzhen	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+66	Just Diving Shenzhen	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+67	A30	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+67	A30	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+67	A30	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+68	Just Diving Beijing	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+68	Just Diving Beijing	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+68	Just Diving Beijing	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+69	KUNKUN	10	held	stock		white	white	11.4222	11.6	0.1778	30.5261	30.5805	0.0544	0.0635	0	0.0444	Tag returned. All surface signals accepted.
+69	KUNKUN	10	staggered	stock		white	white	13.3333	13.5556	0.2222	33.8936	33.4123	-0.4813	0.0522	0	0.0556	Tag returned. All surface signals accepted.
+69	KUNKUN	10	interrupted	stock	1.000	white	white	12.9222	13.0333	0.1111	31.6459	31.6774	0.0314	0.0514	0	0.1778	Tag returned. All surface signals accepted.
+70	Children’s Pool · Offshore	10	held	stock		white	white	11.5556	12.2333	0.6778	28.8329	28.0112	-0.8217	0.0594	0	0.0556	Tag returned. All surface signals accepted.
+70	Children’s Pool · Offshore	10	staggered	stock		white	white	13.8222	14.0556	0.2333	30.0216	29.1662	-0.8553	0.0495	0	0.0556	Tag returned. All surface signals accepted.
+70	Children’s Pool · Offshore	10	interrupted	stock	1.000	white	white	11.7333	13.7556	2.0222	33.5059	29.4906	-4.0153	0.0233	0	0.7667	Tag returned. All surface signals accepted.
+71	Es Vedrà	10	held	stock		white	white	11.6	12.5889	0.9889	28.2099	26.8622	-1.3477	0.0525	0	0.0556	Tag returned. All surface signals accepted.
+71	Es Vedrà	10	staggered	stock		white	white	13.9778	14.2556	0.2778	28.4707	28.3127	-0.1579	0.0605	0	0.0444	Tag returned. All surface signals accepted.
+71	Es Vedrà	10	interrupted	stock	1.000	white	white	11.6889	13.9444	2.2556	32.8669	28.3681	-4.4989	-0.0044	0.0001	0.9667	Tag returned. All surface signals accepted.

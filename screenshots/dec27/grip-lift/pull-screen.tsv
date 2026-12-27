@@ -1,0 +1,143 @@
+useHint	siteNo	site	target	seen	first	hintAt	warning	heldThrough	release	firstReverse	plate	restart	back	card	reserve
+false	0	Dean’s Blue Hole	10	10.1778	10.3	10.1778	false	false	10.4889		12.1444		0	white	31.5167
+true	0	Dean’s Blue Hole	10	10.1778	10.3	10.1778	false	true			11.7333		0	white	30.4251
+false	1	Blue Hole	10	10.3333	10.3	10.3333	false	false	10.6444	13.8444	15.1778	14.1556	0.0432	white	25.5544
+true	1	Blue Hole	10	10.3333	10.3	10.3333	false	true			12		0	white	29.0207
+false	2	Cenote Angelita	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	2	Cenote Angelita	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	3	West Bay	10	10.5111	10.3	10.5111	false	false	10.8222	13.0111	14.9	13.3222	0.0474	white	23.757
+true	3	West Bay	10	10.5111	10.3	10.5111	false	true			12.3889		0	white	27.4705
+false	5	Kalamata	10	10.3	10.3	10.3	false	false	10.6111		13.2333		0	white	29.3329
+true	5	Kalamata	10	10.3	10.3	10.3	false	true			11.9444		0	white	29.2963
+false	6	Soufrière	10	10.3556	10.3	10.3556	false	false	10.6667	13.8111	15.2111	14.1222	0.0444	white	25.3075
+true	6	Soufrière	10	10.3556	10.3	10.3556	false	true			12.0222		0	white	28.8953
+false	7	Kaş	10	10.4778	10.3	10.4778	false	false	10.7889	13.1667	14.9778	13.4778	0.0461	white	24.0433
+true	7	Kaş	10	10.4778	10.3	10.4778	false	true			12.2778		0	white	27.8456
+false	8	Panglao	10	10.5	10.3	10.5	false	false	10.8111		11.7778		0	white	28.8563
+true	8	Panglao	10	10.5	10.3	10.5	false	true			11.7889		0	white	28.1993
+false	9	Lighthouse Bay	10	10.3667	10.3	10.3667	false	false	10.6778	13.6778	15.2	13.9889	0.0449	white	25.0585
+true	9	Lighthouse Bay	10	10.3667	10.3	10.3667	false	true			12.0556		0	white	28.7472
+false	10	Camotes Islands	10	10.2778	10.3	10.2778	false	false	10.5889		12.6889		0	white	30.1834
+true	10	Camotes Islands	10	10.2778	10.3	10.2778	false	true			11.8889		0	white	29.5582
+false	11	Larnaca	10	10.3	10.3	10.3	false	false	10.6111		13.2333		0	white	29.3329
+true	11	Larnaca	10	10.3	10.3	10.3	false	true			11.9444		0	white	29.2963
+false	12	Laguna de Apoyo	10	10.1444	10.1	10.1444	false	false	10.4556		12.0333		0	white	31.2376
+true	12	Laguna de Apoyo	10	10.1444	10.1	10.1444	false	true			11.6778		0	white	30.0894
+false	13	San Andrés	10	10.5667	10.3	10.5667	false	false	10.8778	12.8444	14.8111	13.1556	0.0472	white	23.4772
+true	13	San Andrés	10	10.5667	10.3	10.5667	false	true			12.5889		0	white	26.8622
+false	14	Cebu	10	10.4778	10.3	10.4778	false	false	10.7889	13.1667	14.9778	13.4778	0.0461	white	24.0433
+true	14	Cebu	10	10.4778	10.3	10.4778	false	true			12.2778		0	white	27.8456
+false	15	Y-40 The Deep Joy	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	15	Y-40 The Deep Joy	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	16	Deep Dive Dubai	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	16	Deep Dive Dubai	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	17	Deepspot	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	17	Deepspot	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	18	Nemo 33	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	18	Nemo 33	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	19	Lake Garda	10	10.1556	10.1	10.1556	false	false	10.4667		12.0889		0	white	31.0792
+true	19	Lake Garda	10	10.1556	10.1	10.1556	false	true			11.7		0	white	29.9576
+false	20	Lake Taupō	10	10.2	10.1	10.2	false	false	10.5111		12.2444		0	white	30.5898
+true	20	Lake Taupō	10	10.2	10.1	10.2	false	true			11.7667		0	white	29.5793
+false	21	Barracuda Lake	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	21	Barracuda Lake	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	22	Villefranche	10	10.4556	10.3	10.4556	false	false	10.7667	13.2333	15.0111	13.5444	0.0461	white	24.2206
+true	22	Villefranche	10	10.4556	10.3	10.4556	false	true			12.2333		0	white	28.0112
+false	23	Limassol	10	10.3556	10.3	10.3556	false	false	10.6667	13.8111	15.2111	14.1222	0.0444	white	25.3075
+true	23	Limassol	10	10.3556	10.3	10.3556	false	true			12.0222		0	white	28.8953
+false	24	Sharm El Sheikh	10	10.3889	10.3	10.3889	false	false	10.7	13.6222	15.2	13.9333	0.0449	white	24.8723
+true	24	Sharm El Sheikh	10	10.3889	10.3	10.3889	false	true			12.0889		0	white	28.5999
+false	25	Bonaire	10	10.5	10.3	10.5	false	false	10.8111		11.7778		0	white	28.8563
+true	25	Bonaire	10	10.5	10.3	10.5	false	true			11.7889		0	white	28.1993
+false	26	Tenerife	10	10.5222	10.3	10.5222	false	false	10.8333		11.8		0	white	28.6115
+true	26	Tenerife	10	10.5222	10.3	10.5222	false	true			11.8		0	white	27.9914
+false	27	Dwejra	10	10.2556	10.3	10.2556	false	false	10.5667		12.6889		0	white	30.3011
+true	27	Dwejra	10	10.2556	10.3	10.2556	false	true			11.8667		0	white	29.6666
+false	28	Amed	10	10.4222	10.3	10.4222	false	false	10.7333	13.4222	15.1333	13.7333	0.0452	white	24.5424
+true	28	Amed	10	10.4222	10.3	10.4222	false	true			12.1556		0	white	28.323
+false	29	Koh Tao	10	10.3556	10.3	10.3556	false	false	10.6667	13.8111	15.2111	14.1222	0.0444	white	25.3075
+true	29	Koh Tao	10	10.3556	10.3	10.3556	false	true			12.0222		0	white	28.8953
+false	30	La Jolla Cove	10	10.3556	10.3	10.3556	false	false	10.6667	13.8111	15.2111	14.1222	0.0444	white	25.3075
+true	30	La Jolla Cove	10	10.3556	10.3	10.3556	false	true			12.0222		0	white	28.8953
+false	31	La Jolla Shores	10	10.5333	10.3	10.5333	false	false	10.8444	12.9556	14.8667	13.2667	0.0474	white	23.6733
+true	31	La Jolla Shores	10	10.5333	10.3	10.5333	false	true			12.4444		0	white	27.3001
+false	32	Blue Grotto	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	32	Blue Grotto	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	33	Devil’s Den	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	33	Devil’s Den	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	34	Spiegel Grove	10	10.5222	10.3	10.5222	false	false	10.8333		11.8		0	white	28.6115
+true	34	Spiegel Grove	10	10.5222	10.3	10.5222	false	true			11.8		0	white	27.9914
+false	35	Cenote El Pit	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	35	Cenote El Pit	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	36	Cenote Carwash	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	36	Cenote Carwash	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	37	Cenote Zapote	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	37	Cenote Zapote	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	38	Cenote Kin Ha	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	38	Cenote Kin Ha	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	39	Casino Point	10	10.3	10.3	10.3	false	false	10.6111		13.2333		0	white	29.3329
+true	39	Casino Point	10	10.3	10.3	10.3	false	true			11.9444		0	white	29.2963
+false	40	Molokini Crater	10	10.4556	10.3	10.4556	false	false	10.7667	13.2333	15.0111	13.5444	0.0461	white	24.2206
+true	40	Molokini Crater	10	10.4556	10.3	10.4556	false	true			12.2333		0	white	28.0112
+false	41	Kealakekua Bay	10	10.3333	10.3	10.3333	false	false	10.6444	13.8444	15.1778	14.1556	0.0432	white	25.5544
+true	41	Kealakekua Bay	10	10.3333	10.3	10.3333	false	true			12		0	white	29.0207
+false	42	Great Blue Hole	10	10.3	10.3	10.3	false	false	10.6111		13.2333		0	white	29.3329
+true	42	Great Blue Hole	10	10.3	10.3	10.3	false	true			11.9444		0	white	29.2963
+false	43	Manta Point	10	10.5667	10.3	10.5667	false	false	10.8778	12.8444	14.8111	13.1556	0.0472	white	23.4772
+true	43	Manta Point	10	10.5667	10.3	10.5667	false	true			12.5889		0	white	26.8622
+false	44	Moalboal	10	10.4778	10.3	10.4778	false	false	10.7889	13.1667	14.9778	13.4778	0.0461	white	24.0433
+true	44	Moalboal	10	10.4778	10.3	10.4778	false	true			12.2778		0	white	27.8456
+false	45	Shark Reef	10	10.5333	10.3	10.5333	false	false	10.8444		11.8111		0	white	28.3891
+true	45	Shark Reef	10	10.5333	10.3	10.5333	false	true			11.8222		0	white	27.743
+false	46	Blue Corner	10	10.5778	10.3	10.5778	false	false	10.8889		11.8556		0	white	27.7073
+true	46	Blue Corner	10	10.5778	10.3	10.5778	false	true			11.8667		0	white	27.039
+false	47	Cabo Pulmo	10	10.5111	10.3	10.5111	false	false	10.8222	13.0111	14.9	13.3222	0.0474	white	23.757
+true	47	Cabo Pulmo	10	10.5111	10.3	10.5111	false	true			12.3889		0	white	27.4705
+false	48	Cygnus C-41	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	48	Cygnus C-41	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	49	Rucker Park SSR	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	49	Rucker Park SSR	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	50	X·Water	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	50	X·Water	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	51	DiveHub 46	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	51	DiveHub 46	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	52	Deep Station	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	52	Deep Station	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	53	Paradive 35	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	53	Paradive 35	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	54	K-26	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	54	K-26	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	55	Divecube	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	55	Divecube	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	56	dive4life	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	56	dive4life	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	57	NEMO33 Genève	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	57	NEMO33 Genève	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	58	YoBuceo	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	58	YoBuceo	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	59	Espace Plongée	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	59	Espace Plongée	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	60	Aqua 92	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	60	Aqua 92	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	61	Abysséa	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	61	Abysséa	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	62	Dijon Olympique	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	62	Dijon Olympique	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	63	Conflans	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	63	Conflans	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	64	TODI	5	4.3556	24.5	4.3556	false	false	4.6667		5.5111		0	white	70.1055
+true	64	TODI	5	4.3556	24.5	4.3556	false	true			5.5111		0	white	69.7247
+false	65	monte mare	5	4.3556	24.5	4.3556	false	false	4.6667		5.5111		0	white	70.1055
+true	65	monte mare	5	4.3556	24.5	4.3556	false	true			5.5111		0	white	69.7247
+false	66	Just Diving Shenzhen	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	66	Just Diving Shenzhen	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	67	A30	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	67	A30	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	68	Just Diving Beijing	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	68	Just Diving Beijing	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	69	KUNKUN	10	10.0889	10.1	10.0889	false	false	10.4		11.8889		0	white	31.792
+true	69	KUNKUN	10	10.0889	10.1	10.0889	false	true			11.6		0	white	30.5805
+false	70	Children’s Pool · Offshore	10	10.4556	10.3	10.4556	false	false	10.7667	13.2333	15.0111	13.5444	0.0461	white	24.2206
+true	70	Children’s Pool · Offshore	10	10.4556	10.3	10.4556	false	true			12.2333		0	white	28.0112
+false	71	Es Vedrà	10	10.5667	10.3	10.5667	false	false	10.8778	12.8444	14.8111	13.1556	0.0472	white	23.4772
+true	71	Es Vedrà	10	10.5667	10.3	10.5667	false	true			12.5889		0	white	26.8622

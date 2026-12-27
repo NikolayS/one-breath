@@ -1,0 +1,1474 @@
+key	site	goal_m	mm	kg	action	R14_card	abf565b_card	R14_plate_s	abf565b_plate_s	delta_s	R14_final_reserve	abf565b_final_reserve
+64_1_0_held	TODI	5	1	0	held	white	white	5.3444	5.82222	0.4778	69.8108	69.15691
+64_1_0.25_held	TODI	5	1	0.25	held	white	white	5.3222	5.64444	0.3222	69.5847	69.13653
+64_1_0.5_held	TODI	5	1	0.5	held	white	white	5.3111	5.51111	0.2	69.3098	69.08435
+64_1_0.75_held	TODI	5	1	0.75	held	white	white	5.3	5.41111	0.1111	68.9888	69.02809
+64_1_1_held	TODI	5	1	1	held	white	white	5.2889	5.35556	0.0667	68.6633	68.97472
+64_1_1.25_held	TODI	5	1	1.25	held	white	white	5.2889	5.33333	0.0444	68.3525	68.96608
+64_1_1.5_held	TODI	5	1	1.5	held	white	white	5.2667	5.32222	0.0555	68.1918	69.04466
+64_1_1.75_held	TODI	5	1	1.75	held	white	white	5.2333	5.27778	0.0445	68.1058	69.16477
+64_1_2_held	TODI	5	1	2	held	white	white	5.1889	5.23333	0.0444	68.0344	69.22272
+64_1_2.25_held	TODI	5	1	2.25	held	white	white	5.1222	5.16667	0.0445	67.9676	69.22612
+64_1_2.5_held	TODI	5	1	2.5	held	white	white	5.0556	5.08889	0.0333	67.8604	69.15488
+64_1_2.75_held	TODI	5	1	2.75	held	white	white	4.9889	5.02222	0.0333	67.7276	69.01966
+64_1_3_held	TODI	5	1	3	held	white	white	4.9222	4.95556	0.0334	67.5307	68.77335
+64_1_3.25_held	TODI	5	1	3.25	held	white	white	4.8667	4.88889	0.0222	67.1572	68.30632
+64_1_3.5_held	TODI	5	1	3.5	held	white	white	4.8111	4.83333	0.0222	66.528	67.54455
+64_1_3.75_held	TODI	5	1	3.75	held	white	white	4.7556	4.78889	0.0333	65.3377	66.22225
+64_1_4_held	TODI	5	1	4	held	white	white	4.7222	4.74444	0.0222	60.9997	61.89258
+64_1_4.25_held	TODI	5	1	4.25	held	red	red	4.6778	4.7	0.0222	65.6758	66.36657
+64_1_4.5_held	TODI	5	1	4.5	held	red	red	4.6444	4.65556	0.0112	67.6259	68.26956
+64_1_4.75_held	TODI	5	1	4.75	held	red	red	4.6	4.62222	0.0222	68.7126	69.24525
+64_1_5_held	TODI	5	1	5	held	red	red	4.5667	4.58889	0.0222	69.4039	69.84983
+64_1.5_0_held	TODI	5	1.5	0	held	white	white	5.4	5.42222	0.0222	69.9396	70.05495
+64_1.5_0.25_held	TODI	5	1.5	0.25	held	white	white	5.3778	6.07778	0.7	69.8102	68.87452
+64_1.5_0.5_held	TODI	5	1.5	0.5	held	white	white	5.3556	5.81111	0.4555	69.6145	68.98735
+64_1.5_0.75_held	TODI	5	1.5	0.75	held	white	white	5.3333	5.64444	0.3111	69.3853	68.96165
+64_1.5_1_held	TODI	5	1.5	1	held	white	white	5.3222	5.51111	0.1889	69.0907	68.91533
+64_1.5_1.25_held	TODI	5	1.5	1.25	held	white	white	5.3111	5.42222	0.1111	68.761	68.8624
+64_1.5_1.5_held	TODI	5	1.5	1.5	held	white	white	5.3111	5.36667	0.0556	68.4432	68.85964
+64_1.5_1.75_held	TODI	5	1.5	1.75	held	white	white	5.3	5.34444	0.0444	68.2068	68.90795
+64_1.5_2_held	TODI	5	1.5	2	held	white	white	5.2778	5.32222	0.0444	68.0691	69.0075
+64_1.5_2.25_held	TODI	5	1.5	2.25	held	white	white	5.2444	5.28889	0.0445	67.9804	69.07894
+64_1.5_2.5_held	TODI	5	1.5	2.5	held	white	white	5.1778	5.23333	0.0555	67.9265	69.11897
+64_1.5_2.75_held	TODI	5	1.5	2.75	held	white	white	5.1111	5.16667	0.0556	67.8279	69.08111
+64_1.5_3_held	TODI	5	1.5	3	held	white	white	5.0444	5.08889	0.0445	67.6915	68.97642
+64_1.5_3.25_held	TODI	5	1.5	3.25	held	white	white	4.9778	5.01111	0.0333	67.5082	68.81886
+64_1.5_3.5_held	TODI	5	1.5	3.5	held	white	white	4.9111	4.94444	0.0333	67.2423	68.4725
+64_1.5_3.75_held	TODI	5	1.5	3.75	held	white	white	4.8556	4.88889	0.0333	66.765	67.88399
+64_1.5_4_held	TODI	5	1.5	4	held	white	white	4.8111	4.83333	0.0222	65.9419	66.96255
+64_1.5_4.25_held	TODI	5	1.5	4.25	held	white	white	4.7556	4.77778	0.0222	64.3153	65.22172
+64_1.5_4.5_held	TODI	5	1.5	4.5	held	red	red	4.7111	4.73333	0.0222	59.1138	59.57724
+64_1.5_4.75_held	TODI	5	1.5	4.75	held	red	red	4.6778	4.7	0.0222	66.3684	67.06448
+64_1.5_5_held	TODI	5	1.5	5	held	red	red	4.6333	4.65556	0.0223	67.9494	68.5573
+64_2_0_held	TODI	5	2	0	held	white	white	5.4889	5.48889	0	69.7549	70.05097
+64_2_0.25_held	TODI	5	2	0.25	held	white	white	5.4444	5.45556	0.0112	69.805	69.97901
+64_2_0.5_held	TODI	5	2	0.5	held	white	white	5.4111	5.43333	0.0222	69.7723	69.92221
+64_2_0.75_held	TODI	5	2	0.75	held	white	white	5.3889	6.04444	0.6555	69.6189	68.73974
+64_2_1_held	TODI	5	2	1	held	white	white	5.3667	5.8	0.4333	69.416	68.81318
+64_2_1.25_held	TODI	5	2	1.25	held	white	white	5.3444	5.63333	0.2889	69.1685	68.79688
+64_2_1.5_held	TODI	5	2	1.5	held	white	white	5.3333	5.51111	0.1778	68.8672	68.75448
+64_2_1.75_held	TODI	5	2	1.75	held	white	white	5.3333	5.42222	0.0889	68.5326	68.74713
+64_2_2_held	TODI	5	2	2	held	white	white	5.3222	5.37778	0.0556	68.2604	68.76084
+64_2_2.25_held	TODI	5	2	2.25	held	white	white	5.3111	5.36667	0.0556	68.0596	68.82011
+64_2_2.5_held	TODI	5	2	2.5	held	white	white	5.2889	5.33333	0.0444	67.9323	68.92312
+64_2_2.75_held	TODI	5	2	2.75	held	white	white	5.2333	5.27778	0.0445	67.8578	68.99028
+64_2_3_held	TODI	5	2	3	held	white	white	5.1778	5.22222	0.0444	67.7474	68.98521
+64_2_3.25_held	TODI	5	2	3.25	held	white	white	5.1111	5.15556	0.0445	67.6191	68.92414
+64_2_3.5_held	TODI	5	2	3.5	held	white	white	5.0444	5.07778	0.0334	67.4557	68.77423
+64_2_3.75_held	TODI	5	2	3.75	held	white	white	4.9778	5	0.0222	67.2402	68.55746
+64_2_4_held	TODI	5	2	4	held	white	white	4.9111	4.93333	0.0222	66.8753	68.11903
+64_2_4.25_held	TODI	5	2	4.25	held	white	white	4.8556	4.87778	0.0222	66.2819	67.41156
+64_2_4.5_held	TODI	5	2	4.5	held	white	white	4.8	4.82222	0.0222	65.2762	66.28619
+64_2_4.75_held	TODI	5	2	4.75	held	white	white	4.7556	4.77778	0.0222	62.8557	63.78154
+64_2_5_held	TODI	5	2	5	held	red	red	4.7111	4.73333	0.0222	63.7264	64.46394
+64_2.5_0_held	TODI	5	2.5	0	held	white	white	5.6444	5.6	-0.0444	69.2275	69.95091
+64_2.5_0.25_held	TODI	5	2.5	0.25	held	white	white	5.5556	5.54444	-0.0112	69.4805	69.93696
+64_2.5_0.5_held	TODI	5	2.5	0.5	held	white	white	5.4889	5.5	0.0111	69.6273	69.88874
+64_2.5_0.75_held	TODI	5	2.5	0.75	held	white	white	5.4556	5.46667	0.0111	69.6382	69.82312
+64_2.5_1_held	TODI	5	2.5	1	held	white	white	5.4222	7.42222	2	69.5891	65.8915
+64_2.5_1.25_held	TODI	5	2.5	1.25	held	white	white	5.3889	6.02222	0.6333	69.4455	68.57957
+64_2.5_1.5_held	TODI	5	2.5	1.5	held	white	white	5.3778	5.78889	0.4111	69.2002	68.64186
+64_2.5_1.75_held	TODI	5	2.5	1.75	held	white	white	5.3556	5.62222	0.2666	68.9483	68.62339
+64_2.5_2_held	TODI	5	2.5	2	held	white	white	5.3444	5.51111	0.1667	68.6367	68.59829
+64_2.5_2.25_held	TODI	5	2.5	2.25	held	white	white	5.3444	5.43333	0.0889	68.3278	68.61859
+64_2.5_2.5_held	TODI	5	2.5	2.5	held	white	white	5.3333	5.4	0.0667	68.1054	68.66823
+64_2.5_2.75_held	TODI	5	2.5	2.75	held	white	white	5.3222	5.37778	0.0556	67.926	68.75792
+64_2.5_3_held	TODI	5	2.5	3	held	white	white	5.2889	5.33333	0.0444	67.8051	68.83776
+64_2.5_3.25_held	TODI	5	2.5	3.25	held	white	white	5.2333	5.27778	0.0445	67.7066	68.86822
+64_2.5_3.5_held	TODI	5	2.5	3.5	held	white	white	5.1667	5.22222	0.0555	67.5865	68.82549
+64_2.5_3.75_held	TODI	5	2.5	3.75	held	white	white	5.1	5.14444	0.0444	67.4309	68.73525
+64_2.5_4_held	TODI	5	2.5	4	held	white	white	5.0333	5.06667	0.0334	67.2202	68.56455
+64_2.5_4.25_held	TODI	5	2.5	4.25	held	white	white	4.9667	5	0.0333	66.9326	68.24942
+64_2.5_4.5_held	TODI	5	2.5	4.5	held	white	white	4.9111	4.93333	0.0222	66.4608	67.71038
+64_2.5_4.75_held	TODI	5	2.5	4.75	held	white	white	4.8556	4.87778	0.0222	65.7215	66.87053
+64_2.5_5_held	TODI	5	2.5	5	held	white	white	4.8	4.82222	0.0222	64.4285	65.44292
+64_3_0_held	TODI	5	3	0	held	white	white	5.9556	5.83333	-0.1223	68.1241	69.12921
+64_3_0.25_held	TODI	5	3	0.25	held	white	white	5.7889	5.7	-0.0889	68.5609	69.54266
+64_3_0.5_held	TODI	5	3	0.5	held	white	white	5.6556	5.62222	-0.0334	69.0297	69.76232
+64_3_0.75_held	TODI	5	3	0.75	held	white	white	5.5667	5.56667	0	69.2958	69.75229
+64_3_1_held	TODI	5	3	1	held	white	white	5.5	5.51111	0.0111	69.4541	69.72471
+64_3_1.25_held	TODI	5	3	1.25	held	white	white	5.4556	5.48889	0.0333	69.5005	69.64359
+64_3_1.5_held	TODI	5	3	1.5	held	white	white	5.4333	7.11111	1.6778	69.4034	66.65969
+64_3_1.75_held	TODI	5	3	1.75	held	white	white	5.4	6	0.6	69.2454	68.44135
+64_3_2_held	TODI	5	3	2	held	white	white	5.3889	5.77778	0.3889	68.9968	68.46323
+64_3_2.25_held	TODI	5	3	2.25	held	white	white	5.3778	5.61111	0.2333	68.7013	68.48708
+64_3_2.5_held	TODI	5	3	2.5	held	white	white	5.3667	5.5	0.1333	68.404	68.49592
+64_3_2.75_held	TODI	5	3	2.75	held	white	white	5.3556	5.44444	0.0888	68.1517	68.5197
+64_3_3_held	TODI	5	3	3	held	white	white	5.3556	5.41111	0.0555	67.9261	68.59119
+64_3_3.25_held	TODI	5	3	3.25	held	white	white	5.3333	5.38889	0.0556	67.7633	68.65452
+64_3_3.5_held	TODI	5	3	3.5	held	white	white	5.2889	5.33333	0.0444	67.6385	68.70737
+64_3_3.75_held	TODI	5	3	3.75	held	white	white	5.2333	5.27778	0.0445	67.5209	68.70917
+64_3_4_held	TODI	5	3	4	held	white	white	5.1667	5.21111	0.0444	67.3718	68.65437
+64_3_4.25_held	TODI	5	3	4.25	held	white	white	5.1	5.13333	0.0333	67.1786	68.51793
+64_3_4.5_held	TODI	5	3	4.5	held	white	white	5.0333	5.05556	0.0223	66.9233	68.30016
+64_3_4.75_held	TODI	5	3	4.75	held	white	white	4.9667	4.98889	0.0222	66.5643	67.89981
+64_3_5_held	TODI	5	3	5	held	white	white	4.9	4.93333	0.0333	66.0181	67.24399
+64_3.5_0_held	TODI	5	3.5	0	held	white	white	6.2556	6.24444	-0.0112	67.5053	68.62057
+64_3.5_0.25_held	TODI	5	3.5	0.25	held	white	white	6.1111	6.07778	-0.0333	67.6594	68.63581
+64_3.5_0.5_held	TODI	5	3.5	0.5	held	white	white	5.9667	5.86667	-0.1	67.8301	68.80591
+64_3.5_0.75_held	TODI	5	3.5	0.75	held	white	white	5.8	5.73333	-0.0667	68.2594	69.15208
+64_3.5_1_held	TODI	5	3.5	1	held	white	white	5.6667	5.64444	-0.0223	68.7338	69.46586
+64_3.5_1.25_held	TODI	5	3.5	1.25	held	white	white	5.5778	5.57778	0	68.9991	69.48753
+64_3.5_1.5_held	TODI	5	3.5	1.5	held	white	white	5.5111	5.53333	0.0222	69.1714	69.4234
+64_3.5_1.75_held	TODI	5	3.5	1.75	held	white	white	5.4667	5.51111	0.0444	69.2193	69.3712
+64_3.5_2_held	TODI	5	3.5	2	held	white	white	5.4333	6.74444	1.3111	69.1358	66.704
+64_3.5_2.25_held	TODI	5	3.5	2.25	held	white	white	5.4111	5.97778	0.5667	68.9229	68.14958
+64_3.5_2.5_held	TODI	5	3.5	2.5	held	white	white	5.4	5.76667	0.3667	68.6533	68.17222
+64_3.5_2.75_held	TODI	5	3.5	2.75	held	white	white	5.3889	5.61111	0.2222	68.3597	68.20542
+64_3.5_3_held	TODI	5	3.5	3	held	white	white	5.3778	5.5	0.1222	68.0838	68.26609
+64_3.5_3.25_held	TODI	5	3.5	3.25	held	white	white	5.3778	5.45556	0.0778	67.8406	68.3068
+64_3.5_3.5_held	TODI	5	3.5	3.5	held	white	white	5.3667	5.42222	0.0555	67.6415	68.37976
+64_3.5_3.75_held	TODI	5	3.5	3.75	held	white	white	5.3333	5.38889	0.0556	67.4862	68.42341
+64_3.5_4_held	TODI	5	3.5	4	held	white	white	5.2889	5.33333	0.0444	67.341	68.4407
+64_3.5_4.25_held	TODI	5	3.5	4.25	held	white	white	5.2222	5.26667	0.0445	67.1997	68.4134
+64_3.5_4.5_held	TODI	5	3.5	4.5	held	white	white	5.1556	5.2	0.0444	67.0255	68.3281
+64_3.5_4.75_held	TODI	5	3.5	4.75	held	white	white	5.0889	5.13333	0.0444	66.7891	68.13328
+64_3.5_5_held	TODI	5	3.5	5	held	white	white	5.0222	5.05556	0.0334	66.4889	67.85373
+64_4_0_held	TODI	5	4	0	held	white	white	6.5222	6.47778	-0.0444	66.9517	67.62281
+64_4_0.25_held	TODI	5	4	0.25	held	white	white	6.4	6.37778	-0.0222	67.0778	68.05784
+64_4_0.5_held	TODI	5	4	0.5	held	white	white	6.2667	6.25556	-0.0111	67.2102	68.33709
+64_4_0.75_held	TODI	5	4	0.75	held	white	white	6.1333	6.1	-0.0333	67.3423	68.38419
+64_4_1_held	TODI	5	4	1	held	white	white	5.9778	5.88889	-0.0889	67.5337	68.50588
+64_4_1.25_held	TODI	5	4	1.25	held	white	white	5.8111	5.75556	-0.0555	67.9403	68.794
+64_4_1.5_held	TODI	5	4	1.5	held	white	white	5.6778	5.66667	-0.0111	68.4256	69.14391
+64_4_1.75_held	TODI	5	4	1.75	held	white	white	5.5889	5.6	0.0111	68.7201	69.18271
+64_4_2_held	TODI	5	4	2	held	white	white	5.5111	5.55556	0.0445	68.9416	69.12965
+64_4_2.25_held	TODI	5	4	2.25	held	white	white	5.4778	5.54444	0.0666	68.9211	69.06707
+64_4_2.5_held	TODI	5	4	2.5	held	white	white	5.4444	6.52222	1.0778	68.8033	67.04911
+64_4_2.75_held	TODI	5	4	2.75	held	white	white	5.4222	5.95556	0.5334	68.581	67.84005
+64_4_3_held	TODI	5	4	3	held	white	white	5.4111	5.75556	0.3445	68.3025	67.88322
+64_4_3.25_held	TODI	5	4	3.25	held	white	white	5.4	5.61111	0.2111	68.0352	67.95134
+64_4_3.5_held	TODI	5	4	3.5	held	white	white	5.4	5.51111	0.1111	67.7533	68.02941
+64_4_3.75_held	TODI	5	4	3.75	held	white	white	5.3889	5.46667	0.0778	67.5475	68.08788
+64_4_4_held	TODI	5	4	4	held	white	white	5.3778	5.43333	0.0555	67.3278	68.12959
+64_4_4.25_held	TODI	5	4	4.25	held	white	white	5.3444	5.38889	0.0445	67.1645	68.16221
+64_4_4.5_held	TODI	5	4	4.5	held	white	white	5.2889	5.33333	0.0444	67.0093	68.13639
+64_4_4.75_held	TODI	5	4	4.75	held	white	white	5.2222	5.26667	0.0445	66.8399	68.0791
+64_4_5_held	TODI	5	4	5	held	white	white	5.1556	5.2	0.0444	66.6321	67.9533
+64_5_0_held	TODI	5	5	0	held	white	white	7.1667	8	0.8333	65.2808	63.57995
+64_5_0.25_held	TODI	5	5	0.25	held	white	white	6.9222	6.82222	-0.1	66.0025	65.92459
+64_5_0.5_held	TODI	5	5	0.5	held	white	white	6.8	6.77778	-0.0222	66.1383	66.0281
+64_5_0.75_held	TODI	5	5	0.75	held	white	white	6.6778	6.64444	-0.0334	66.2452	66.45918
+64_5_1_held	TODI	5	5	1	held	white	white	6.5556	6.51111	-0.0445	66.3633	66.98855
+64_5_1.25_held	TODI	5	5	1.25	held	white	white	6.4222	6.4	-0.0222	66.4961	67.45441
+64_5_1.5_held	TODI	5	5	1.5	held	white	white	6.3	6.27778	-0.0222	66.6061	67.74379
+64_5_1.75_held	TODI	5	5	1.75	held	white	white	6.1556	6.14444	-0.0112	66.7451	67.88017
+64_5_2_held	TODI	5	5	2	held	white	white	6	5.95556	-0.0444	66.9184	67.84466
+64_5_2.25_held	TODI	5	5	2.25	held	white	white	5.8444	5.81111	-0.0333	67.266	68.05336
+64_5_2.5_held	TODI	5	5	2.5	held	white	white	5.7	5.72222	0.0222	67.8327	68.45219
+64_5_2.75_held	TODI	5	5	2.75	held	white	white	5.6	5.64444	0.0444	68.1875	68.55403
+64_5_3_held	TODI	5	5	3	held	white	white	5.5333	5.62222	0.0889	68.3728	68.50697
+64_5_3.25_held	TODI	5	5	3.25	held	white	white	5.5	5.62222	0.1222	68.3093	68.43713
+64_5_3.5_held	TODI	5	5	3.5	held	white	white	5.4667	6.26667	0.8	68.1479	67.0097
+64_5_3.75_held	TODI	5	5	3.75	held	white	white	5.4556	5.92222	0.4666	67.886	67.26884
+64_5_4_held	TODI	5	5	4	held	white	white	5.4444	5.73333	0.2889	67.619	67.37548
+64_5_4.25_held	TODI	5	5	4.25	held	white	white	5.4333	5.61111	0.1778	67.3707	67.47955
+64_5_4.5_held	TODI	5	5	4.5	held	white	white	5.4333	5.52222	0.0889	67.1298	67.59401
+64_5_4.75_held	TODI	5	5	4.75	held	white	white	5.4222	5.48889	0.0667	66.8909	67.58342
+64_5_5_held	TODI	5	5	5	held	white	white	5.3889	5.44444	0.0555	66.6795	67.57369
+64_6_0_held	TODI	5	6	0	held	white	white	9.4333	8.5	-0.9333	57.8505	60.9131
+64_6_0.25_held	TODI	5	6	0.25	held	white	white	8.4222	8.22222	-0.2	61.3441	61.91642
+64_6_0.5_held	TODI	5	6	0.5	held	white	white	8.1444	8.02222	-0.1222	61.798	62.71374
+64_6_0.75_held	TODI	5	6	0.75	held	white	white	7.8444	7.58889	-0.2555	62.3221	63.46093
+64_6_1_held	TODI	5	6	1	held	white	white	7.3889	7.86667	0.4778	63.6303	63.32817
+64_6_1.25_held	TODI	5	6	1.25	held	white	white	6.9778	6.92222	-0.0556	65.3451	65.2425
+64_6_1.5_held	TODI	5	6	1.5	held	white	white	6.8333	6.83333	0	65.5266	65.34453
+64_6_1.75_held	TODI	5	6	1.75	held	white	white	6.7111	6.67778	-0.0333	65.635	65.78308
+64_6_2_held	TODI	5	6	2	held	white	white	6.5889	6.54444	-0.0445	65.7509	66.32606
+64_6_2.25_held	TODI	5	6	2.25	held	white	white	6.4556	6.43333	-0.0223	65.8832	66.81452
+64_6_2.5_held	TODI	5	6	2.5	held	white	white	6.3222	6.32222	0	65.9996	67.0979
+64_6_2.75_held	TODI	5	6	2.75	held	white	white	6.1889	6.2	0.0111	66.1151	67.34153
+64_6_3_held	TODI	5	6	3	held	white	white	6.0333	6.04444	0.0111	66.2678	67.18785
+64_6_3.25_held	TODI	5	6	3.25	held	white	white	5.8667	5.87778	0.0111	66.6495	67.35022
+64_6_3.5_held	TODI	5	6	3.5	held	white	white	5.7222	5.77778	0.0556	67.238	67.73102
+64_6_3.75_held	TODI	5	6	3.75	held	white	white	5.6222	5.71111	0.0889	67.6238	67.90317
+64_6_4_held	TODI	5	6	4	held	white	white	5.5556	5.71111	0.1555	67.7802	67.82657
+64_6_4.25_held	TODI	5	6	4.25	held	white	white	5.5222	7.57778	2.0556	67.6635	63.88089
+64_6_4.5_held	TODI	5	6	4.5	held	white	white	5.5	6.16667	0.6667	67.4272	66.53661
+64_6_4.75_held	TODI	5	6	4.75	held	white	white	5.4889	5.88889	0.4	67.1903	66.76167
+64_6_5_held	TODI	5	6	5	held	white	white	5.4778	5.72222	0.2444	66.9554	66.9111
+64_7_0_held	TODI	5	7	0	held	red	red	0	0		54.5468	25.60955
+64_7_0.25_held	TODI	5	7	0.25	held	white	white	17.3667	13.22222	-4.1445	32.1749	45.6978
+64_7_0.5_held	TODI	5	7	0.5	held	white	white	12.7444	12.93333	0.1889	47.2459	47.17595
+64_7_0.75_held	TODI	5	7	0.75	held	white	white	10.9778	9.82222	-1.1556	52.5233	56.64256
+64_7_1_held	TODI	5	7	1	held	white	white	9.6667	9.95556	0.2889	56.7562	56.50008
+64_7_1.25_held	TODI	5	7	1.25	held	white	white	8.8556	8.32222	-0.5334	59.1504	60.80886
+64_7_1.5_held	TODI	5	7	1.5	held	white	white	8.2556	8.13333	-0.1223	61.016	61.80478
+64_7_1.75_held	TODI	5	7	1.75	held	white	white	7.9556	7.67778	-0.2778	61.5197	62.60287
+64_7_2_held	TODI	5	7	2	held	white	white	7.5778	7.74444	0.1666	62.2377	62.72109
+64_7_2.25_held	TODI	5	7	2.25	held	white	white	7.0556	8.32222	1.2666	64.5973	61.54706
+64_7_2.5_held	TODI	5	7	2.5	held	white	white	6.8778	6.9	0.0222	64.8974	64.68061
+64_7_2.75_held	TODI	5	7	2.75	held	white	white	6.7556	6.72222	-0.0334	64.993	65.07326
+64_7_3_held	TODI	5	7	3	held	white	white	6.6222	6.57778	-0.0444	65.1141	65.63492
+64_7_3.25_held	TODI	5	7	3.25	held	white	white	6.4889	6.45556	-0.0333	65.2454	66.15307
+64_7_3.5_held	TODI	5	7	3.5	held	white	white	6.3556	6.36667	0.0111	65.3604	66.43293
+64_7_3.75_held	TODI	5	7	3.75	held	white	white	6.2111	6.25556	0.0445	65.4818	66.65834
+64_7_4_held	TODI	5	7	4	held	white	white	6.0556	6.12222	0.0666	65.6335	66.67523
+64_7_4.25_held	TODI	5	7	4.25	held	white	white	5.8889	5.95556	0.0667	66.0244	66.62578
+64_7_4.5_held	TODI	5	7	4.5	held	white	white	5.7444	5.84444	0.1	66.6528	66.89459
+64_7_4.75_held	TODI	5	7	4.75	held	white	white	5.6556	5.81111	0.1555	67.0237	66.97247
+64_7_5_held	TODI	5	7	5	held	white	white	5.5889	5.81111	0.2222	67.124	66.94923
+3_1_0_held	West Bay	10	1	0	held	white	white	12.1889	12.21111	0.0222	29.1322	29.58052
+3_1_0.25_held	West Bay	10	1	0.25	held	white	white	11.9667	12.08889	0.1222	29.3289	30.13007
+3_1_0.5_held	West Bay	10	1	0.5	held	white	white	11.7	11.88889	0.1889	29.6224	30.8544
+3_1_0.75_held	West Bay	10	1	0.75	held	white	white	11.4222	11.58889	0.1667	30.7101	30.78103
+3_1_1_held	West Bay	10	1	1	held	white	white	11.2889	11.44444	0.1555	31.3421	31.41374
+3_1_1.25_held	West Bay	10	1	1.25	held	white	white	11.2444	11.78889	0.5445	31.1509	30.38918
+3_1_1.5_held	West Bay	10	1	1.5	held	white	white	11.2111	11.33333	0.1222	30.7339	30.79191
+3_1_1.75_held	West Bay	10	1	1.75	held	white	white	11.1889	11.26667	0.0778	30.2531	30.99086
+3_1_2_held	West Bay	10	1	2	held	white	white	11.1111	11.2	0.0889	29.9371	31.34041
+3_1_2.25_held	West Bay	10	1	2.25	held	white	white	10.9222	11.04444	0.1222	31.0061	30.98152
+3_1_2.5_held	West Bay	10	1	2.5	held	white	white	10.8667	10.97778	0.1111	30.91	30.9406
+3_1_2.75_held	West Bay	10	1	2.75	held	white	white	10.9333	11.51111	0.5778	30.1032	29.60545
+3_1_3_held	West Bay	10	1	3	held	white	white	10.9444	11.14444	0.2	29.2456	29.56215
+3_1_3.25_held	West Bay	10	1	3.25	held	white	white	10.8889	10.94444	0.0555	28.6922	29.57343
+3_1_3.5_held	West Bay	10	1	3.5	held	white	white	10.7778	10.81111	0.0333	28.6911	30.0845
+3_1_3.75_held	West Bay	10	1	3.75	held	white	white	10.5889	10.63333	0.0444	28.6278	30.08901
+3_1_4_held	West Bay	10	1	4	held	white	white	10.3889	10.42222	0.0333	28.8665	29.65784
+3_1_4.25_held	West Bay	10	1	4.25	held	white	white	10.2222	10.24444	0.0222	28.9674	29.27298
+3_1_4.5_held	West Bay	10	1	4.5	held	white	white	10.0667	10.08889	0.0222	28.5616	28.68555
+3_1_4.75_held	West Bay	10	1	4.75	held	white	white	9.9333	9.98889	0.0556	27.2338	27.29325
+3_1_5_held	West Bay	10	1	5	held	white	white	9.8222	9.87778	0.0556	27.4913	27.54304
+3_1.5_0_held	West Bay	10	1.5	0	held	white	white	12.6333	15.76667	3.1334	28.3368	21.2332
+3_1.5_0.25_held	West Bay	10	1.5	0.25	held	white	white	12.4222	12.53333	0.1111	28.4861	28.30798
+3_1.5_0.5_held	West Bay	10	1.5	0.5	held	white	white	12.2222	12.25556	0.0334	28.5637	28.95265
+3_1.5_0.75_held	West Bay	10	1.5	0.75	held	white	white	12	12.13333	0.1333	28.7556	29.55059
+3_1.5_1_held	West Bay	10	1.5	1	held	white	white	11.7444	11.94444	0.2	29.0141	30.26575
+3_1.5_1.25_held	West Bay	10	1.5	1.25	held	white	white	11.4667	11.64444	0.1777	30.2323	30.16989
+3_1.5_1.5_held	West Bay	10	1.5	1.5	held	white	white	11.3556	11.52222	0.1666	30.7255	30.81048
+3_1.5_1.75_held	West Bay	10	1.5	1.75	held	white	white	11.3111	11.75556	0.4445	30.4476	29.84944
+3_1.5_2_held	West Bay	10	1.5	2	held	white	white	11.3	11.37778	0.0778	29.9392	30.21765
+3_1.5_2.25_held	West Bay	10	1.5	2.25	held	white	white	11.2667	11.34444	0.0777	29.471	30.48574
+3_1.5_2.5_held	West Bay	10	1.5	2.5	held	white	white	11.1444	11.18889	0.0445	29.312	30.56602
+3_1.5_2.75_held	West Bay	10	1.5	2.75	held	white	white	10.9778	11.08889	0.1111	30.4902	30.42713
+3_1.5_3_held	West Bay	10	1.5	3	held	white	white	10.9556	11.05556	0.1	30.0028	30.14752
+3_1.5_3.25_held	West Bay	10	1.5	3.25	held	white	white	10.9889	11.43333	0.4444	29.2088	28.96653
+3_1.5_3.5_held	West Bay	10	1.5	3.5	held	white	white	10.9778	11.12222	0.1444	28.504	28.98718
+3_1.5_3.75_held	West Bay	10	1.5	3.75	held	white	white	10.9111	10.95556	0.0445	28.2681	29.29637
+3_1.5_4_held	West Bay	10	1.5	4	held	white	white	10.7667	10.8	0.0333	28.0794	29.56538
+3_1.5_4.25_held	West Bay	10	1.5	4.25	held	white	white	10.5667	10.61111	0.0444	27.9231	29.30716
+3_1.5_4.5_held	West Bay	10	1.5	4.5	held	white	white	10.3778	10.4	0.0222	28.1071	28.84235
+3_1.5_4.75_held	West Bay	10	1.5	4.75	held	white	white	10.2	10.23333	0.0333	28.0767	28.30763
+3_1.5_5_held	West Bay	10	1.5	5	held	white	white	10.0556	10.07778	0.0222	27.2929	27.40291
+3_2_0_held	West Bay	10	2	0	held	white	white	13.4111	13.45556	0.0445	25.0995	26.45218
+3_2_0.25_held	West Bay	10	2	0.25	held	white	white	12.9111	12.88889	-0.0222	26.8531	27.5157
+3_2_0.5_held	West Bay	10	2	0.5	held	white	white	12.6667	12.66667	0	27.7309	27.99425
+3_2_0.75_held	West Bay	10	2	0.75	held	white	white	12.4556	12.61111	0.1555	27.9123	27.7111
+3_2_1_held	West Bay	10	2	1	held	white	white	12.2556	12.3	0.0444	27.9848	28.34419
+3_2_1.25_held	West Bay	10	2	1.25	held	white	white	12.0444	12.18889	0.1445	28.137	28.94697
+3_2_1.5_held	West Bay	10	2	1.5	held	white	white	11.7778	11.98889	0.2111	28.4263	29.67118
+3_2_1.75_held	West Bay	10	2	1.75	held	white	white	11.5111	11.7	0.1889	29.7944	29.55811
+3_2_2_held	West Bay	10	2	2	held	white	white	11.4222	11.58889	0.1667	30.0423	30.20292
+3_2_2.25_held	West Bay	10	2	2.25	held	white	white	11.4	11.73333	0.3333	29.6504	29.33997
+3_2_2.5_held	West Bay	10	2	2.5	held	white	white	11.3889	11.45556	0.0667	29.1007	29.59919
+3_2_2.75_held	West Bay	10	2	2.75	held	white	white	11.3444	11.42222	0.0778	28.6644	29.96043
+3_2_3_held	West Bay	10	2	3	held	white	white	11.1556	11.32222	0.1666	29.0849	29.66849
+3_2_3.25_held	West Bay	10	2	3.25	held	white	white	11.0333	11.14444	0.1111	29.7458	29.71559
+3_2_3.5_held	West Bay	10	2	3.5	held	white	white	11.0333	11.13333	0.1	29.1006	29.31001
+3_2_3.75_held	West Bay	10	2	3.75	held	white	white	11.0444	11.38889	0.3445	28.3735	28.34765
+3_2_4_held	West Bay	10	2	4	held	white	white	11.0111	11.11111	0.1	27.9971	28.63414
+3_2_4.25_held	West Bay	10	2	4.25	held	white	white	10.9111	10.95556	0.0445	27.6159	28.76135
+3_2_4.5_held	West Bay	10	2	4.5	held	white	white	10.7556	10.78889	0.0333	27.3153	28.87537
+3_2_4.75_held	West Bay	10	2	4.75	held	white	white	10.5556	10.57778	0.0222	27.1361	28.46008
+3_2_5_held	West Bay	10	2	5	held	white	white	10.3556	10.38889	0.0333	27.3016	27.90529
+3_2.5_0_held	West Bay	10	2.5	0	held	white	white	14.1889	14.22222	0.0333	23.514	23.22134
+3_2.5_0.25_held	West Bay	10	2.5	0.25	held	white	white	13.8556	13.87778	0.0222	23.8578	24.36935
+3_2.5_0.5_held	West Bay	10	2.5	0.5	held	white	white	13.4667	13.54444	0.0777	24.4225	25.73287
+3_2.5_0.75_held	West Bay	10	2.5	0.75	held	white	white	12.9667	12.96667	0	26.0792	26.84076
+3_2.5_1_held	West Bay	10	2.5	1	held	white	white	12.7	12.7	0	27.1374	27.36989
+3_2.5_1.25_held	West Bay	10	2.5	1.25	held	white	white	12.4889	12.67778	0.1889	27.3299	27.1058
+3_2.5_1.5_held	West Bay	10	2.5	1.5	held	white	white	12.3	12.34444	0.0444	27.3601	27.72806
+3_2.5_1.75_held	West Bay	10	2.5	1.75	held	white	white	12.0889	12.23333	0.1444	27.4939	28.36587
+3_2.5_2_held	West Bay	10	2.5	2	held	white	white	11.8111	12.02222	0.2111	27.8829	29.09131
+3_2.5_2.25_held	West Bay	10	2.5	2.25	held	white	white	11.5667	11.75556	0.1889	29.3033	28.95676
+3_2.5_2.5_held	West Bay	10	2.5	2.5	held	white	white	11.5	12.72222	1.2222	29.2947	27.40639
+3_2.5_2.75_held	West Bay	10	2.5	2.75	held	white	white	11.4778	11.73333	0.2555	28.8574	28.77656
+3_2.5_3_held	West Bay	10	2.5	3	held	white	white	11.4778	11.55556	0.0778	28.2551	28.96841
+3_2.5_3.25_held	West Bay	10	2.5	3.25	held	white	white	11.4111	11.51111	0.1	27.852	29.2725
+3_2.5_3.5_held	West Bay	10	2.5	3.5	held	white	white	11.1889	11.33333	0.1444	28.7771	28.90653
+3_2.5_3.75_held	West Bay	10	2.5	3.75	held	white	white	11.0889	11.2	0.1111	28.9054	28.9169
+3_2.5_4_held	West Bay	10	2.5	4	held	white	white	11.0889	11.18889	0.1	28.2347	28.51973
+3_2.5_4.25_held	West Bay	10	2.5	4.25	held	white	white	11.0889	11.35556	0.2667	27.7898	27.95309
+3_2.5_4.5_held	West Bay	10	2.5	4.5	held	white	white	11.0222	11.1	0.0778	27.2907	28.04226
+3_2.5_4.75_held	West Bay	10	2.5	4.75	held	white	white	10.9111	10.94444	0.0333	26.8129	28.11158
+3_2.5_5_held	West Bay	10	2.5	5	held	white	white	10.7444	10.76667	0.0223	26.5164	28.12645
+3_3_0_held	West Bay	10	3	0	held	white	white	15.4111	15.38889	-0.0222	19.1374	20.27122
+3_3_0.25_held	West Bay	10	3	0.25	held	white	white	14.6778	14.51111	-0.1667	21.2344	22.30914
+3_3_0.5_held	West Bay	10	3	0.5	held	white	white	14.2333	14.37778	0.1445	22.8533	22.43852
+3_3_0.75_held	West Bay	10	3	0.75	held	white	white	13.9111	13.94444	0.0333	23.1725	23.5458
+3_3_1_held	West Bay	10	3	1	held	white	white	13.5222	13.61111	0.0889	23.74	25.02167
+3_3_1.25_held	West Bay	10	3	1.25	held	white	white	13.0111	13.05556	0.0445	25.3917	25.97329
+3_3_1.5_held	West Bay	10	3	1.5	held	white	white	12.7333	12.74444	0.0111	26.5493	26.73195
+3_3_1.75_held	West Bay	10	3	1.75	held	white	white	12.5333	12.75556	0.2223	26.7029	26.4628
+3_3_2_held	West Bay	10	3	2	held	white	white	12.3444	12.4	0.0556	26.7255	27.09206
+3_3_2.25_held	West Bay	10	3	2.25	held	white	white	12.1444	12.28889	0.1445	26.817	27.79621
+3_3_2.5_held	West Bay	10	3	2.5	held	white	white	11.8556	12.06667	0.2111	27.3776	28.36879
+3_3_2.75_held	West Bay	10	3	2.75	held	white	white	11.6333	11.81111	0.1778	28.7171	28.48385
+3_3_3_held	West Bay	10	3	3	held	white	white	11.5778	12.38889	0.8111	28.5145	27.47046
+3_3_3.25_held	West Bay	10	3	3.25	held	white	white	11.5778	11.74444	0.1666	27.9804	28.2064
+3_3_3.5_held	West Bay	10	3	3.5	held	white	white	11.5667	11.64444	0.0777	27.3765	28.35588
+3_3_3.75_held	West Bay	10	3	3.75	held	white	white	11.4444	11.51111	0.0667	27.0918	28.59165
+3_3_4_held	West Bay	10	3	4	held	white	white	11.2333	11.35556	0.1223	28.2537	28.17539
+3_3_4.25_held	West Bay	10	3	4.25	held	white	white	11.1444	11.25556	0.1112	28.0377	28.0878
+3_3_4.5_held	West Bay	10	3	4.5	held	white	white	11.1444	11.65556	0.5112	27.5805	27.22235
+3_3_4.75_held	West Bay	10	3	4.75	held	white	white	11.1111	11.32222	0.2111	27.0621	27.37738
+3_3_5_held	West Bay	10	3	5	held	white	white	11.0444	11.1	0.0556	26.417	27.29579
+3_3.5_0_held	West Bay	10	3.5	0	held	white	white	16.9778	16.94444	-0.0334	13.681	14.92801
+3_3.5_0.25_held	West Bay	10	3.5	0.25	held	white	white	15.9778	16.64444	0.6666	17.377	15.57252
+3_3.5_0.5_held	West Bay	10	3.5	0.5	held	white	white	15.5	15.46667	-0.0333	18.0947	18.98434
+3_3.5_0.75_held	West Bay	10	3.5	0.75	held	white	white	14.8111	14.62222	-0.1889	19.6884	21.25536
+3_3.5_1_held	West Bay	10	3.5	1	held	white	white	14.2889	14.61111	0.3222	21.914	21.34471
+3_3.5_1.25_held	West Bay	10	3.5	1.25	held	white	white	13.9556	14.01111	0.0555	22.2637	22.4801
+3_3.5_1.5_held	West Bay	10	3.5	1.5	held	white	white	13.5667	13.68889	0.1222	22.8519	24.06796
+3_3.5_1.75_held	West Bay	10	3.5	1.75	held	white	white	13.0667	13.14444	0.0777	24.422	24.81797
+3_3.5_2_held	West Bay	10	3.5	2	held	white	white	12.7667	12.8	0.0333	25.718	25.87824
+3_3.5_2.25_held	West Bay	10	3.5	2.25	held	white	white	12.5778	12.81111	0.2333	25.8297	25.59219
+3_3.5_2.5_held	West Bay	10	3.5	2.5	held	white	white	12.4	12.45556	0.0556	25.8055	26.21092
+3_3.5_2.75_held	West Bay	10	3.5	2.75	held	white	white	12.2	12.35556	0.1556	25.8941	26.96015
+3_3.5_3_held	West Bay	10	3.5	3	held	white	white	11.9	12.08889	0.1889	26.7081	27.26471
+3_3.5_3.25_held	West Bay	10	3.5	3.25	held	white	white	11.7	11.87778	0.1778	27.8271	27.78441
+3_3.5_3.5_held	West Bay	10	3.5	3.5	held	white	white	11.6667	12.26667	0.6	27.4584	26.82137
+3_3.5_3.75_held	West Bay	10	3.5	3.75	held	white	white	11.6667	11.77778	0.1111	26.8519	27.33674
+3_3.5_4_held	West Bay	10	3.5	4	held	white	white	11.6333	11.72222	0.0889	26.3024	27.46768
+3_3.5_4.25_held	West Bay	10	3.5	4.25	held	white	white	11.4556	11.51111	0.0555	26.2878	27.40189
+3_3.5_4.5_held	West Bay	10	3.5	4.5	held	white	white	11.2778	11.37778	0.1	27.3118	27.29853
+3_3.5_4.75_held	West Bay	10	3.5	4.75	held	white	white	11.2	11.3	0.1	27.0848	27.22293
+3_3.5_5_held	West Bay	10	3.5	5	held	white	white	11.1889	11.6	0.4111	26.5707	26.41239
+3_4_0_held	West Bay	10	4	0	held	yellow	yellow	0	0		15.2915	14.36779
+3_4_0.25_held	West Bay	10	4	0.25	held	white	white	18.0222	17.77778	-0.2444	9.4481	11.18142
+3_4_0.5_held	West Bay	10	4	0.5	held	white	white	17.1111	17.08889	-0.0222	12.4951	13.58504
+3_4_0.75_held	West Bay	10	4	0.75	held	white	white	16.0778	16.14444	0.0666	16.1942	16.3775
+3_4_1_held	West Bay	10	4	1	held	white	white	15.5778	15.57778	0	17.0539	17.60758
+3_4_1.25_held	West Bay	10	4	1.25	held	white	white	14.9333	14.76667	-0.1666	18.3026	19.87582
+3_4_1.5_held	West Bay	10	4	1.5	held	white	white	14.3444	15.96667	1.6223	20.9687	17.33337
+3_4_1.75_held	West Bay	10	4	1.75	held	white	white	14.0111	14	-0.0111	21.3569	21.71958
+3_4_2_held	West Bay	10	4	2	held	white	white	13.6222	13.74444	0.1222	21.9506	23.09466
+3_4_2.25_held	West Bay	10	4	2.25	held	white	white	13.1222	13.23333	0.1111	23.4762	23.78089
+3_4_2.5_held	West Bay	10	4	2.5	held	white	white	12.8222	12.88889	0.0667	24.8131	24.99907
+3_4_2.75_held	West Bay	10	4	2.75	held	white	white	12.6333	12.87778	0.2445	24.902	24.65324
+3_4_3_held	West Bay	10	4	3	held	white	white	12.4556	12.52222	0.0666	24.8702	25.31384
+3_4_3.25_held	West Bay	10	4	3.25	held	white	white	12.2556	12.42222	0.1666	24.9242	26.13082
+3_4_3.5_held	West Bay	10	4	3.5	held	white	white	11.9444	12.12222	0.1778	26.0991	26.23246
+3_4_3.75_held	West Bay	10	4	3.75	held	white	white	11.7778	11.95556	0.1778	26.7977	26.87297
+3_4_4_held	West Bay	10	4	4	held	white	white	11.7667	12.21111	0.4444	26.3235	26.04496
+3_4_4.25_held	West Bay	10	4	4.25	held	white	white	11.7667	11.84444	0.0777	25.664	26.36581
+3_4_4.5_held	West Bay	10	4	4.5	held	white	white	11.7	11.78889	0.0889	25.1762	26.57137
+3_4_4.75_held	West Bay	10	4	4.75	held	white	white	11.4778	11.52222	0.0444	25.5827	26.31882
+3_4_5_held	West Bay	10	4	5	held	white	white	11.3111	11.41111	0.1	26.4168	26.42289
+3_5_0_held	West Bay	10	5	0	held	red	red	0	0		58.8236	58.8236
+3_5_0.25_held	West Bay	10	5	0.25	held	yellow	yellow	0	0		10.6023	10.60229
+3_5_0.5_held	West Bay	10	5	0.5	held	yellow	yellow	0	0		9.4255	9.42546
+3_5_0.75_held	West Bay	10	5	0.75	held	yellow	yellow	0	0		10.9942	11.13266
+3_5_1_held	West Bay	10	5	1	held	yellow	yellow	0	0		14.7931	13.93047
+3_5_1.25_held	West Bay	10	5	1.25	held	yellow	yellow	0	0		11.3014	8.69323
+3_5_1.5_held	West Bay	10	5	1.5	held	white	white	17.3778	17.36667	-0.0111	10.096	10.11949
+3_5_1.75_held	West Bay	10	5	1.75	held	white	white	16.4222	16.25556	-0.1666	12.5938	13.91683
+3_5_2_held	West Bay	10	5	2	held	white	white	15.7556	15.77778	0.0222	14.9224	14.95539
+3_5_2.25_held	West Bay	10	5	2.25	held	white	white	15.1556	15.21111	0.0555	16.0063	17.33599
+3_5_2.5_held	West Bay	10	5	2.5	held	white	white	14.4556	14.5	0.0444	19.0347	19.15353
+3_5_2.75_held	West Bay	10	5	2.75	held	white	white	14.1222	14.14444	0.0222	19.5105	19.65869
+3_5_3_held	West Bay	10	5	3	held	white	white	13.7444	13.87778	0.1334	20.0578	21.02877
+3_5_3.25_held	West Bay	10	5	3.25	held	white	white	13.2444	13.46667	0.2223	21.5551	21.75916
+3_5_3.5_held	West Bay	10	5	3.5	held	white	white	12.9222	16.73333	3.8111	22.9981	14.23601
+3_5_3.75_held	West Bay	10	5	3.75	held	white	white	12.7556	12.96667	0.2111	22.9704	22.78619
+3_5_4_held	West Bay	10	5	4	held	white	white	12.6	12.66667	0.0667	22.833	23.54745
+3_5_4.25_held	West Bay	10	5	4.25	held	white	white	12.3778	12.57778	0.2	22.9162	24.24999
+3_5_4.5_held	West Bay	10	5	4.5	held	white	white	12.0556	12.22222	0.1666	24.7267	24.45313
+3_5_4.75_held	West Bay	10	5	4.75	held	white	white	11.9556	12.13333	0.1777	24.5775	24.76596
+3_5_5_held	West Bay	10	5	5	held	white	white	11.9556	12.2	0.2444	23.9608	24.23598
+3_6_0_held	West Bay	10	6	0	held	yellow	yellow	0	0		75.009	75.009
+3_6_0.25_held	West Bay	10	6	0.25	held	red	red	0	0		73.4168	73.41678
+3_6_0.5_held	West Bay	10	6	0.5	held	red	red	0	0		73.3151	73.31515
+3_6_0.75_held	West Bay	10	6	0.75	held	red	red	0	0		64.8977	64.89774
+3_6_1_held	West Bay	10	6	1	held	red	red	0	0		68.7373	68.73726
+3_6_1.25_held	West Bay	10	6	1.25	held	yellow	yellow	0	0		11.3435	11.3435
+3_6_1.5_held	West Bay	10	6	1.5	held	yellow	yellow	0	0		12.2844	12.28439
+3_6_1.75_held	West Bay	10	6	1.75	held	yellow	yellow	0	0		11.8604	11.8604
+3_6_2_held	West Bay	10	6	2	held	yellow	yellow	0	0		8.2536	9.39165
+3_6_2.25_held	West Bay	10	6	2.25	held	yellow	yellow	0	0		10.0744	9.65881
+3_6_2.5_held	West Bay	10	6	2.5	held	white	white	17.6556	18.12222	0.4666	7.6065	6.344
+3_6_2.75_held	West Bay	10	6	2.75	held	white	white	16.8444	16.84444	0	9.1752	10.47177
+3_6_3_held	West Bay	10	6	3	held	white	white	15.9222	16.01111	0.0889	12.872	12.69169
+3_6_3.25_held	West Bay	10	6	3.25	held	white	white	15.3556	15.47778	0.1222	13.8574	15.04862
+3_6_3.5_held	West Bay	10	6	3.5	held	white	white	14.6	14.66667	0.0667	16.9199	17.08944
+3_6_3.75_held	West Bay	10	6	3.75	held	white	white	14.2444	14.34444	0.1	17.5894	17.59788
+3_6_4_held	West Bay	10	6	4	held	white	white	13.8889	14.03333	0.1444	18.0292	18.88378
+3_6_4.25_held	West Bay	10	6	4.25	held	white	white	13.3778	13.66667	0.2889	19.6488	19.93784
+3_6_4.5_held	West Bay	10	6	4.5	held	white	white	13.0667	14.97778	1.9111	20.963	17.26939
+3_6_4.75_held	West Bay	10	6	4.75	held	white	white	12.9111	13.06667	0.1556	20.8248	20.89689
+3_6_5_held	West Bay	10	6	5	held	white	white	12.7556	12.83333	0.0777	20.6736	21.76036
+3_7_0_held	West Bay	10	7	0	held	yellow	yellow	0	0		81.379	81.37902
+3_7_0.25_held	West Bay	10	7	0.25	held	yellow	yellow	0	0		81.0039	81.00395
+3_7_0.5_held	West Bay	10	7	0.5	held	yellow	yellow	0	0		80.1952	80.1952
+3_7_0.75_held	West Bay	10	7	0.75	held	yellow	yellow	0	0		76.5498	76.54983
+3_7_1_held	West Bay	10	7	1	held	yellow	yellow	0	0		75.9261	75.92612
+3_7_1.25_held	West Bay	10	7	1.25	held	yellow	yellow	0	0		71.541	71.54099
+3_7_1.5_held	West Bay	10	7	1.5	held	red	red	0	0		73.0322	73.03219
+3_7_1.75_held	West Bay	10	7	1.75	held	red	red	0	0		72.8938	72.8938
+3_7_2_held	West Bay	10	7	2	held	red	red	0	0		64.6773	64.6773
+3_7_2.25_held	West Bay	10	7	2.25	held	red	red	0	0		68.3713	68.37133
+3_7_2.5_held	West Bay	10	7	2.5	held	yellow	yellow	0	0		10.4111	10.41105
+3_7_2.75_held	West Bay	10	7	2.75	held	yellow	yellow	0	0		7.3035	7.30352
+3_7_3_held	West Bay	10	7	3	held	yellow	yellow	0	0		8.1111	8.92932
+3_7_3.25_held	West Bay	10	7	3.25	held	yellow	yellow	0	0		10.9172	10.29916
+3_7_3.5_held	West Bay	10	7	3.5	held	yellow	yellow	0	0		7.1023	7.74938
+3_7_3.75_held	West Bay	10	7	3.75	held	white	white	17.1667	17.23333	0.0666	6.6637	7.35337
+3_7_4_held	West Bay	10	7	4	held	white	white	16.1111	16.2	0.0889	10.7157	10.80901
+3_7_4.25_held	West Bay	10	7	4.25	held	white	white	15.5667	15.68889	0.1222	11.6261	12.27301
+3_7_4.5_held	West Bay	10	7	4.5	held	white	white	14.7889	14.98889	0.2	14.4895	14.27632
+3_7_4.75_held	West Bay	10	7	4.75	held	white	white	14.3889	14.58889	0.2	15.5273	15.3832
+3_7_5_held	West Bay	10	7	5	held	white	white	14.0444	14.2	0.1556	15.898	16.68186
+70_1_0_held	Children’s Pool · Offshore	10	1	0	held	white	white	12.1556	12.17778	0.0222	22.3103	22.91824
+70_1_0.25_held	Children’s Pool · Offshore	10	1	0.25	held	white	white	11.9333	12.05556	0.1223	22.5368	23.57757
+70_1_0.5_held	Children’s Pool · Offshore	10	1	0.5	held	white	white	11.6667	11.84444	0.1777	22.881	24.35549
+70_1_0.75_held	Children’s Pool · Offshore	10	1	0.75	held	white	white	11.3889	11.54444	0.1555	24.2313	24.24872
+70_1_1_held	Children’s Pool · Offshore	10	1	1	held	white	white	11.2778	11.41111	0.1333	24.8071	25.04991
+70_1_1.25_held	Children’s Pool · Offshore	10	1	1.25	held	white	white	11.2222	11.71111	0.4889	24.5993	23.83176
+70_1_1.5_held	Children’s Pool · Offshore	10	1	1.5	held	white	white	11.2	11.28889	0.0889	24.112	24.25942
+70_1_1.75_held	Children’s Pool · Offshore	10	1	1.75	held	white	white	11.1667	11.23333	0.0666	23.606	24.56012
+70_1_2_held	Children’s Pool · Offshore	10	1	2	held	white	white	11.0778	11.15556	0.0778	23.2851	24.93276
+70_1_2.25_held	Children’s Pool · Offshore	10	1	2.25	held	white	white	10.8889	11.01111	0.1222	24.6259	24.52321
+70_1_2.5_held	Children’s Pool · Offshore	10	1	2.5	held	white	white	10.8556	10.95556	0.1	24.3679	24.45461
+70_1_2.75_held	Children’s Pool · Offshore	10	1	2.75	held	white	white	10.9111	11.45556	0.5445	23.5005	23.02013
+70_1_3_held	Children’s Pool · Offshore	10	1	3	held	white	white	10.9222	11.11111	0.1889	22.5276	22.95938
+70_1_3.25_held	Children’s Pool · Offshore	10	1	3.25	held	white	white	10.8667	10.92222	0.0555	21.8393	22.90152
+70_1_3.5_held	Children’s Pool · Offshore	10	1	3.5	held	white	white	10.7556	10.77778	0.0222	21.8528	23.53106
+70_1_3.75_held	Children’s Pool · Offshore	10	1	3.75	held	white	white	10.5667	10.6	0.0333	21.8138	23.46875
+70_1_4_held	Children’s Pool · Offshore	10	1	4	held	white	white	10.3667	10.4	0.0333	22.1784	23.00819
+70_1_4.25_held	Children’s Pool · Offshore	10	1	4.25	held	white	white	10.2	10.22222	0.0222	22.3215	22.65313
+70_1_4.5_held	Children’s Pool · Offshore	10	1	4.5	held	white	white	10.0444	10.06667	0.0223	21.8924	22.03432
+70_1_4.75_held	Children’s Pool · Offshore	10	1	4.75	held	white	white	9.9222	9.97778	0.0556	20.4448	20.51421
+70_1_5_held	Children’s Pool · Offshore	10	1	5	held	white	white	9.8111	9.85556	0.0445	20.2486	20.34458
+70_1.5_0_held	Children’s Pool · Offshore	10	1.5	0	held	white	white	12.6	13.83333	1.2333	23.2632	20.58869
+70_1.5_0.25_held	Children’s Pool · Offshore	10	1.5	0.25	held	white	white	12.4	12.47778	0.0778	23.3735	23.26285
+70_1.5_0.5_held	Children’s Pool · Offshore	10	1.5	0.5	held	white	white	12.1889	12.22222	0.0333	23.4869	24.02533
+70_1.5_0.75_held	Children’s Pool · Offshore	10	1.5	0.75	held	white	white	11.9667	12.1	0.1333	23.6875	24.70564
+70_1.5_1_held	Children’s Pool · Offshore	10	1.5	1	held	white	white	11.7	11.9	0.2	24.0432	25.44507
+70_1.5_1.25_held	Children’s Pool · Offshore	10	1.5	1.25	held	white	white	11.4333	11.6	0.1667	25.4508	25.32508
+70_1.5_1.5_held	Children’s Pool · Offshore	10	1.5	1.5	held	white	white	11.3333	11.5	0.1667	25.8799	26.03586
+70_1.5_1.75_held	Children’s Pool · Offshore	10	1.5	1.75	held	white	white	11.3	11.67778	0.3778	25.528	25.01759
+70_1.5_2_held	Children’s Pool · Offshore	10	1.5	2	held	white	white	11.2778	11.34444	0.0666	24.9909	25.35859
+70_1.5_2.25_held	Children’s Pool · Offshore	10	1.5	2.25	held	white	white	11.2444	11.32222	0.0778	24.5088	25.71017
+70_1.5_2.5_held	Children’s Pool · Offshore	10	1.5	2.5	held	white	white	11.1	11.14444	0.0444	24.4887	25.71416
+70_1.5_2.75_held	Children’s Pool · Offshore	10	1.5	2.75	held	white	white	10.9444	11.05556	0.1112	25.7228	25.66756
+70_1.5_3_held	Children’s Pool · Offshore	10	1.5	3	held	white	white	10.9444	11.04444	0.1	25.1157	25.28716
+70_1.5_3.25_held	Children’s Pool · Offshore	10	1.5	3.25	held	white	white	10.9778	11.37778	0.4	24.2442	24.08864
+70_1.5_3.5_held	Children’s Pool · Offshore	10	1.5	3.5	held	white	white	10.9556	11.08889	0.1333	23.4333	24.01769
+70_1.5_3.75_held	Children’s Pool · Offshore	10	1.5	3.75	held	white	white	10.8889	10.92222	0.0333	23.1899	24.41024
+70_1.5_4_held	Children’s Pool · Offshore	10	1.5	4	held	white	white	10.7444	10.77778	0.0334	23.0058	24.68612
+70_1.5_4.25_held	Children’s Pool · Offshore	10	1.5	4.25	held	white	white	10.5444	10.57778	0.0334	22.8788	24.36187
+70_1.5_4.5_held	Children’s Pool · Offshore	10	1.5	4.5	held	white	white	10.3556	10.37778	0.0222	23.1628	23.90212
+70_1.5_4.75_held	Children’s Pool · Offshore	10	1.5	4.75	held	white	white	10.1889	10.21111	0.0222	23.1044	23.3784
+70_1.5_5_held	Children’s Pool · Offshore	10	1.5	5	held	white	white	10.0333	10.1	0.0667	22.3515	22.43621
+70_2_0_held	Children’s Pool · Offshore	10	2	0	held	white	white	13.3556	13.37778	0.0222	21.6647	22.93663
+70_2_0.25_held	Children’s Pool · Offshore	10	2	0.25	held	white	white	12.8667	12.84444	-0.0223	23.6446	24.20607
+70_2_0.5_held	Children’s Pool · Offshore	10	2	0.5	held	white	white	12.6333	14.32222	1.6889	24.4377	20.88659
+70_2_0.75_held	Children’s Pool · Offshore	10	2	0.75	held	white	white	12.4333	12.53333	0.1	24.5585	24.45238
+70_2_1_held	Children’s Pool · Offshore	10	2	1	held	white	white	12.2222	12.26667	0.0445	24.6655	25.16971
+70_2_1.25_held	Children’s Pool · Offshore	10	2	1.25	held	white	white	12.0111	12.15556	0.1445	24.8353	25.83749
+70_2_1.5_held	Children’s Pool · Offshore	10	2	1.5	held	white	white	11.7333	11.94444	0.2111	25.2581	26.55486
+70_2_1.75_held	Children’s Pool · Offshore	10	2	1.75	held	white	white	11.4889	11.66667	0.1778	26.6647	26.40763
+70_2_2_held	Children’s Pool · Offshore	10	2	2	held	white	white	11.4	11.56667	0.1667	26.8862	27.08402
+70_2_2.25_held	Children’s Pool · Offshore	10	2	2.25	held	white	white	11.3778	11.66667	0.2889	26.46	26.19854
+70_2_2.5_held	Children’s Pool · Offshore	10	2	2.5	held	white	white	11.3667	11.43333	0.0666	25.8753	26.45774
+70_2_2.75_held	Children’s Pool · Offshore	10	2	2.75	held	white	white	11.3111	11.41111	0.1	25.4485	26.8565
+70_2_3_held	Children’s Pool · Offshore	10	2	3	held	white	white	11.1222	11.27778	0.1556	26.0472	26.52139
+70_2_3.25_held	Children’s Pool · Offshore	10	2	3.25	held	white	white	11.0111	11.11111	0.1	26.6167	26.61461
+70_2_3.5_held	Children’s Pool · Offshore	10	2	3.5	held	white	white	11.0111	11.11111	0.1	25.926	26.17806
+70_2_3.75_held	Children’s Pool · Offshore	10	2	3.75	held	white	white	11.0222	11.34444	0.3222	25.1185	25.15212
+70_2_4_held	Children’s Pool · Offshore	10	2	4	held	white	white	10.9889	11.07778	0.0889	24.6854	25.41833
+70_2_4.25_held	Children’s Pool · Offshore	10	2	4.25	held	white	white	10.8889	10.92222	0.0333	24.3338	25.63783
+70_2_4.5_held	Children’s Pool · Offshore	10	2	4.5	held	white	white	10.7333	10.75556	0.0223	24.0288	25.72002
+70_2_4.75_held	Children’s Pool · Offshore	10	2	4.75	held	white	white	10.5222	10.55556	0.0334	23.9442	25.22475
+70_2_5_held	Children’s Pool · Offshore	10	2	5	held	white	white	10.3333	10.36667	0.0334	24.1348	24.7088
+70_2.5_0_held	Children’s Pool · Offshore	10	2.5	0	held	white	white	14.1444	14.12222	-0.0222	21.9144	21.76395
+70_2.5_0.25_held	Children’s Pool · Offshore	10	2.5	0.25	held	white	white	13.8111	13.82222	0.0111	22.2779	22.9887
+70_2.5_0.5_held	Children’s Pool · Offshore	10	2.5	0.5	held	white	white	13.4	13.47778	0.0778	22.9074	24.31314
+70_2.5_0.75_held	Children’s Pool · Offshore	10	2.5	0.75	held	white	white	12.9111	12.91111	0	24.7638	25.40007
+70_2.5_1_held	Children’s Pool · Offshore	10	2.5	1	held	white	white	12.6667	14.7	2.0333	25.6533	20.79349
+70_2.5_1.25_held	Children’s Pool · Offshore	10	2.5	1.25	held	white	white	12.4667	12.6	0.1333	25.7805	25.6591
+70_2.5_1.5_held	Children’s Pool · Offshore	10	2.5	1.5	held	white	white	12.2667	12.31111	0.0444	25.858	26.33765
+70_2.5_1.75_held	Children’s Pool · Offshore	10	2.5	1.75	held	white	white	12.0556	12.2	0.1444	26.0033	27.03869
+70_2.5_2_held	Children’s Pool · Offshore	10	2.5	2	held	white	white	11.7667	11.97778	0.2111	26.5299	27.6342
+70_2.5_2.25_held	Children’s Pool · Offshore	10	2.5	2.25	held	white	white	11.5333	11.72222	0.1889	27.9488	27.58141
+70_2.5_2.5_held	Children’s Pool · Offshore	10	2.5	2.5	held	white	white	11.4778	12.41111	0.9333	27.8552	26.53549
+70_2.5_2.75_held	Children’s Pool · Offshore	10	2.5	2.75	held	white	white	11.4667	11.66667	0.2	27.3722	27.4106
+70_2.5_3_held	Children’s Pool · Offshore	10	2.5	3	held	white	white	11.4556	11.53333	0.0777	26.7659	27.57815
+70_2.5_3.25_held	Children’s Pool · Offshore	10	2.5	3.25	held	white	white	11.3667	11.46667	0.1	26.4249	27.90152
+70_2.5_3.5_held	Children’s Pool · Offshore	10	2.5	3.5	held	white	white	11.1556	11.28889	0.1333	27.492	27.53611
+70_2.5_3.75_held	Children’s Pool · Offshore	10	2.5	3.75	held	white	white	11.0667	11.17778	0.1111	27.4876	27.50046
+70_2.5_4_held	Children’s Pool · Offshore	10	2.5	4	held	white	white	11.0778	11.17778	0.1	26.7519	27.0718
+70_2.5_4.25_held	Children’s Pool · Offshore	10	2.5	4.25	held	white	white	11.0667	11.31111	0.2444	26.2936	26.50749
+70_2.5_4.5_held	Children’s Pool · Offshore	10	2.5	4.5	held	white	white	11.0111	11.06667	0.0556	25.7761	26.63407
+70_2.5_4.75_held	Children’s Pool · Offshore	10	2.5	4.75	held	white	white	10.8889	10.92222	0.0333	25.3308	26.70631
+70_2.5_5_held	Children’s Pool · Offshore	10	2.5	5	held	white	white	10.7111	10.74444	0.0333	25.0593	26.70177
+70_3_0_held	Children’s Pool · Offshore	10	3	0	held	white	white	15.3333	15.34444	0.0111	19.6022	20.80333
+70_3_0.25_held	Children’s Pool · Offshore	10	3	0.25	held	white	white	14.5778	14.47778	-0.1	22.077	22.72389
+70_3_0.5_held	Children’s Pool · Offshore	10	3	0.5	held	white	white	14.1889	14.23333	0.0444	23.2172	22.9372
+70_3_0.75_held	Children’s Pool · Offshore	10	3	0.75	held	white	white	13.8556	13.88889	0.0333	23.5625	24.08672
+70_3_1_held	Children’s Pool · Offshore	10	3	1	held	white	white	13.4556	13.55556	0.1	24.1513	25.47629
+70_3_1.25_held	Children’s Pool · Offshore	10	3	1.25	held	white	white	12.9556	12.98889	0.0333	25.959	26.58143
+70_3_1.5_held	Children’s Pool · Offshore	10	3	1.5	held	white	white	12.7	15.44444	2.7444	26.8993	20.59415
+70_3_1.75_held	Children’s Pool · Offshore	10	3	1.75	held	white	white	12.5	12.66667	0.1667	27.0244	26.87424
+70_3_2_held	Children’s Pool · Offshore	10	3	2	held	white	white	12.3111	12.36667	0.0556	27.0542	27.51891
+70_3_2.25_held	Children’s Pool · Offshore	10	3	2.25	held	white	white	12.1	12.25556	0.1556	27.176	28.24768
+70_3_2.5_held	Children’s Pool · Offshore	10	3	2.5	held	white	white	11.8	12	0.2	27.9366	28.5937
+70_3_2.75_held	Children’s Pool · Offshore	10	3	2.75	held	white	white	11.6	11.78889	0.1889	29.0882	28.88328
+70_3_3_held	Children’s Pool · Offshore	10	3	3	held	white	white	11.5556	12.23333	0.6777	28.8329	28.01121
+70_3_3.25_held	Children’s Pool · Offshore	10	3	3.25	held	white	white	11.5556	11.68889	0.1333	28.291	28.59591
+70_3_3.5_held	Children’s Pool · Offshore	10	3	3.5	held	white	white	11.5333	11.61111	0.0778	27.7259	28.76226
+70_3_3.75_held	Children’s Pool · Offshore	10	3	3.75	held	white	white	11.4	11.45556	0.0556	27.4967	28.91947
+70_3_4_held	Children’s Pool · Offshore	10	3	4	held	white	white	11.2	11.31111	0.1111	28.6988	28.64097
+70_3_4.25_held	Children’s Pool · Offshore	10	3	4.25	held	white	white	11.1222	11.23333	0.1111	28.3726	28.44351
+70_3_4.5_held	Children’s Pool · Offshore	10	3	4.5	held	white	white	11.1333	11.6	0.4667	27.8627	27.58964
+70_3_4.75_held	Children’s Pool · Offshore	10	3	4.75	held	white	white	11.1	11.27778	0.1778	27.3718	27.77037
+70_3_5_held	Children’s Pool · Offshore	10	3	5	held	white	white	11.0222	11.06667	0.0445	26.7571	27.71258
+70_3.5_0_held	Children’s Pool · Offshore	10	3.5	0	held	white	white	16.8778	16.8	-0.0778	15.6696	16.73278
+70_3.5_0.25_held	Children’s Pool · Offshore	10	3.5	0.25	held	white	white	15.9222	16.05556	0.1334	19.1844	18.842
+70_3.5_0.5_held	Children’s Pool · Offshore	10	3.5	0.5	held	white	white	15.4222	15.41111	-0.0111	19.9231	20.98442
+70_3.5_0.75_held	Children’s Pool · Offshore	10	3.5	0.75	held	white	white	14.6889	14.54444	-0.1445	21.995	22.98232
+70_3.5_1_held	Children’s Pool · Offshore	10	3.5	1	held	white	white	14.2444	14.4	0.1556	23.5438	23.15884
+70_3.5_1.25_held	Children’s Pool · Offshore	10	3.5	1.25	held	white	white	13.9111	13.95556	0.0445	23.8986	24.26745
+70_3.5_1.5_held	Children’s Pool · Offshore	10	3.5	1.5	held	white	white	13.5111	13.63333	0.1222	24.4992	25.70337
+70_3.5_1.75_held	Children’s Pool · Offshore	10	3.5	1.75	held	white	white	13.0111	13.06667	0.0556	26.1907	26.7362
+70_3.5_2_held	Children’s Pool · Offshore	10	3.5	2	held	white	white	12.7444	15.51111	2.7667	27.2104	21.11129
+70_3.5_2.25_held	Children’s Pool · Offshore	10	3.5	2.25	held	white	white	12.5556	12.73333	0.1777	27.2898	27.14024
+70_3.5_2.5_held	Children’s Pool · Offshore	10	3.5	2.5	held	white	white	12.3667	12.42222	0.0555	27.2979	27.7866
+70_3.5_2.75_held	Children’s Pool · Offshore	10	3.5	2.75	held	white	white	12.1556	12.32222	0.1666	27.4126	28.51643
+70_3.5_3_held	Children’s Pool · Offshore	10	3.5	3	held	white	white	11.8444	12.03333	0.1889	28.4243	28.63993
+70_3.5_3.25_held	Children’s Pool · Offshore	10	3.5	3.25	held	white	white	11.6667	11.85556	0.1889	29.259	29.2445
+70_3.5_3.5_held	Children’s Pool · Offshore	10	3.5	3.5	held	white	white	11.6444	12.16667	0.5223	28.8727	28.36313
+70_3.5_3.75_held	Children’s Pool · Offshore	10	3.5	3.75	held	white	white	11.6444	11.74444	0.1	28.2719	28.77309
+70_3.5_4_held	Children’s Pool · Offshore	10	3.5	4	held	white	white	11.6111	11.68889	0.0778	27.7484	28.96295
+70_3.5_4.25_held	Children’s Pool · Offshore	10	3.5	4.25	held	white	white	11.4111	11.46667	0.0556	27.9082	28.81911
+70_3.5_4.5_held	Children’s Pool · Offshore	10	3.5	4.5	held	white	white	11.2444	11.35556	0.1112	28.7868	28.74086
+70_3.5_4.75_held	Children’s Pool · Offshore	10	3.5	4.75	held	white	white	11.1778	11.28889	0.1111	28.4594	28.58803
+70_3.5_5_held	Children’s Pool · Offshore	10	3.5	5	held	white	white	11.1667	11.54444	0.3777	27.9961	27.89304
+70_4_0_held	Children’s Pool · Offshore	10	4	0	held	white	white	19.0556	19.25556	0.2	10.4571	11.39288
+70_4_0.25_held	Children’s Pool · Offshore	10	4	0.25	held	white	white	17.7667	17.84444	0.0777	14.3582	14.52596
+70_4_0.5_held	Children’s Pool · Offshore	10	4	0.5	held	white	white	17.0222	16.98889	-0.0333	15.9822	17.13033
+70_4_0.75_held	Children’s Pool · Offshore	10	4	0.75	held	white	white	16	16.46667	0.4667	19.5376	18.35528
+70_4_1_held	Children’s Pool · Offshore	10	4	1	held	white	white	15.5111	15.5	-0.0111	20.2504	21.01953
+70_4_1.25_held	Children’s Pool · Offshore	10	4	1.25	held	white	white	14.8111	14.65556	-0.1555	21.8797	23.23921
+70_4_1.5_held	Children’s Pool · Offshore	10	4	1.5	held	white	white	14.3	14.62222	0.3222	23.8949	23.3719
+70_4_1.75_held	Children’s Pool · Offshore	10	4	1.75	held	white	white	13.9556	14.03333	0.0777	24.2752	24.46256
+70_4_2_held	Children’s Pool · Offshore	10	4	2	held	white	white	13.5667	13.7	0.1333	24.85	25.99608
+70_4_2.25_held	Children’s Pool · Offshore	10	4	2.25	held	white	white	13.0556	13.15556	0.1	26.5316	26.83316
+70_4_2.5_held	Children’s Pool · Offshore	10	4	2.5	held	white	white	12.7889	15.95556	3.1667	27.5194	20.72053
+70_4_2.75_held	Children’s Pool · Offshore	10	4	2.75	held	white	white	12.6	12.78889	0.1889	27.5678	27.40598
+70_4_3_held	Children’s Pool · Offshore	10	4	3	held	white	white	12.4222	12.48889	0.0667	27.5481	28.05865
+70_4_3.25_held	Children’s Pool · Offshore	10	4	3.25	held	white	white	12.2111	12.38889	0.1778	27.6404	28.78366
+70_4_3.5_held	Children’s Pool · Offshore	10	4	3.5	held	white	white	11.9	12.07778	0.1778	28.878	28.84519
+70_4_3.75_held	Children’s Pool · Offshore	10	4	3.75	held	white	white	11.7444	11.93333	0.1889	29.3489	29.39363
+70_4_4_held	Children’s Pool · Offshore	10	4	4	held	white	white	11.7444	12.13333	0.3889	28.8622	28.66397
+70_4_4.25_held	Children’s Pool · Offshore	10	4	4.25	held	white	white	11.7333	11.81111	0.0778	28.2507	28.92847
+70_4_4.5_held	Children’s Pool · Offshore	10	4	4.5	held	white	white	11.6667	11.76667	0.1	27.7923	29.10721
+70_4_4.75_held	Children’s Pool · Offshore	10	4	4.75	held	white	white	11.4333	11.57778	0.1445	28.3511	28.76196
+70_4_5_held	Children’s Pool · Offshore	10	4	5	held	white	white	11.2889	11.38889	0.1	28.9071	28.90579
+70_5_0_held	Children’s Pool · Offshore	10	5	0	held	red	red	0	0		43.7998	43.79984
+70_5_0.25_held	Children’s Pool · Offshore	10	5	0.25	held	yellow	yellow	0	0		10.548	10.54798
+70_5_0.5_held	Children’s Pool · Offshore	10	5	0.5	held	yellow	yellow	0	0		14.8528	14.84121
+70_5_0.75_held	Children’s Pool · Offshore	10	5	0.75	held	yellow	yellow	0	0		10.2971	16.08491
+70_5_1_held	Children’s Pool · Offshore	10	5	1	held	white	white	19.8889	19.54444	-0.3445	8.5677	10.35654
+70_5_1.25_held	Children’s Pool · Offshore	10	5	1.25	held	white	white	18.4667	18.36667	-0.1	12.9206	13.84033
+70_5_1.5_held	Children’s Pool · Offshore	10	5	1.5	held	white	white	17.2889	17.26667	-0.0222	16.6814	17.01979
+70_5_1.75_held	Children’s Pool · Offshore	10	5	1.75	held	white	white	16.2556	16.17778	-0.0778	19.6549	20.18832
+70_5_2_held	Children’s Pool · Offshore	10	5	2	held	white	white	15.6889	15.71111	0.0222	20.9846	21.16936
+70_5_2.25_held	Children’s Pool · Offshore	10	5	2.25	held	white	white	15.0556	15.06667	0.0111	22.0767	22.97122
+70_5_2.5_held	Children’s Pool · Offshore	10	5	2.5	held	white	white	14.4111	14.46667	0.0556	24.6547	24.80735
+70_5_2.75_held	Children’s Pool · Offshore	10	5	2.75	held	white	white	14.0667	14.08889	0.0222	25.0592	25.26444
+70_5_3_held	Children’s Pool · Offshore	10	5	3	held	white	white	13.6889	13.83333	0.1444	25.5745	26.51161
+70_5_3.25_held	Children’s Pool · Offshore	10	5	3.25	held	white	white	13.1778	13.37778	0.2	27.1265	27.10127
+70_5_3.5_held	Children’s Pool · Offshore	10	5	3.5	held	white	white	12.9	14.78889	1.8889	28.0905	24.63283
+70_5_3.75_held	Children’s Pool · Offshore	10	5	3.75	held	white	white	12.7333	12.88889	0.1556	28.0473	27.9608
+70_5_4_held	Children’s Pool · Offshore	10	5	4	held	white	white	12.5667	12.63333	0.0666	27.9572	28.67495
+70_5_4.25_held	Children’s Pool · Offshore	10	5	4.25	held	white	white	12.3222	12.52222	0.2	28.1093	29.21254
+70_5_4.5_held	Children’s Pool · Offshore	10	5	4.5	held	white	white	12.0222	12.18889	0.1667	29.6453	29.42749
+70_5_4.75_held	Children’s Pool · Offshore	10	5	4.75	held	white	white	11.9333	12.11111	0.1778	29.4239	29.58123
+70_5_5_held	Children’s Pool · Offshore	10	5	5	held	white	white	11.9333	12.14444	0.2111	28.8406	29.12777
+70_6_0_held	Children’s Pool · Offshore	10	6	0	held	yellow	yellow	0	0		77.3032	77.30317
+70_6_0.25_held	Children’s Pool · Offshore	10	6	0.25	held	red	red	0	0		76.1115	76.11148
+70_6_0.5_held	Children’s Pool · Offshore	10	6	0.5	held	red	red	0	0		76.0043	76.00429
+70_6_0.75_held	Children’s Pool · Offshore	10	6	0.75	held	red	red	0	0		68.825	68.82498
+70_6_1_held	Children’s Pool · Offshore	10	6	1	held	red	red	0	0		72.0379	72.0379
+70_6_1.25_held	Children’s Pool · Offshore	10	6	1.25	held	yellow	yellow	0	0		14.9094	14.90941
+70_6_1.5_held	Children’s Pool · Offshore	10	6	1.5	held	yellow	yellow	0	0		13.6071	13.60713
+70_6_1.75_held	Children’s Pool · Offshore	10	6	1.75	held	yellow	yellow	0	0		13.1267	12.71797
+70_6_2_held	Children’s Pool · Offshore	10	6	2	held	yellow	yellow	0	0		15.7407	15.21271
+70_6_2.25_held	Children’s Pool · Offshore	10	6	2.25	held	white	white	18.9111	18.87778	-0.0333	13.478	13.74248
+70_6_2.5_held	Children’s Pool · Offshore	10	6	2.5	held	white	white	17.5667	17.61111	0.0444	17.4712	17.27306
+70_6_2.75_held	Children’s Pool · Offshore	10	6	2.75	held	white	white	16.7	16.57778	-0.1222	18.9807	20.0361
+70_6_3_held	Children’s Pool · Offshore	10	6	3	held	white	white	15.8556	15.85556	0	21.8737	21.88035
+70_6_3.25_held	Children’s Pool · Offshore	10	6	3.25	held	white	white	15.2667	15.38889	0.1222	22.809	23.79161
+70_6_3.5_held	Children’s Pool · Offshore	10	6	3.5	held	white	white	14.5333	14.61111	0.0778	25.4078	25.42411
+70_6_3.75_held	Children’s Pool · Offshore	10	6	3.75	held	white	white	14.1889	14.25556	0.0667	25.8415	25.90576
+70_6_4_held	Children’s Pool · Offshore	10	6	4	held	white	white	13.8222	13.97778	0.1556	26.2663	27.03937
+70_6_4.25_held	Children’s Pool · Offshore	10	6	4.25	held	white	white	13.3111	13.58889	0.2778	27.8071	27.64061
+70_6_4.5_held	Children’s Pool · Offshore	10	6	4.5	held	white	white	13.0333	14.03333	1	28.6051	27.17041
+70_6_4.75_held	Children’s Pool · Offshore	10	6	4.75	held	white	white	12.8778	13	0.1222	28.484	28.57492
+70_6_5_held	Children’s Pool · Offshore	10	6	5	held	white	white	12.7222	12.78889	0.0667	28.3471	29.31424
+70_7_0_held	Children’s Pool · Offshore	10	7	0	held	yellow	yellow	0	0		83.3356	83.3356
+70_7_0.25_held	Children’s Pool · Offshore	10	7	0.25	held	yellow	yellow	0	0		83.0069	83.00692
+70_7_0.5_held	Children’s Pool · Offshore	10	7	0.5	held	yellow	yellow	0	0		82.3046	82.30465
+70_7_0.75_held	Children’s Pool · Offshore	10	7	0.75	held	yellow	yellow	0	0		79.3043	79.30428
+70_7_1_held	Children’s Pool · Offshore	10	7	1	held	yellow	yellow	0	0		78.776	78.77605
+70_7_1.25_held	Children’s Pool · Offshore	10	7	1.25	held	yellow	yellow	0	0		75.1453	75.14525
+70_7_1.5_held	Children’s Pool · Offshore	10	7	1.5	held	red	red	0	0		76.6008	76.60079
+70_7_1.75_held	Children’s Pool · Offshore	10	7	1.75	held	red	red	0	0		76.4561	76.45608
+70_7_2_held	Children’s Pool · Offshore	10	7	2	held	red	red	0	0		69.8364	69.83636
+70_7_2.25_held	Children’s Pool · Offshore	10	7	2.25	held	red	red	0	0		72.6822	72.68223
+70_7_2.5_held	Children’s Pool · Offshore	10	7	2.5	held	yellow	yellow	0	0		9.9791	9.97914
+70_7_2.75_held	Children’s Pool · Offshore	10	7	2.75	held	yellow	yellow	0	0		11.2087	11.47895
+70_7_3_held	Children’s Pool · Offshore	10	7	3	held	yellow	yellow	0	0		10.6583	9.70332
+70_7_3.25_held	Children’s Pool · Offshore	10	7	3.25	held	white	white	19.3889	19.37778	-0.0111	13.7831	14.19093
+70_7_3.5_held	Children’s Pool · Offshore	10	7	3.5	held	white	white	18.0111	17.94444	-0.0667	17.1971	18.0373
+70_7_3.75_held	Children’s Pool · Offshore	10	7	3.75	held	white	white	17.0556	17.13333	0.0777	19.6584	20.44103
+70_7_4_held	Children’s Pool · Offshore	10	7	4	held	white	white	16.0444	17.16667	1.1223	22.797	20.70014
+70_7_4.25_held	Children’s Pool · Offshore	10	7	4.25	held	white	white	15.4778	15.61111	0.1333	23.5984	24.22293
+70_7_4.5_held	Children’s Pool · Offshore	10	7	4.5	held	white	white	14.7	14.87778	0.1778	26.0488	25.99866
+70_7_4.75_held	Children’s Pool · Offshore	10	7	4.75	held	white	white	14.3444	14.46667	0.1223	26.5622	26.5212
+70_7_5_held	Children’s Pool · Offshore	10	7	5	held	white	white	13.9889	14.14444	0.1555	26.9146	27.58299
+0_1_0_held	Dean’s Blue Hole	10	1	0	held	white	white	11.9556	12.05556	0.1	31.3424	32.13691
+0_1_0.25_held	Dean’s Blue Hole	10	1	0.25	held	white	white	11.7	11.85556	0.1556	31.6102	32.84377
+0_1_0.5_held	Dean’s Blue Hole	10	1	0.5	held	white	white	11.4111	11.54444	0.1333	32.4651	32.80913
+0_1_0.75_held	Dean’s Blue Hole	10	1	0.75	held	white	white	11.2444	11.34444	0.1	33.2687	33.57809
+0_1_1_held	Dean’s Blue Hole	10	1	1	held	white	white	11.1667	11.88889	0.7222	33.3768	32.36511
+0_1_1.25_held	Dean’s Blue Hole	10	1	1.25	held	white	white	11.1111	11.32222	0.2111	33.1056	32.86378
+0_1_1.5_held	Dean’s Blue Hole	10	1	1.5	held	white	white	11.0667	11.13333	0.0666	32.7137	33.06587
+0_1_1.75_held	Dean’s Blue Hole	10	1	1.75	held	white	white	11.0111	11.07778	0.0667	32.4017	33.61282
+0_1_2_held	Dean’s Blue Hole	10	1	2	held	white	white	10.8444	10.88889	0.0445	32.6856	33.45652
+0_1_2.25_held	Dean’s Blue Hole	10	1	2.25	held	white	white	10.7333	10.83333	0.1	33.5532	33.54983
+0_1_2.5_held	Dean’s Blue Hole	10	1	2.5	held	white	white	10.7667	10.85556	0.0889	32.9938	33.20454
+0_1_2.75_held	Dean’s Blue Hole	10	1	2.75	held	white	white	10.8222	11.14444	0.3222	32.2488	32.25624
+0_1_3_held	Dean’s Blue Hole	10	1	3	held	white	white	10.8111	10.9	0.0889	31.4824	32.14438
+0_1_3.25_held	Dean’s Blue Hole	10	1	3.25	held	white	white	10.7333	10.77778	0.0445	30.823	32.00505
+0_1_3.5_held	Dean’s Blue Hole	10	1	3.5	held	white	white	10.5889	10.62222	0.0333	30.76	32.21967
+0_1_3.75_held	Dean’s Blue Hole	10	1	3.75	held	white	white	10.3889	10.42222	0.0333	31.3138	32.21246
+0_1_4_held	Dean’s Blue Hole	10	1	4	held	white	white	10.2222	10.25556	0.0334	31.8055	32.08296
+0_1_4.25_held	Dean’s Blue Hole	10	1	4.25	held	white	white	10.0778	10.1	0.0222	31.8143	31.94667
+0_1_4.5_held	Dean’s Blue Hole	10	1	4.5	held	white	white	9.9444	10	0.0556	31.3829	31.44769
+0_1_4.75_held	Dean’s Blue Hole	10	1	4.75	held	white	white	9.8333	9.87778	0.0445	30.3638	30.44499
+0_1_5_held	Dean’s Blue Hole	10	1	5	held	white	white	9.7444	9.77778	0.0334	28.4776	28.64296
+0_1.5_0_held	Dean’s Blue Hole	10	1.5	0	held	white	white	12.4333	12.51111	0.0778	30.4984	30.30994
+0_1.5_0.25_held	Dean’s Blue Hole	10	1.5	0.25	held	white	white	12.2111	12.23333	0.0222	30.5977	30.97318
+0_1.5_0.5_held	Dean’s Blue Hole	10	1.5	0.5	held	white	white	11.9889	12.1	0.1111	30.77	31.55081
+0_1.5_0.75_held	Dean’s Blue Hole	10	1.5	0.75	held	white	white	11.7333	11.9	0.1667	31.0495	32.30094
+0_1.5_1_held	Dean’s Blue Hole	10	1.5	1	held	white	white	11.4444	11.58889	0.1445	32.0199	32.25783
+0_1.5_1.25_held	Dean’s Blue Hole	10	1.5	1.25	held	white	white	11.2889	11.42222	0.1333	32.794	32.93281
+0_1.5_1.5_held	Dean’s Blue Hole	10	1.5	1.5	held	white	white	11.2222	11.81111	0.5889	32.7514	31.91867
+0_1.5_1.75_held	Dean’s Blue Hole	10	1.5	1.75	held	white	white	11.1778	11.33333	0.1555	32.4174	32.34486
+0_1.5_2_held	Dean’s Blue Hole	10	1.5	2	held	white	white	11.1444	11.21111	0.0667	31.9823	32.59073
+0_1.5_2.25_held	Dean’s Blue Hole	10	1.5	2.25	held	white	white	11.0667	11.15556	0.0889	31.7157	33.06963
+0_1.5_2.5_held	Dean’s Blue Hole	10	1.5	2.5	held	white	white	10.8778	11.01111	0.1333	32.5345	32.75129
+0_1.5_2.75_held	Dean’s Blue Hole	10	1.5	2.75	held	white	white	10.8	10.9	0.1	32.8309	32.84171
+0_1.5_3_held	Dean’s Blue Hole	10	1.5	3	held	white	white	10.8556	10.94444	0.0888	32.1628	32.46434
+0_1.5_3.25_held	Dean’s Blue Hole	10	1.5	3.25	held	white	white	10.8778	11.12222	0.2444	31.4088	31.62098
+0_1.5_3.5_held	Dean’s Blue Hole	10	1.5	3.5	held	white	white	10.8444	10.9	0.0556	30.643	31.45107
+0_1.5_3.75_held	Dean’s Blue Hole	10	1.5	3.75	held	white	white	10.7444	10.76667	0.0223	30.2914	31.63378
+0_1.5_4_held	Dean’s Blue Hole	10	1.5	4	held	white	white	10.5667	10.61111	0.0444	30.469	31.90465
+0_1.5_4.25_held	Dean’s Blue Hole	10	1.5	4.25	held	white	white	10.3778	10.41111	0.0333	30.8227	31.60565
+0_1.5_4.5_held	Dean’s Blue Hole	10	1.5	4.5	held	white	white	10.2111	10.24444	0.0333	31.1539	31.38584
+0_1.5_4.75_held	Dean’s Blue Hole	10	1.5	4.75	held	white	white	10.0667	10.08889	0.0222	31.0108	31.12784
+0_1.5_5_held	Dean’s Blue Hole	10	1.5	5	held	white	white	9.9333	9.98889	0.0556	30.3385	30.39571
+0_2_0_held	Dean’s Blue Hole	10	2	0	held	white	white	12.9222	12.86667	-0.0555	28.8642	29.58063
+0_2_0.25_held	Dean’s Blue Hole	10	2	0.25	held	white	white	12.6667	12.65556	-0.0111	29.77	30.05151
+0_2_0.5_held	Dean’s Blue Hole	10	2	0.5	held	white	white	12.4556	12.57778	0.1222	29.954	29.73525
+0_2_0.75_held	Dean’s Blue Hole	10	2	0.75	held	white	white	12.2444	12.26667	0.0223	30.0319	30.38488
+0_2_1_held	Dean’s Blue Hole	10	2	1	held	white	white	12.0222	12.14444	0.1222	30.2159	30.9692
+0_2_1.25_held	Dean’s Blue Hole	10	2	1.25	held	white	white	11.7667	11.94444	0.1777	30.4932	31.7424
+0_2_1.5_held	Dean’s Blue Hole	10	2	1.5	held	white	white	11.4778	11.63333	0.1555	31.603	31.70119
+0_2_1.75_held	Dean’s Blue Hole	10	2	1.75	held	white	white	11.3333	11.5	0.1667	32.2876	32.30965
+0_2_2_held	Dean’s Blue Hole	10	2	2	held	white	white	11.2889	11.76667	0.4778	32.0739	31.42498
+0_2_2.25_held	Dean’s Blue Hole	10	2	2.25	held	white	white	11.2556	11.35556	0.1	31.6747	31.82968
+0_2_2.5_held	Dean’s Blue Hole	10	2	2.5	held	white	white	11.2222	11.28889	0.0667	31.2488	32.12432
+0_2_2.75_held	Dean’s Blue Hole	10	2	2.75	held	white	white	11.1111	11.17778	0.0667	31.0356	32.4639
+0_2_3_held	Dean’s Blue Hole	10	2	3	held	white	white	10.9222	11.04444	0.1222	32.2541	32.15916
+0_2_3.25_held	Dean’s Blue Hole	10	2	3.25	held	white	white	10.8778	10.97778	0.1	32.0265	32.11609
+0_2_3.5_held	Dean’s Blue Hole	10	2	3.5	held	white	white	10.9222	11.41111	0.4889	31.3296	31.00268
+0_2_3.75_held	Dean’s Blue Hole	10	2	3.75	held	white	white	10.9222	11.08889	0.1667	30.5551	30.97067
+0_2_4_held	Dean’s Blue Hole	10	2	4	held	white	white	10.8667	10.91111	0.0444	29.9453	30.89255
+0_2_4.25_held	Dean’s Blue Hole	10	2	4.25	held	white	white	10.7444	10.76667	0.0223	29.9356	31.38069
+0_2_4.5_held	Dean’s Blue Hole	10	2	4.5	held	white	white	10.5556	10.58889	0.0333	29.8688	31.26317
+0_2_4.75_held	Dean’s Blue Hole	10	2	4.75	held	white	white	10.3667	10.38889	0.0222	30.2196	30.91307
+0_2_5_held	Dean’s Blue Hole	10	2	5	held	white	white	10.2	10.22222	0.0222	30.3982	30.65652
+0_2.5_0_held	Dean’s Blue Hole	10	2.5	0	held	white	white	13.8667	13.86667	0	26.0181	26.53446
+0_2.5_0.25_held	Dean’s Blue Hole	10	2.5	0.25	held	white	white	13.4778	13.52222	0.0444	26.5677	27.88696
+0_2.5_0.5_held	Dean’s Blue Hole	10	2.5	0.5	held	white	white	12.9667	12.93333	-0.0334	28.1662	28.9608
+0_2.5_0.75_held	Dean’s Blue Hole	10	2.5	0.75	held	white	white	12.7	12.68889	-0.0111	29.1682	29.42325
+0_2.5_1_held	Dean’s Blue Hole	10	2.5	1	held	white	white	12.4889	12.65556	0.1667	29.3809	29.13696
+0_2.5_1.25_held	Dean’s Blue Hole	10	2.5	1.25	held	white	white	12.2778	12.31111	0.0333	29.4706	29.79183
+0_2.5_1.5_held	Dean’s Blue Hole	10	2.5	1.5	held	white	white	12.0556	12.18889	0.1333	29.6525	30.41053
+0_2.5_1.75_held	Dean’s Blue Hole	10	2.5	1.75	held	white	white	11.8	11.98889	0.1889	29.9208	31.18764
+0_2.5_2_held	Dean’s Blue Hole	10	2.5	2	held	white	white	11.5222	11.68889	0.1667	31.1541	31.10077
+0_2.5_2.25_held	Dean’s Blue Hole	10	2.5	2.25	held	white	white	11.4	11.56667	0.1667	31.6572	31.79186
+0_2.5_2.5_held	Dean’s Blue Hole	10	2.5	2.5	held	white	white	11.3556	11.74444	0.3888	31.3826	30.94062
+0_2.5_2.75_held	Dean’s Blue Hole	10	2.5	2.75	held	white	white	11.3333	11.4	0.0667	30.9167	31.30076
+0_2.5_3_held	Dean’s Blue Hole	10	2.5	3	held	white	white	11.2889	11.36667	0.0778	30.5087	31.64314
+0_2.5_3.25_held	Dean’s Blue Hole	10	2.5	3.25	held	white	white	11.1333	11.17778	0.0445	30.5958	31.61179
+0_2.5_3.5_held	Dean’s Blue Hole	10	2.5	3.5	held	white	white	10.9778	11.07778	0.1	31.6574	31.64615
+0_2.5_3.75_held	Dean’s Blue Hole	10	2.5	3.75	held	white	white	10.9556	11.05556	0.1	31.1923	31.34552
+0_2.5_4_held	Dean’s Blue Hole	10	2.5	4	held	white	white	10.9778	11.35556	0.3778	30.4709	30.38262
+0_2.5_4.25_held	Dean’s Blue Hole	10	2.5	4.25	held	white	white	10.9556	11.07778	0.1222	29.7606	30.30825
+0_2.5_4.5_held	Dean’s Blue Hole	10	2.5	4.5	held	white	white	10.8778	10.91111	0.0333	29.5099	30.61311
+0_2.5_4.75_held	Dean’s Blue Hole	10	2.5	4.75	held	white	white	10.7333	10.75556	0.0223	29.3113	30.83522
+0_2.5_5_held	Dean’s Blue Hole	10	2.5	5	held	white	white	10.5333	10.56667	0.0334	29.2195	30.48837
+0_3_0_held	Dean’s Blue Hole	10	3	0	held	white	white	14.7222	14.53333	-0.1889	23.1976	24.4504
+0_3_0.25_held	Dean’s Blue Hole	10	3	0.25	held	white	white	14.2444	14.41111	0.1667	25.0517	24.58334
+0_3_0.5_held	Dean’s Blue Hole	10	3	0.5	held	white	white	13.9111	13.93333	0.0222	25.3887	25.75321
+0_3_0.75_held	Dean’s Blue Hole	10	3	0.75	held	white	white	13.5333	13.6	0.0667	25.9031	27.18256
+0_3_1_held	Dean’s Blue Hole	10	3	1	held	white	white	13.0222	13.02222	0	27.4013	28.15
+0_3_1.25_held	Dean’s Blue Hole	10	3	1.25	held	white	white	12.7333	12.73333	0	28.5662	28.77543
+0_3_1.5_held	Dean’s Blue Hole	10	3	1.5	held	white	white	12.5222	12.72222	0.2	28.8139	28.55496
+0_3_1.75_held	Dean’s Blue Hole	10	3	1.75	held	white	white	12.3111	12.36667	0.0556	28.9009	29.1813
+0_3_2_held	Dean’s Blue Hole	10	3	2	held	white	white	12.1	12.24444	0.1444	29.0452	29.83066
+0_3_2.25_held	Dean’s Blue Hole	10	3	2.25	held	white	white	11.8333	12.02222	0.1889	29.3478	30.64304
+0_3_2.5_held	Dean’s Blue Hole	10	3	2.5	held	white	white	11.5667	11.73333	0.1666	30.7431	30.53951
+0_3_2.75_held	Dean’s Blue Hole	10	3	2.75	held	white	white	11.4667	11.63333	0.1666	31.0026	31.17015
+0_3_3_held	Dean’s Blue Hole	10	3	3	held	white	white	11.4333	11.73333	0.3	30.6371	30.42507
+0_3_3.25_held	Dean’s Blue Hole	10	3	3.25	held	white	white	11.4222	11.47778	0.0556	30.1107	30.73505
+0_3_3.5_held	Dean’s Blue Hole	10	3	3.5	held	white	white	11.3556	11.44444	0.0888	29.7571	31.11744
+0_3_3.75_held	Dean’s Blue Hole	10	3	3.75	held	white	white	11.1556	11.28889	0.1333	30.3856	30.84539
+0_3_4_held	Dean’s Blue Hole	10	3	4	held	white	white	11.0333	11.13333	0.1	30.9297	30.92815
+0_3_4.25_held	Dean’s Blue Hole	10	3	4.25	held	white	white	11.0222	11.12222	0.1	30.3496	30.5811
+0_3_4.5_held	Dean’s Blue Hole	10	3	4.5	held	white	white	11.0222	11.31111	0.2889	29.6407	29.73547
+0_3_4.75_held	Dean’s Blue Hole	10	3	4.75	held	white	white	10.9778	11.06667	0.0889	29.2308	29.91296
+0_3_5_held	Dean’s Blue Hole	10	3	5	held	white	white	10.8778	10.91111	0.0333	28.852	30.07587
+0_3.5_0_held	Dean’s Blue Hole	10	3.5	0	held	white	white	16.0111	16.21111	0.2	19.5945	19.4567
+0_3.5_0.25_held	Dean’s Blue Hole	10	3.5	0.25	held	white	white	15.5222	15.5	-0.0222	20.3893	21.09387
+0_3.5_0.5_held	Dean’s Blue Hole	10	3.5	0.5	held	white	white	14.8556	14.63333	-0.2223	21.7752	23.48169
+0_3.5_0.75_held	Dean’s Blue Hole	10	3.5	0.75	held	white	white	14.3	14.63333	0.3333	24.1509	23.53322
+0_3.5_1_held	Dean’s Blue Hole	10	3.5	1	held	white	white	13.9667	14	0.0333	24.4854	24.71818
+0_3.5_1.25_held	Dean’s Blue Hole	10	3.5	1.25	held	white	white	13.5778	13.66667	0.0889	25.0258	26.24863
+0_3.5_1.5_held	Dean’s Blue Hole	10	3.5	1.5	held	white	white	13.0778	13.1	0.0222	26.4119	27.05066
+0_3.5_1.75_held	Dean’s Blue Hole	10	3.5	1.75	held	white	white	12.7667	12.77778	0.0111	27.7586	27.92823
+0_3.5_2_held	Dean’s Blue Hole	10	3.5	2	held	white	white	12.5556	12.8	0.2444	28.0144	27.70992
+0_3.5_2.25_held	Dean’s Blue Hole	10	3.5	2.25	held	white	white	12.3556	12.41111	0.0555	28.0618	28.35704
+0_3.5_2.5_held	Dean’s Blue Hole	10	3.5	2.5	held	white	white	12.1444	12.28889	0.1445	28.2038	29.06385
+0_3.5_2.75_held	Dean’s Blue Hole	10	3.5	2.75	held	white	white	11.8667	12.06667	0.2	28.6205	29.81243
+0_3.5_3_held	Dean’s Blue Hole	10	3.5	3	held	white	white	11.6222	11.78889	0.1667	30.0559	29.78685
+0_3.5_3.25_held	Dean’s Blue Hole	10	3.5	3.25	held	white	white	11.5444	12.37778	0.8334	30.0417	28.95278
+0_3.5_3.5_held	Dean’s Blue Hole	10	3.5	3.5	held	white	white	11.5222	11.73333	0.2111	29.6221	29.69411
+0_3.5_3.75_held	Dean’s Blue Hole	10	3.5	3.75	held	white	white	11.5	11.57778	0.0778	29.0794	29.91979
+0_3.5_4_held	Dean’s Blue Hole	10	3.5	4	held	white	white	11.4	11.47778	0.0778	28.7944	30.26025
+0_3.5_4.25_held	Dean’s Blue Hole	10	3.5	4.25	held	white	white	11.1889	11.31111	0.1222	29.8168	29.90066
+0_3.5_4.5_held	Dean’s Blue Hole	10	3.5	4.5	held	white	white	11.0889	11.18889	0.1	29.884	29.91819
+0_3.5_4.75_held	Dean’s Blue Hole	10	3.5	4.75	held	white	white	11.0778	11.17778	0.1	29.2511	29.57136
+0_3.5_5_held	Dean’s Blue Hole	10	3.5	5	held	white	white	11.0667	11.28889	0.2222	28.7604	29.02668
+0_4_0_held	Dean’s Blue Hole	10	4	0	held	white	white	18.3	17.98889	-0.3111	10.8401	12.6361
+0_4_0.25_held	Dean’s Blue Hole	10	4	0.25	held	white	white	17.1889	17.14444	-0.0445	14.7873	15.55142
+0_4_0.5_held	Dean’s Blue Hole	10	4	0.5	held	white	white	16.1333	16.11111	-0.0222	18.3309	18.69127
+0_4_0.75_held	Dean’s Blue Hole	10	4	0.75	held	white	white	15.6111	15.6	-0.0111	19.3788	19.82484
+0_4_1_held	Dean’s Blue Hole	10	4	1	held	white	white	14.9778	14.77778	-0.2	20.5162	22.07681
+0_4_1.25_held	Dean’s Blue Hole	10	4	1.25	held	white	white	14.3556	14.43333	0.0777	23.2153	23.45257
+0_4_1.5_held	Dean’s Blue Hole	10	4	1.5	held	white	white	14.0111	13.97778	-0.0333	23.5989	23.97447
+0_4_1.75_held	Dean’s Blue Hole	10	4	1.75	held	white	white	13.6333	13.71111	0.0778	24.116	25.32101
+0_4_2_held	Dean’s Blue Hole	10	4	2	held	white	white	13.1333	13.2	0.0667	25.4451	25.95563
+0_4_2.25_held	Dean’s Blue Hole	10	4	2.25	held	white	white	12.8	12.82222	0.0222	26.9741	27.1352
+0_4_2.5_held	Dean’s Blue Hole	10	4	2.5	held	white	white	12.6	12.85556	0.2556	27.1688	26.8812
+0_4_2.75_held	Dean’s Blue Hole	10	4	2.75	held	white	white	12.4111	12.46667	0.0556	27.1853	27.50901
+0_4_3_held	Dean’s Blue Hole	10	4	3	held	white	white	12.2	12.34444	0.1444	27.311	28.2927
+0_4_3.25_held	Dean’s Blue Hole	10	4	3.25	held	white	white	11.9	12.08889	0.1889	27.9692	28.82418
+0_4_3.5_held	Dean’s Blue Hole	10	4	3.5	held	white	white	11.6778	11.84444	0.1666	29.2771	29.16288
+0_4_3.75_held	Dean’s Blue Hole	10	4	3.75	held	white	white	11.6222	12.26667	0.6445	29.0619	28.34434
+0_4_4_held	Dean’s Blue Hole	10	4	4	held	white	white	11.6111	11.75556	0.1445	28.5506	28.89073
+0_4_4.25_held	Dean’s Blue Hole	10	4	4.25	held	white	white	11.5778	11.65556	0.0778	28.0445	29.10273
+0_4_4.5_held	Dean’s Blue Hole	10	4	4.5	held	white	white	11.4222	11.47778	0.0556	27.8973	29.27188
+0_4_4.75_held	Dean’s Blue Hole	10	4	4.75	held	white	white	11.2222	11.33333	0.1111	29.0867	29.03408
+0_4_5_held	Dean’s Blue Hole	10	4	5	held	white	white	11.1333	11.23333	0.1	28.8277	28.91787
+0_5_0_held	Dean’s Blue Hole	10	5	0	held	yellow	yellow	0	0		14.1813	14.18135
+0_5_0.25_held	Dean’s Blue Hole	10	5	0.25	held	yellow	yellow	0	0		15.2256	15.22562
+0_5_0.5_held	Dean’s Blue Hole	10	5	0.5	held	yellow	yellow	0	0		14.8831	14.84084
+0_5_0.75_held	Dean’s Blue Hole	10	5	0.75	held	yellow	yellow	0	0		10.1948	10.8891
+0_5_1_held	Dean’s Blue Hole	10	5	1	held	yellow	yellow	0	0		9.8147	9.4869
+0_5_1.25_held	Dean’s Blue Hole	10	5	1.25	held	white	white	17.4556	17.5	0.0444	12.5458	12.28926
+0_5_1.5_held	Dean’s Blue Hole	10	5	1.5	held	white	white	16.5444	16.3	-0.2444	14.4379	16.28717
+0_5_1.75_held	Dean’s Blue Hole	10	5	1.75	held	white	white	15.7778	15.8	0.0222	17.3572	17.29312
+0_5_2_held	Dean’s Blue Hole	10	5	2	held	white	white	15.1889	15.2	0.0111	18.3317	19.65894
+0_5_2.25_held	Dean’s Blue Hole	10	5	2.25	held	white	white	14.4667	14.48889	0.0222	21.2641	21.42813
+0_5_2.5_held	Dean’s Blue Hole	10	5	2.5	held	white	white	14.1222	14.13333	0.0111	21.7892	21.89412
+0_5_2.75_held	Dean’s Blue Hole	10	5	2.75	held	white	white	13.7444	13.84444	0.1	22.3264	23.30162
+0_5_3_held	Dean’s Blue Hole	10	5	3	held	white	white	13.2444	13.38889	0.1445	23.5945	24.09434
+0_5_3.25_held	Dean’s Blue Hole	10	5	3.25	held	white	white	12.8889	13	0.1111	25.3003	25.44684
+0_5_3.5_held	Dean’s Blue Hole	10	5	3.5	held	white	white	12.7	12.96667	0.2667	25.4112	25.11341
+0_5_3.75_held	Dean’s Blue Hole	10	5	3.75	held	white	white	12.5222	12.58889	0.0667	25.3736	25.8009
+0_5_4_held	Dean’s Blue Hole	10	5	4	held	white	white	12.3111	12.47778	0.1667	25.4656	26.70969
+0_5_4.25_held	Dean’s Blue Hole	10	5	4.25	held	white	white	11.9889	12.15556	0.1667	26.7904	26.84711
+0_5_4.5_held	Dean’s Blue Hole	10	5	4.5	held	white	white	11.8222	12	0.1778	27.375	27.44704
+0_5_4.75_held	Dean’s Blue Hole	10	5	4.75	held	white	white	11.8	12.18889	0.3889	26.9452	26.79784
+0_5_5_held	Dean’s Blue Hole	10	5	5	held	white	white	11.7889	11.85556	0.0667	26.3304	27.12001
+0_6_0_held	Dean’s Blue Hole	10	6	0	held	yellow	yellow	0	0		75.2584	75.25838
+0_6_0.25_held	Dean’s Blue Hole	10	6	0.25	held	red	red	0	0		73.9364	73.9364
+0_6_0.5_held	Dean’s Blue Hole	10	6	0.5	held	red	red	0	0		73.7917	73.79166
+0_6_0.75_held	Dean’s Blue Hole	10	6	0.75	held	red	red	0	0		65.9203	65.9203
+0_6_1_held	Dean’s Blue Hole	10	6	1	held	red	red	0	0		69.4015	69.40147
+0_6_1.25_held	Dean’s Blue Hole	10	6	1.25	held	yellow	yellow	0	0		13.5703	13.5703
+0_6_1.5_held	Dean’s Blue Hole	10	6	1.5	held	yellow	yellow	0	0		9.1141	9.1138
+0_6_1.75_held	Dean’s Blue Hole	10	6	1.75	held	yellow	yellow	0	0		10.4155	10.56672
+0_6_2_held	Dean’s Blue Hole	10	6	2	held	yellow	yellow	0	0		13.8328	12.94066
+0_6_2.25_held	Dean’s Blue Hole	10	6	2.25	held	white	white	17.7889	17.77778	-0.0111	9.7008	10.12231
+0_6_2.5_held	Dean’s Blue Hole	10	6	2.5	held	white	white	16.9333	16.92222	-0.0111	11.5909	13.02205
+0_6_2.75_held	Dean’s Blue Hole	10	6	2.75	held	white	white	15.9556	16.05556	0.1	15.2749	15.00494
+0_6_3_held	Dean’s Blue Hole	10	6	3	held	white	white	15.3889	15.45556	0.0667	16.2085	17.43937
+0_6_3.25_held	Dean’s Blue Hole	10	6	3.25	held	white	white	14.6111	14.62222	0.0111	19.1182	19.45735
+0_6_3.5_held	Dean’s Blue Hole	10	6	3.5	held	white	white	14.2333	14.32222	0.0889	19.9932	19.96034
+0_6_3.75_held	Dean’s Blue Hole	10	6	3.75	held	white	white	13.8667	14	0.1333	20.4804	21.21795
+0_6_4_held	Dean’s Blue Hole	10	6	4	held	white	white	13.3667	13.6	0.2333	21.7284	22.4362
+0_6_4.25_held	Dean’s Blue Hole	10	6	4.25	held	white	white	13	13.24444	0.2444	23.4986	23.42421
+0_6_4.5_held	Dean’s Blue Hole	10	6	4.5	held	white	white	12.8333	13.05556	0.2223	23.4863	23.29914
+0_6_4.75_held	Dean’s Blue Hole	10	6	4.75	held	white	white	12.6667	12.73333	0.0666	23.3849	24.13415
+0_6_5_held	Dean’s Blue Hole	10	6	5	held	white	white	12.4222	12.61111	0.1889	23.5398	24.9027
+0_7_0_held	Dean’s Blue Hole	10	7	0	held	yellow	yellow	0	0		81.7512	81.75116
+0_7_0.25_held	Dean’s Blue Hole	10	7	0.25	held	yellow	yellow	0	0		81.3797	81.37973
+0_7_0.5_held	Dean’s Blue Hole	10	7	0.5	held	yellow	yellow	0	0		80.516	80.51604
+0_7_0.75_held	Dean’s Blue Hole	10	7	0.75	held	yellow	yellow	0	0		77.0374	77.03735
+0_7_1_held	Dean’s Blue Hole	10	7	1	held	yellow	yellow	0	0		76.3982	76.39816
+0_7_1.25_held	Dean’s Blue Hole	10	7	1.25	held	yellow	yellow	0	0		72.1133	72.11325
+0_7_1.5_held	Dean’s Blue Hole	10	7	1.5	held	red	red	0	0		73.555	73.555
+0_7_1.75_held	Dean’s Blue Hole	10	7	1.75	held	red	red	0	0		65.0348	65.03479
+0_7_2_held	Dean’s Blue Hole	10	7	2	held	red	red	0	0		69.1376	69.13757
+0_7_2.25_held	Dean’s Blue Hole	10	7	2.25	held	red	red	0	0		59.1894	59.18942
+0_7_2.5_held	Dean’s Blue Hole	10	7	2.5	held	yellow	yellow	0	0		13.5538	13.55376
+0_7_2.75_held	Dean’s Blue Hole	10	7	2.75	held	yellow	yellow	0	0		11.3702	11.33625
+0_7_3_held	Dean’s Blue Hole	10	7	3	held	yellow	yellow	0	0		6.9227	13.24434
+0_7_3.25_held	Dean’s Blue Hole	10	7	3.25	held	white	white	18.4889	18.44444	-0.0445	4.7763	6.1037
+0_7_3.5_held	Dean’s Blue Hole	10	7	3.5	held	white	white	17.2444	17.27778	0.0334	9.1047	9.55881
+0_7_3.75_held	Dean’s Blue Hole	10	7	3.75	held	white	white	16.1444	16.18889	0.0445	13.0977	13.23664
+0_7_4_held	Dean’s Blue Hole	10	7	4	held	white	white	15.5778	15.66667	0.0889	14.1393	14.72961
+0_7_4.25_held	Dean’s Blue Hole	10	7	4.25	held	white	white	14.8	14.88889	0.0889	16.6946	17.15133
+0_7_4.5_held	Dean’s Blue Hole	10	7	4.5	held	white	white	14.3556	14.58889	0.2333	18.1073	17.8753
+0_7_4.75_held	Dean’s Blue Hole	10	7	4.75	held	white	white	14	14.14444	0.1444	18.5277	19.14528
+0_7_5_held	Dean’s Blue Hole	10	7	5	held	white	white	13.5	13.76667	0.2667	19.8912	20.58508
+2_1_0_held	Cenote Angelita	10	1	0	held	white	white	10.8111	10.95556	0.1445	32.9143	33.36054
+2_1_0.25_held	Cenote Angelita	10	1	0.25	held	white	white	10.7222	10.82222	0.1	33.5153	33.5135
+2_1_0.5_held	Cenote Angelita	10	1	0.5	held	white	white	10.7778	10.86667	0.0889	32.8822	33.14388
+2_1_0.75_held	Cenote Angelita	10	1	0.75	held	white	white	10.8222	11.1	0.2778	32.1282	32.24221
+2_1_1_held	Cenote Angelita	10	1	1	held	white	white	10.8111	10.86667	0.0556	31.3411	32.1131
+2_1_1.25_held	Cenote Angelita	10	1	1.25	held	white	white	10.7222	10.75556	0.0334	30.7089	31.99708
+2_1_1.5_held	Cenote Angelita	10	1	1.5	held	white	white	10.5556	10.58889	0.0333	30.773	32.21322
+2_1_1.75_held	Cenote Angelita	10	1	1.75	held	white	white	10.3667	10.38889	0.0222	31.3888	32.19639
+2_1_2_held	Cenote Angelita	10	1	2	held	white	white	10.2	10.22222	0.0222	31.8149	32.08615
+2_1_2.25_held	Cenote Angelita	10	1	2.25	held	white	white	10.0444	10.06667	0.0223	31.8054	31.91122
+2_1_2.5_held	Cenote Angelita	10	1	2.5	held	white	white	9.9222	9.97778	0.0556	31.2321	31.28823
+2_1_2.75_held	Cenote Angelita	10	1	2.75	held	white	white	9.8111	9.86667	0.0556	30.0503	30.11652
+2_1_3_held	Cenote Angelita	10	1	3	held	white	white	9.7222	9.76667	0.0445	28.159	28.30422
+2_1_3.25_held	Cenote Angelita	10	1	3.25	held	white	white	9.6444	9.67778	0.0334	30.5558	30.82803
+2_1_3.5_held	Cenote Angelita	10	1	3.5	held	white	white	9.5556	9.81111	0.2555	29.9759	30.017
+2_1_3.75_held	Cenote Angelita	10	1	3.75	held	white	white	9.4667	9.65556	0.1889	27.3715	27.59078
+2_1_4_held	Cenote Angelita	10	1	4	held	red	red	9.3667	9.51111	0.1444	27.3201	27.59519
+2_1_4.25_held	Cenote Angelita	10	1	4.25	held	red	red	9.2778	9.37778	0.1	30.6322	31.08104
+2_1_4.5_held	Cenote Angelita	10	1	4.5	held	red	red	9.1889	9.25556	0.0667	28.8748	29.53242
+2_1_4.75_held	Cenote Angelita	10	1	4.75	held	red	red	9.0889	9.14444	0.0555	27.2879	28.00141
+2_1_5_held	Cenote Angelita	10	1	5	held	red	red	9	9.03333	0.0333	27.9787	28.73676
+2_1.5_0_held	Cenote Angelita	10	1.5	0	held	white	white	11.1222	11.18889	0.0667	31.9498	32.70481
+2_1.5_0.25_held	Cenote Angelita	10	1.5	0.25	held	white	white	11.0333	11.11111	0.0778	31.7169	33.10573
+2_1.5_0.5_held	Cenote Angelita	10	1.5	0.5	held	white	white	10.8444	10.96667	0.1223	32.7698	32.75589
+2_1.5_0.75_held	Cenote Angelita	10	1.5	0.75	held	white	white	10.8	10.9	0.1	32.7292	32.78027
+2_1.5_1_held	Cenote Angelita	10	1.5	1	held	white	white	10.8556	11.4	0.5444	32.0355	31.6121
+2_1.5_1.25_held	Cenote Angelita	10	1.5	1.25	held	white	white	10.8778	11.06667	0.1889	31.2587	31.60031
+2_1.5_1.5_held	Cenote Angelita	10	1.5	1.5	held	white	white	10.8333	10.87778	0.0445	30.4912	31.4122
+2_1.5_1.75_held	Cenote Angelita	10	1.5	1.75	held	white	white	10.7111	10.74444	0.0333	30.2946	31.69242
+2_1.5_2_held	Cenote Angelita	10	1.5	2	held	white	white	10.5333	10.56667	0.0334	30.4632	31.83834
+2_1.5_2.25_held	Cenote Angelita	10	1.5	2.25	held	white	white	10.3444	10.37778	0.0334	30.9252	31.55112
+2_1.5_2.5_held	Cenote Angelita	10	1.5	2.5	held	white	white	10.1778	10.2	0.0222	31.1626	31.40334
+2_1.5_2.75_held	Cenote Angelita	10	1.5	2.75	held	white	white	10.0333	10.1	0.0667	30.9165	30.98992
+2_1.5_3_held	Cenote Angelita	10	1.5	3	held	white	white	9.9111	9.96667	0.0556	30.0757	30.13013
+2_1.5_3.25_held	Cenote Angelita	10	1.5	3.25	held	white	white	9.8111	9.85556	0.0445	28.4026	28.50571
+2_1.5_3.5_held	Cenote Angelita	10	1.5	3.5	held	white	white	9.7222	9.75556	0.0334	30.003	30.19689
+2_1.5_3.75_held	Cenote Angelita	10	1.5	3.75	held	white	white	9.6333	9.66667	0.0334	29.8519	30.17678
+2_1.5_4_held	Cenote Angelita	10	1.5	4	held	white	white	9.5444	9.76667	0.2223	28.108	28.2406
+2_1.5_4.25_held	Cenote Angelita	10	1.5	4.25	held	white	white	9.4444	9.62222	0.1778	21.6235	21.96941
+2_1.5_4.5_held	Cenote Angelita	10	1.5	4.5	held	red	red	9.3556	9.48889	0.1333	29.1824	29.52584
+2_1.5_4.75_held	Cenote Angelita	10	1.5	4.75	held	red	red	9.2667	9.35556	0.0889	27.6713	28.27417
+2_1.5_5_held	Cenote Angelita	10	1.5	5	held	red	red	9.1667	9.23333	0.0666	25.4881	26.13649
+2_2_0_held	Cenote Angelita	10	2	0	held	white	white	11.2667	11.63333	0.3666	32.0388	31.56876
+2_2_0.25_held	Cenote Angelita	10	2	0.25	held	white	white	11.2333	11.31111	0.0778	31.6219	31.88413
+2_2_0.5_held	Cenote Angelita	10	2	0.5	held	white	white	11.2	11.26667	0.0667	31.2076	32.24897
+2_2_0.75_held	Cenote Angelita	10	2	0.75	held	white	white	11.0556	11.1	0.0444	31.1651	32.33195
+2_2_1_held	Cenote Angelita	10	2	1	held	white	white	10.9	11.01111	0.1111	32.3147	32.25709
+2_2_1.25_held	Cenote Angelita	10	2	1.25	held	white	white	10.8778	10.97778	0.1	31.905	32.04249
+2_2_1.5_held	Cenote Angelita	10	2	1.5	held	white	white	10.9222	11.32222	0.4	31.1768	31.02671
+2_2_1.75_held	Cenote Angelita	10	2	1.75	held	white	white	10.9111	11.03333	0.1222	30.3844	30.92126
+2_2_2_held	Cenote Angelita	10	2	2	held	white	white	10.8444	10.87778	0.0334	29.8788	30.96994
+2_2_2.25_held	Cenote Angelita	10	2	2.25	held	white	white	10.7	10.73333	0.0333	29.9111	31.40512
+2_2_2.5_held	Cenote Angelita	10	2	2.5	held	white	white	10.5	10.53333	0.0333	29.9451	31.14886
+2_2_2.75_held	Cenote Angelita	10	2	2.75	held	white	white	10.3222	10.35556	0.0334	30.3348	30.82842
+2_2_3_held	Cenote Angelita	10	2	3	held	white	white	10.1667	10.18889	0.0222	30.3513	30.56897
+2_2_3.25_held	Cenote Angelita	10	2	3.25	held	white	white	10.0222	10.07778	0.0556	29.8895	29.99183
+2_2_3.5_held	Cenote Angelita	10	2	3.5	held	white	white	9.9	9.95556	0.0556	28.689	28.74483
+2_2_3.75_held	Cenote Angelita	10	2	3.75	held	white	white	9.8	9.84444	0.0444	29.3405	29.44775
+2_2_4_held	Cenote Angelita	10	2	4	held	white	white	9.7111	9.74444	0.0333	29.6052	29.8358
+2_2_4.25_held	Cenote Angelita	10	2	4.25	held	white	white	9.6222	9.65556	0.0334	28.3228	28.67367
+2_2_4.5_held	Cenote Angelita	10	2	4.5	held	white	white	9.5333	9.74444	0.2111	25.2191	25.38468
+2_2_4.75_held	Cenote Angelita	10	2	4.75	held	red	red	9.4333	9.6	0.1667	26.6177	26.83797
+2_2_5_held	Cenote Angelita	10	2	5	held	red	red	9.3444	9.45556	0.1112	26.0247	26.61414
+2_2.5_0_held	Cenote Angelita	10	2.5	0	held	white	white	11.4667	11.63333	0.1666	31.4268	31.22221
+2_2.5_0.25_held	Cenote Angelita	10	2.5	0.25	held	white	white	11.3778	11.53333	0.1555	31.6474	31.85571
+2_2.5_0.5_held	Cenote Angelita	10	2.5	0.5	held	white	white	11.3444	11.61111	0.2667	31.3001	31.07051
+2_2.5_0.75_held	Cenote Angelita	10	2.5	0.75	held	white	white	11.3111	11.37778	0.0667	30.8454	31.3509
+2_2.5_1_held	Cenote Angelita	10	2.5	1	held	white	white	11.2667	11.34444	0.0777	30.4499	31.77414
+2_2.5_1.25_held	Cenote Angelita	10	2.5	1.25	held	white	white	11.0667	11.21111	0.1444	31.0289	31.52131
+2_2.5_1.5_held	Cenote Angelita	10	2.5	1.5	held	white	white	10.9556	11.05556	0.1	31.6281	31.62377
+2_2.5_1.75_held	Cenote Angelita	10	2.5	1.75	held	white	white	10.9667	11.05556	0.0889	31.026	31.28037
+2_2.5_2_held	Cenote Angelita	10	2.5	2	held	white	white	10.9778	11.26667	0.2889	30.2889	30.38337
+2_2.5_2.25_held	Cenote Angelita	10	2.5	2.25	held	white	white	10.9444	11.02222	0.0778	29.6219	30.32591
+2_2.5_2.5_held	Cenote Angelita	10	2.5	2.5	held	white	white	10.8444	10.87778	0.0334	29.4492	30.68437
+2_2.5_2.75_held	Cenote Angelita	10	2.5	2.75	held	white	white	10.6778	10.71111	0.0333	29.2822	30.80339
+2_2.5_3_held	Cenote Angelita	10	2.5	3	held	white	white	10.4778	10.51111	0.0333	29.3295	30.36576
+2_2.5_3.25_held	Cenote Angelita	10	2.5	3.25	held	white	white	10.3	10.33333	0.0333	29.6444	30.03293
+2_2.5_3.5_held	Cenote Angelita	10	2.5	3.5	held	white	white	10.1444	10.16667	0.0223	29.4711	29.65277
+2_2.5_3.75_held	Cenote Angelita	10	2.5	3.75	held	white	white	10.0111	10.06667	0.0556	28.6673	28.76125
+2_2.5_4_held	Cenote Angelita	10	2.5	4	held	white	white	9.8889	9.93333	0.0444	28.5974	28.66905
+2_2.5_4.25_held	Cenote Angelita	10	2.5	4.25	held	white	white	9.7889	9.83333	0.0444	29.2452	29.39943
+2_2.5_4.5_held	Cenote Angelita	10	2.5	4.5	held	white	white	9.7	9.73333	0.0333	28.299	28.56839
+2_2.5_4.75_held	Cenote Angelita	10	2.5	4.75	held	white	white	9.6111	9.64444	0.0333	26.2006	26.57804
+2_2.5_5_held	Cenote Angelita	10	2.5	5	held	white	white	9.5111	9.71111	0.2	18.3334	18.63835
+2_3_0_held	Cenote Angelita	10	3	0	held	white	white	12.0222	12.16667	0.1445	29.1435	30.19587
+2_3_0.25_held	Cenote Angelita	10	3	0.25	held	white	white	11.7333	11.92222	0.1889	29.7129	30.64545
+2_3_0.5_held	Cenote Angelita	10	3	0.5	held	white	white	11.5111	11.68889	0.1778	30.9965	30.69942
+2_3_0.75_held	Cenote Angelita	10	3	0.75	held	white	white	11.4444	12.17778	0.7334	30.9429	29.96778
+2_3_1_held	Cenote Angelita	10	3	1	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+2_3_1.25_held	Cenote Angelita	10	3	1.25	held	white	white	11.4	11.46667	0.0667	30.0267	30.80782
+2_3_1.5_held	Cenote Angelita	10	3	1.5	held	white	white	11.3111	11.38889	0.0778	29.7267	31.17567
+2_3_1.75_held	Cenote Angelita	10	3	1.75	held	white	white	11.1	11.22222	0.1222	30.79	30.84472
+2_3_2_held	Cenote Angelita	10	3	2	held	white	white	11.0111	11.11111	0.1	30.8271	30.86786
+2_3_2.25_held	Cenote Angelita	10	3	2.25	held	white	white	11.0222	11.12222	0.1	30.1662	30.48328
+2_3_2.5_held	Cenote Angelita	10	3	2.5	held	white	white	11.0222	11.23333	0.2111	29.4461	29.73878
+2_3_2.75_held	Cenote Angelita	10	3	2.75	held	white	white	10.9556	11.01111	0.0555	29.1161	29.95275
+2_3_3_held	Cenote Angelita	10	3	3	held	white	white	10.8444	10.86667	0.0223	28.7605	30.14404
+2_3_3.25_held	Cenote Angelita	10	3	3.25	held	white	white	10.6556	10.68889	0.0333	28.5531	30.08408
+2_3_3.5_held	Cenote Angelita	10	3	3.5	held	white	white	10.4556	10.48889	0.0333	28.6937	29.58411
+2_3_3.75_held	Cenote Angelita	10	3	3.75	held	white	white	10.2889	10.31111	0.0222	28.781	29.14261
+2_3_4_held	Cenote Angelita	10	3	4	held	white	white	10.1333	10.15556	0.0223	28.3866	28.53625
+2_3_4.25_held	Cenote Angelita	10	3	4.25	held	white	white	10	10.04444	0.0444	27.8596	27.95546
+2_3_4.5_held	Cenote Angelita	10	3	4.5	held	white	white	9.8778	9.92222	0.0444	28.7995	28.8948
+2_3_4.75_held	Cenote Angelita	10	3	4.75	held	white	white	9.7778	9.82222	0.0444	28.1269	28.28463
+2_3_5_held	Cenote Angelita	10	3	5	held	white	white	9.6889	9.72222	0.0333	26.5414	26.83709
+2_3.5_0_held	Cenote Angelita	10	3.5	0	held	white	white	12.4889	12.6	0.1111	28.0414	28.01107
+2_3.5_0.25_held	Cenote Angelita	10	3.5	0.25	held	white	white	12.2889	12.34444	0.0555	28.1207	28.67658
+2_3.5_0.5_held	Cenote Angelita	10	3.5	0.5	held	white	white	12.0556	12.22222	0.1666	28.3095	29.4484
+2_3.5_0.75_held	Cenote Angelita	10	3.5	0.75	held	white	white	11.7556	11.94444	0.1888	29.1737	29.62319
+2_3.5_1_held	Cenote Angelita	10	3.5	1	held	white	white	11.5667	11.74444	0.1777	30.2139	30.10338
+2_3.5_1.25_held	Cenote Angelita	10	3.5	1.25	held	white	white	11.5222	12.07778	0.5556	29.9742	29.32143
+2_3.5_1.5_held	Cenote Angelita	10	3.5	1.5	held	white	white	11.5	11.62222	0.1222	29.5027	29.80982
+2_3.5_1.75_held	Cenote Angelita	10	3.5	1.75	held	white	white	11.4778	11.54444	0.0666	28.9907	30.05359
+2_3.5_2_held	Cenote Angelita	10	3.5	2	held	white	white	11.3222	11.37778	0.0556	28.8911	30.19875
+2_3.5_2.25_held	Cenote Angelita	10	3.5	2.25	held	white	white	11.1333	11.24444	0.1111	30.098	30.03761
+2_3.5_2.5_held	Cenote Angelita	10	3.5	2.5	held	white	white	11.0778	11.17778	0.1	29.727	29.83996
+2_3.5_2.75_held	Cenote Angelita	10	3.5	2.75	held	white	white	11.0778	11.5	0.4222	29.0667	28.88468
+2_3.5_3_held	Cenote Angelita	10	3.5	3	held	white	white	11.0444	11.2	0.1556	28.6291	29.08749
+2_3.5_3.25_held	Cenote Angelita	10	3.5	3.25	held	white	white	10.9667	11.01111	0.0444	28.1155	29.12871
+2_3.5_3.5_held	Cenote Angelita	10	3.5	3.5	held	white	white	10.8222	10.84444	0.0222	27.7701	29.26978
+2_3.5_3.75_held	Cenote Angelita	10	3.5	3.75	held	white	white	10.6333	10.66667	0.0334	27.5562	29.02332
+2_3.5_4_held	Cenote Angelita	10	3.5	4	held	white	white	10.4333	10.46667	0.0334	27.7134	28.47634
+2_3.5_4.25_held	Cenote Angelita	10	3.5	4.25	held	white	white	10.2667	10.28889	0.0222	27.584	27.89716
+2_3.5_4.5_held	Cenote Angelita	10	3.5	4.5	held	white	white	10.1111	10.13333	0.0222	27.0277	27.15072
+2_3.5_4.75_held	Cenote Angelita	10	3.5	4.75	held	white	white	9.9778	10.03333	0.0555	28.0424	28.11308
+2_3.5_5_held	Cenote Angelita	10	3.5	5	held	white	white	9.8667	9.91111	0.0444	27.5892	27.69367
+2_4_0_held	Cenote Angelita	10	4	0	held	white	white	12.9667	13.01111	0.0444	26.2936	26.84316
+2_4_0.25_held	Cenote Angelita	10	4	0.25	held	white	white	12.7222	13.47778	0.7556	27.1338	26.0808
+2_4_0.5_held	Cenote Angelita	10	4	0.5	held	white	white	12.5222	12.64444	0.1222	27.229	27.18693
+2_4_0.75_held	Cenote Angelita	10	4	0.75	held	white	white	12.3222	12.38889	0.0667	27.2757	27.88263
+2_4_1_held	Cenote Angelita	10	4	1	held	white	white	12.1	12.27778	0.1778	27.4389	28.66132
+2_4_1.25_held	Cenote Angelita	10	4	1.25	held	white	white	11.7889	11.96667	0.1778	28.6215	28.71031
+2_4_1.5_held	Cenote Angelita	10	4	1.5	held	white	white	11.6333	11.81111	0.1778	29.3171	29.384
+2_4_1.75_held	Cenote Angelita	10	4	1.75	held	white	white	11.6	12.02222	0.4222	28.9686	28.62421
+2_4_2_held	Cenote Angelita	10	4	2	held	white	white	11.5889	11.66667	0.0778	28.4036	28.98937
+2_4_2.25_held	Cenote Angelita	10	4	2.25	held	white	white	11.5333	11.62222	0.0889	27.9755	29.26789
+2_4_2.5_held	Cenote Angelita	10	4	2.5	held	white	white	11.3333	11.37778	0.0445	28.3395	29.12294
+2_4_2.75_held	Cenote Angelita	10	4	2.75	held	white	white	11.1778	11.27778	0.1	29.1361	29.13828
+2_4_3_held	Cenote Angelita	10	4	3	held	white	white	11.1333	11.23333	0.1	28.6137	28.80625
+2_4_3.25_held	Cenote Angelita	10	4	3.25	held	white	white	11.1222	11.44444	0.3222	28.1489	28.17332
+2_4_3.5_held	Cenote Angelita	10	4	3.5	held	white	white	11.0667	11.17778	0.1111	27.5983	28.2111
+2_4_3.75_held	Cenote Angelita	10	4	3.75	held	white	white	10.9667	11	0.0333	27.0523	28.21109
+2_4_4_held	Cenote Angelita	10	4	4	held	white	white	10.8111	10.82222	0.0111	26.7478	28.33806
+2_4_4.25_held	Cenote Angelita	10	4	4.25	held	white	white	10.6111	10.63333	0.0222	26.5022	27.86846
+2_4_4.5_held	Cenote Angelita	10	4	4.5	held	white	white	10.4111	10.44444	0.0333	26.5854	27.23701
+2_4_4.75_held	Cenote Angelita	10	4	4.75	held	white	white	10.2444	10.26667	0.0223	26.2307	26.48372
+2_4_5_held	Cenote Angelita	10	4	5	held	white	white	10.1	10.12222	0.0222	27.1222	27.23577
+2_5_0_held	Cenote Angelita	10	5	0	held	white	white	14.8	14.68889	-0.1111	19.7017	20.92085
+2_5_0.25_held	Cenote Angelita	10	5	0.25	held	white	white	14.3111	14.55556	0.2445	21.6246	21.19323
+2_5_0.5_held	Cenote Angelita	10	5	0.5	held	white	white	13.9556	14.03333	0.0777	22.0339	22.36862
+2_5_0.75_held	Cenote Angelita	10	5	0.75	held	white	white	13.5444	13.7	0.1556	22.6853	23.97051
+2_5_1_held	Cenote Angelita	10	5	1	held	white	white	13.0444	13.15556	0.1112	24.6619	25.01861
+2_5_1.25_held	Cenote Angelita	10	5	1.25	held	white	white	12.8	13.44444	0.6444	25.4386	24.55953
+2_5_1.5_held	Cenote Angelita	10	5	1.5	held	white	white	12.6111	12.72222	0.1111	25.4503	25.46688
+2_5_1.75_held	Cenote Angelita	10	5	1.75	held	white	white	12.4333	12.48889	0.0556	25.438	26.33727
+2_5_2_held	Cenote Angelita	10	5	2	held	white	white	12.1778	12.36667	0.1889	25.6583	27.00685
+2_5_2.25_held	Cenote Angelita	10	5	2.25	held	white	white	11.8889	12.04444	0.1555	27.3417	27.12514
+2_5_2.5_held	Cenote Angelita	10	5	2.5	held	white	white	11.7889	11.96667	0.1778	27.2841	27.49775
+2_5_2.75_held	Cenote Angelita	10	5	2.75	held	white	white	11.7778	11.98889	0.2111	26.7821	27.04527
+2_5_3_held	Cenote Angelita	10	5	3	held	white	white	11.7556	11.83333	0.0777	26.169	27.2028
+2_5_3.25_held	Cenote Angelita	10	5	3.25	held	white	white	11.6	11.65556	0.0556	25.943	27.47393
+2_5_3.5_held	Cenote Angelita	10	5	3.5	held	white	white	11.3778	11.48889	0.1111	27.0663	27.06353
+2_5_3.75_held	Cenote Angelita	10	5	3.75	held	white	white	11.2667	11.35556	0.0889	27.0951	27.18428
+2_5_4_held	Cenote Angelita	10	5	4	held	white	white	11.2333	11.32222	0.0889	26.5783	26.95732
+2_5_4.25_held	Cenote Angelita	10	5	4.25	held	white	white	11.1778	11.37778	0.2	25.9193	26.27363
+2_5_4.5_held	Cenote Angelita	10	5	4.5	held	white	white	11.0889	11.14444	0.0555	25.3508	26.24975
+2_5_4.75_held	Cenote Angelita	10	5	4.75	held	white	white	10.9556	10.97778	0.0222	24.8997	26.32021
+2_5_5_held	Cenote Angelita	10	5	5	held	white	white	10.7556	10.77778	0.0222	24.5106	26.14509
+2_6_0_held	Cenote Angelita	10	6	0	held	white	white	18.6	18.54444	-0.0556	6.5395	7.91384
+2_6_0.25_held	Cenote Angelita	10	6	0.25	held	white	white	17.3333	17.32222	-0.0111	10.9032	11.12988
+2_6_0.5_held	Cenote Angelita	10	6	0.5	held	white	white	16.2667	16.21111	-0.0556	14.2936	14.81977
+2_6_0.75_held	Cenote Angelita	10	6	0.75	held	white	white	15.6778	15.71111	0.0333	15.7415	16.05624
+2_6_1_held	Cenote Angelita	10	6	1	held	white	white	14.9889	14.97778	-0.0111	17.1525	18.16319
+2_6_1.25_held	Cenote Angelita	10	6	1.25	held	white	white	14.4	15.07778	0.6778	19.8319	18.75205
+2_6_1.5_held	Cenote Angelita	10	6	1.5	held	white	white	14.0444	14.15556	0.1112	20.2592	20.43959
+2_6_1.75_held	Cenote Angelita	10	6	1.75	held	white	white	13.6333	13.82222	0.1889	20.8994	22.13475
+2_6_2_held	Cenote Angelita	10	6	2	held	white	white	13.1333	13.34444	0.2111	23.0401	22.73664
+2_6_2.25_held	Cenote Angelita	10	6	2.25	held	white	white	12.9	13.41111	0.5111	23.5997	22.91432
+2_6_2.5_held	Cenote Angelita	10	6	2.5	held	white	white	12.7333	12.81111	0.0778	23.5171	23.70496
+2_6_2.75_held	Cenote Angelita	10	6	2.75	held	white	white	12.5556	12.62222	0.0666	23.4822	24.76983
+2_6_3_held	Cenote Angelita	10	6	3	held	white	white	12.2333	12.4	0.1667	24.4321	24.9179
+2_6_3.25_held	Cenote Angelita	10	6	3.25	held	white	white	12.0111	12.17778	0.1667	25.4807	25.51506
+2_6_3.5_held	Cenote Angelita	10	6	3.5	held	white	white	11.9667	12.44444	0.4777	25.0638	24.81073
+2_6_3.75_held	Cenote Angelita	10	6	3.75	held	white	white	11.9556	12.03333	0.0777	24.4063	25.1789
+2_6_4_held	Cenote Angelita	10	6	4	held	white	white	11.8556	11.93333	0.0777	23.9765	25.40213
+2_6_4.25_held	Cenote Angelita	10	6	4.25	held	white	white	11.6111	11.65556	0.0445	24.467	25.21721
+2_6_4.5_held	Cenote Angelita	10	6	4.5	held	white	white	11.4333	11.52222	0.0889	25.2982	25.34369
+2_6_4.75_held	Cenote Angelita	10	6	4.75	held	white	white	11.3333	11.43333	0.1	24.811	25.02137
+2_6_5_held	Cenote Angelita	10	6	5	held	white	white	11.2889	11.57778	0.2889	24.21	24.31113
+2_7_0_held	Cenote Angelita	10	7	0	held	red	red	0	0		54.5468	54.54683
+2_7_0.25_held	Cenote Angelita	10	7	0.25	held	yellow	yellow	0	0		10.3164	10.31638
+2_7_0.5_held	Cenote Angelita	10	7	0.5	held	yellow	yellow	0	0		7.4942	7.63241
+2_7_0.75_held	Cenote Angelita	10	7	0.75	held	yellow	yellow	0	0		8.3684	9.18302
+2_7_1_held	Cenote Angelita	10	7	1	held	yellow	yellow	0	0		10.5259	10.10457
+2_7_1.25_held	Cenote Angelita	10	7	1.25	held	white	white	17.5667	17.62222	0.0555	8.6008	8.38656
+2_7_1.5_held	Cenote Angelita	10	7	1.5	held	white	white	16.6111	16.52222	-0.0889	10.6079	11.84906
+2_7_1.75_held	Cenote Angelita	10	7	1.75	held	white	white	15.8111	15.92222	0.1111	13.7868	13.76265
+2_7_2_held	Cenote Angelita	10	7	2	held	white	white	15.1667	15.31111	0.1444	14.9806	16.3962
+2_7_2.25_held	Cenote Angelita	10	7	2.25	held	white	white	14.5	16.61111	2.1111	17.9766	12.96597
+2_7_2.5_held	Cenote Angelita	10	7	2.5	held	white	white	14.1556	14.21111	0.0555	18.3645	18.66992
+2_7_2.75_held	Cenote Angelita	10	7	2.75	held	white	white	13.7444	13.94444	0.2	18.965	20.25843
+2_7_3_held	Cenote Angelita	10	7	3	held	white	white	13.2444	13.52222	0.2778	21.337	20.78339
+2_7_3.25_held	Cenote Angelita	10	7	3.25	held	white	white	13.0333	13.4	0.3667	21.5745	21.1617
+2_7_3.5_held	Cenote Angelita	10	7	3.5	held	white	white	12.8778	12.95556	0.0778	21.4033	21.93799
+2_7_3.75_held	Cenote Angelita	10	7	3.75	held	white	white	12.6667	12.86667	0.2	21.4192	22.76137
+2_7_4_held	Cenote Angelita	10	7	4	held	white	white	12.3222	12.46667	0.1445	23.2425	23.07287
+2_7_4.25_held	Cenote Angelita	10	7	4.25	held	white	white	12.1667	12.34444	0.1777	23.2331	23.41194
+2_7_4.5_held	Cenote Angelita	10	7	4.5	held	white	white	12.1444	12.37778	0.2334	22.6482	22.99516
+2_7_4.75_held	Cenote Angelita	10	7	4.75	held	white	white	12.0667	12.13333	0.0666	22.0782	23.1724
+2_7_5_held	Cenote Angelita	10	7	5	held	white	white	11.8889	11.93333	0.0444	21.8376	23.47136
+31_1_0_held	La Jolla Shores	10	1	0	held	white	white	12.2	12.21111	0.0111	21.8391	22.33186
+31_1_0.25_held	La Jolla Shores	10	1	0.25	held	white	white	11.9778	12.1	0.1222	22.0441	22.95604
+31_1_0.5_held	La Jolla Shores	10	1	0.5	held	white	white	11.7222	11.91111	0.1889	22.3654	23.78079
+31_1_0.75_held	La Jolla Shores	10	1	0.75	held	white	white	11.4333	11.6	0.1667	23.5913	23.71743
+31_1_1_held	La Jolla Shores	10	1	1	held	white	white	11.3	11.44444	0.1444	24.3608	24.48965
+31_1_1.25_held	La Jolla Shores	10	1	1.25	held	white	white	11.2444	11.82222	0.5778	24.1785	23.26322
+31_1_1.5_held	La Jolla Shores	10	1	1.5	held	white	white	11.2222	11.34444	0.1222	23.6989	23.75075
+31_1_1.75_held	La Jolla Shores	10	1	1.75	held	white	white	11.2	11.26667	0.0667	23.1325	23.98997
+31_1_2_held	La Jolla Shores	10	1	2	held	white	white	11.1222	11.21111	0.0889	22.7734	24.3951
+31_1_2.25_held	La Jolla Shores	10	1	2.25	held	white	white	10.9333	11.06667	0.1334	23.9741	23.95638
+31_1_2.5_held	La Jolla Shores	10	1	2.5	held	white	white	10.8778	10.98889	0.1111	23.915	23.94917
+31_1_2.75_held	La Jolla Shores	10	1	2.75	held	white	white	10.9333	11.53333	0.6	23.0127	22.41769
+31_1_3_held	La Jolla Shores	10	1	3	held	white	white	10.9444	11.16667	0.2223	22.0443	22.37979
+31_1_3.25_held	La Jolla Shores	10	1	3.25	held	white	white	10.9	10.95556	0.0556	21.4198	22.42638
+31_1_3.5_held	La Jolla Shores	10	1	3.5	held	white	white	10.7889	10.81111	0.0222	21.3884	22.99356
+31_1_3.75_held	La Jolla Shores	10	1	3.75	held	white	white	10.6	10.64444	0.0444	21.2768	23.0012
+31_1_4_held	La Jolla Shores	10	1	4	held	white	white	10.4	10.43333	0.0333	21.5164	22.47508
+31_1_4.25_held	La Jolla Shores	10	1	4.25	held	white	white	10.2222	10.25556	0.0334	21.7229	22.03323
+31_1_4.5_held	La Jolla Shores	10	1	4.5	held	white	white	10.0778	10.1	0.0222	21.2084	21.36451
+31_1_4.75_held	La Jolla Shores	10	1	4.75	held	white	white	9.9444	10	0.0556	19.7213	19.80153
+31_1_5_held	La Jolla Shores	10	1	5	held	white	white	9.8333	9.87778	0.0445	20.1515	20.24042
+31_1.5_0_held	La Jolla Shores	10	1.5	0	held	white	white	12.6444	12.63333	-0.0111	22.747	23.08585
+31_1.5_0.25_held	La Jolla Shores	10	1.5	0.25	held	white	white	12.4333	12.56667	0.1334	22.9461	22.70171
+31_1.5_0.5_held	La Jolla Shores	10	1.5	0.5	held	white	white	12.2333	12.26667	0.0334	23.0133	23.4319
+31_1.5_0.75_held	La Jolla Shores	10	1.5	0.75	held	white	white	12.0111	12.14444	0.1333	23.2227	24.07747
+31_1.5_1_held	La Jolla Shores	10	1.5	1	held	white	white	11.7556	11.95556	0.2	23.5215	24.89306
+31_1.5_1.25_held	La Jolla Shores	10	1.5	1.25	held	white	white	11.4778	11.65556	0.1778	24.8268	24.79646
+31_1.5_1.5_held	La Jolla Shores	10	1.5	1.5	held	white	white	11.3556	11.53333	0.1777	25.4448	25.48096
+31_1.5_1.75_held	La Jolla Shores	10	1.5	1.75	held	white	white	11.3222	11.77778	0.4556	25.1158	24.46697
+31_1.5_2_held	La Jolla Shores	10	1.5	2	held	white	white	11.3	11.38889	0.0889	24.5836	24.86308
+31_1.5_2.25_held	La Jolla Shores	10	1.5	2.25	held	white	white	11.2778	11.35556	0.0778	24.0382	25.15026
+31_1.5_2.5_held	La Jolla Shores	10	1.5	2.5	held	white	white	11.1556	11.21111	0.0555	23.847	25.28513
+31_1.5_2.75_held	La Jolla Shores	10	1.5	2.75	held	white	white	10.9778	11.1	0.1222	25.2142	25.09842
+31_1.5_3_held	La Jolla Shores	10	1.5	3	held	white	white	10.9556	11.06667	0.1111	24.6775	24.79192
+31_1.5_3.25_held	La Jolla Shores	10	1.5	3.25	held	white	white	11	11.45556	0.4556	23.7646	23.50252
+31_1.5_3.5_held	La Jolla Shores	10	1.5	3.5	held	white	white	10.9889	11.13333	0.1444	23.0116	23.55056
+31_1.5_3.75_held	La Jolla Shores	10	1.5	3.75	held	white	white	10.9111	10.95556	0.0445	22.7669	23.89927
+31_1.5_4_held	La Jolla Shores	10	1.5	4	held	white	white	10.7778	10.81111	0.0333	22.494	24.15871
+31_1.5_4.25_held	La Jolla Shores	10	1.5	4.25	held	white	white	10.5778	10.61111	0.0333	22.3104	23.89236
+31_1.5_4.5_held	La Jolla Shores	10	1.5	4.5	held	white	white	10.3889	10.41111	0.0222	22.4961	23.35805
+31_1.5_4.75_held	La Jolla Shores	10	1.5	4.75	held	white	white	10.2111	10.23333	0.0222	22.4819	22.78805
+31_1.5_5_held	La Jolla Shores	10	1.5	5	held	white	white	10.0667	10.08889	0.0222	21.6141	21.76442
+31_2_0_held	La Jolla Shores	10	2	0	held	white	white	13.4333	13.47778	0.0445	21.107	22.56921
+31_2_0.25_held	La Jolla Shores	10	2	0.25	held	white	white	12.9333	12.91111	-0.0222	22.8972	23.68941
+31_2_0.5_held	La Jolla Shores	10	2	0.5	held	white	white	12.6667	12.66667	0	23.9707	24.22612
+31_2_0.75_held	La Jolla Shores	10	2	0.75	held	white	white	12.4667	12.63333	0.1666	24.144	23.91239
+31_2_1_held	La Jolla Shores	10	2	1	held	white	white	12.2667	12.31111	0.0444	24.2196	24.57649
+31_2_1.25_held	La Jolla Shores	10	2	1.25	held	white	white	12.0556	12.2	0.1444	24.3797	25.21813
+31_2_1.5_held	La Jolla Shores	10	2	1.5	held	white	white	11.7889	12	0.2111	24.6965	26.01645
+31_2_1.75_held	La Jolla Shores	10	2	1.75	held	white	white	11.5222	11.71111	0.1889	26.1258	25.90348
+31_2_2_held	La Jolla Shores	10	2	2	held	white	white	11.4222	11.6	0.1778	26.4732	26.61619
+31_2_2.25_held	La Jolla Shores	10	2	2.25	held	white	white	11.4	11.75556	0.3556	26.0415	25.67161
+31_2_2.5_held	La Jolla Shores	10	2	2.5	held	white	white	11.3889	11.45556	0.0667	25.4549	25.97917
+31_2_2.75_held	La Jolla Shores	10	2	2.75	held	white	white	11.3556	11.43333	0.0777	24.9607	26.33493
+31_2_3_held	La Jolla Shores	10	2	3	held	white	white	11.1778	11.33333	0.1555	25.3058	26.06492
+31_2_3.25_held	La Jolla Shores	10	2	3.25	held	white	white	11.0444	11.14444	0.1	26.1258	26.12333
+31_2_3.5_held	La Jolla Shores	10	2	3.5	held	white	white	11.0333	11.13333	0.1	25.4531	25.67241
+31_2_3.75_held	La Jolla Shores	10	2	3.75	held	white	white	11.0444	11.4	0.3556	24.6875	24.64145
+31_2_4_held	La Jolla Shores	10	2	4	held	white	white	11.0111	11.12222	0.1111	24.2984	24.93862
+31_2_4.25_held	La Jolla Shores	10	2	4.25	held	white	white	10.9222	10.95556	0.0334	23.8435	25.08687
+31_2_4.5_held	La Jolla Shores	10	2	4.5	held	white	white	10.7667	10.8	0.0333	23.5205	25.18068
+31_2_4.75_held	La Jolla Shores	10	2	4.75	held	white	white	10.5556	10.58889	0.0333	23.3432	24.7625
+31_2_5_held	La Jolla Shores	10	2	5	held	white	white	10.3667	10.38889	0.0222	23.4639	24.17906
+31_2.5_0_held	La Jolla Shores	10	2.5	0	held	white	white	14.2	14.26667	0.0667	21.4318	21.07306
+31_2.5_0.25_held	La Jolla Shores	10	2.5	0.25	held	white	white	13.8667	13.88889	0.0222	21.7844	22.26415
+31_2.5_0.5_held	La Jolla Shores	10	2.5	0.5	held	white	white	13.4889	13.55556	0.0667	22.3278	23.70695
+31_2.5_0.75_held	La Jolla Shores	10	2.5	0.75	held	white	white	12.9778	12.98889	0.0111	24.0387	24.79864
+31_2.5_1_held	La Jolla Shores	10	2.5	1	held	white	white	12.7	12.71111	0.0111	25.1975	25.38892
+31_2.5_1.25_held	La Jolla Shores	10	2.5	1.25	held	white	white	12.5	12.71111	0.2111	25.3761	25.12
+31_2.5_1.5_held	La Jolla Shores	10	2.5	1.5	held	white	white	12.3111	12.35556	0.0445	25.4054	25.75686
+31_2.5_1.75_held	La Jolla Shores	10	2.5	1.75	held	white	white	12.1	12.24444	0.1444	25.5412	26.42687
+31_2.5_2_held	La Jolla Shores	10	2.5	2	held	white	white	11.8333	12.04444	0.2111	25.8967	27.16836
+31_2.5_2.25_held	La Jolla Shores	10	2.5	2.25	held	white	white	11.5778	11.76667	0.1889	27.3912	27.0465
+31_2.5_2.5_held	La Jolla Shores	10	2.5	2.5	held	white	white	11.5	11.67778	0.1778	27.4373	27.63505
+31_2.5_2.75_held	La Jolla Shores	10	2.5	2.75	held	white	white	11.4889	11.74444	0.2555	26.9635	26.88412
+31_2.5_3_held	La Jolla Shores	10	2.5	3	held	white	white	11.4778	11.55556	0.0778	26.3635	27.08733
+31_2.5_3.25_held	La Jolla Shores	10	2.5	3.25	held	white	white	11.4222	11.53333	0.1111	25.9196	27.36751
+31_2.5_3.5_held	La Jolla Shores	10	2.5	3.5	held	white	white	11.2	11.34444	0.1444	26.841	27.01758
+31_2.5_3.75_held	La Jolla Shores	10	2.5	3.75	held	white	white	11.1	11.2	0.1	27.0161	27.03335
+31_2.5_4_held	La Jolla Shores	10	2.5	4	held	white	white	11.1	11.2	0.1	26.319	26.6081
+31_2.5_4.25_held	La Jolla Shores	10	2.5	4.25	held	white	white	11.0889	11.36667	0.2778	25.8986	26.04385
+31_2.5_4.5_held	La Jolla Shores	10	2.5	4.5	held	white	white	11.0333	11.11111	0.0778	25.3416	26.11355
+31_2.5_4.75_held	La Jolla Shores	10	2.5	4.75	held	white	white	10.9222	10.95556	0.0334	24.8433	26.16071
+31_2.5_5_held	La Jolla Shores	10	2.5	5	held	white	white	10.7444	10.77778	0.0334	24.548	26.19495
+31_3_0_held	La Jolla Shores	10	3	0	held	white	white	15.4333	15.4	-0.0333	18.9952	20.0608
+31_3_0.25_held	La Jolla Shores	10	3	0.25	held	white	white	14.7222	14.53333	-0.1889	20.8745	22.14983
+31_3_0.5_held	La Jolla Shores	10	3	0.5	held	white	white	14.2556	14.44444	0.1888	22.7048	22.26404
+31_3_0.75_held	La Jolla Shores	10	3	0.75	held	white	white	13.9222	13.95556	0.0334	23.0492	23.37278
+31_3_1_held	La Jolla Shores	10	3	1	held	white	white	13.5444	13.64444	0.1	23.5929	24.85773
+31_3_1.25_held	La Jolla Shores	10	3	1.25	held	white	white	13.0333	13.07778	0.0445	25.175	25.75784
+31_3_1.5_held	La Jolla Shores	10	3	1.5	held	white	white	12.7444	12.75556	0.0112	26.4183	26.59505
+31_3_1.75_held	La Jolla Shores	10	3	1.75	held	white	white	12.5444	12.77778	0.2334	26.5901	26.33361
+31_3_2_held	La Jolla Shores	10	3	2	held	white	white	12.3556	12.41111	0.0555	26.6108	26.94656
+31_3_2.25_held	La Jolla Shores	10	3	2.25	held	white	white	12.1556	12.3	0.1444	26.7	27.64054
+31_3_2.5_held	La Jolla Shores	10	3	2.5	held	white	white	11.8667	12.07778	0.2111	27.2303	28.2751
+31_3_2.75_held	La Jolla Shores	10	3	2.75	held	white	white	11.6333	11.82222	0.1889	28.629	28.32645
+31_3_3_held	La Jolla Shores	10	3	3	held	white	white	11.5889	12.44444	0.8555	28.4155	27.30007
+31_3_3.25_held	La Jolla Shores	10	3	3.25	held	white	white	11.5778	11.76667	0.1889	27.8922	28.06896
+31_3_3.5_held	La Jolla Shores	10	3	3.5	held	white	white	11.5667	11.65556	0.0889	27.284	28.22045
+31_3_3.75_held	La Jolla Shores	10	3	3.75	held	white	white	11.4556	11.52222	0.0666	26.9705	28.48239
+31_3_4_held	La Jolla Shores	10	3	4	held	white	white	11.2444	11.36667	0.1223	28.1061	28.04433
+31_3_4.25_held	La Jolla Shores	10	3	4.25	held	white	white	11.1556	11.25556	0.1	27.9171	27.98419
+31_3_4.5_held	La Jolla Shores	10	3	4.5	held	white	white	11.1556	11.24444	0.0888	27.4746	27.8349
+31_3_4.75_held	La Jolla Shores	10	3	4.75	held	white	white	11.1222	11.33333	0.2111	26.9432	27.25467
+31_3_5_held	La Jolla Shores	10	3	5	held	white	white	11.0444	11.1	0.0556	26.3208	27.18779
+31_3.5_0_held	La Jolla Shores	10	3.5	0	held	white	white	17.0111	16.98889	-0.0222	14.9765	16.12905
+31_3.5_0.25_held	La Jolla Shores	10	3.5	0.25	held	white	white	15.9889	16.5	0.5111	18.6293	17.24956
+31_3.5_0.5_held	La Jolla Shores	10	3.5	0.5	held	white	white	15.5222	15.5	-0.0222	19.3214	20.07258
+31_3.5_0.75_held	La Jolla Shores	10	3.5	0.75	held	white	white	14.8556	14.65556	-0.2	20.7069	22.36138
+31_3.5_1_held	La Jolla Shores	10	3.5	1	held	white	white	14.3	14.76667	0.4667	23.0571	22.29764
+31_3.5_1.25_held	La Jolla Shores	10	3.5	1.25	held	white	white	13.9778	14.02222	0.0444	23.3988	23.58647
+31_3.5_1.5_held	La Jolla Shores	10	3.5	1.5	held	white	white	13.5889	13.7	0.1111	23.9749	25.11376
+31_3.5_1.75_held	La Jolla Shores	10	3.5	1.75	held	white	white	13.0889	13.16667	0.0778	25.4322	25.81132
+31_3.5_2_held	La Jolla Shores	10	3.5	2	held	white	white	12.7778	12.81111	0.0333	26.772	26.92297
+31_3.5_2.25_held	La Jolla Shores	10	3.5	2.25	held	white	white	12.5889	12.84444	0.2555	26.8807	26.60229
+31_3.5_2.5_held	La Jolla Shores	10	3.5	2.5	held	white	white	12.4111	12.47778	0.0667	26.8552	27.18817
+31_3.5_2.75_held	La Jolla Shores	10	3.5	2.75	held	white	white	12.2111	12.36667	0.1556	26.9388	27.91954
+31_3.5_3_held	La Jolla Shores	10	3.5	3	held	white	white	11.9111	12.11111	0.2	27.6897	28.29335
+31_3.5_3.25_held	La Jolla Shores	10	3.5	3.25	held	white	white	11.7111	11.88889	0.1778	28.7993	28.72423
+31_3.5_3.5_held	La Jolla Shores	10	3.5	3.5	held	white	white	11.6778	12.31111	0.6333	28.4423	27.74765
+31_3.5_3.75_held	La Jolla Shores	10	3.5	3.75	held	white	white	11.6778	11.8	0.1222	27.8495	28.28373
+31_3.5_4_held	La Jolla Shores	10	3.5	4	held	white	white	11.6444	11.73333	0.0889	27.2892	28.40396
+31_3.5_4.25_held	La Jolla Shores	10	3.5	4.25	held	white	white	11.4778	11.52222	0.0444	27.1919	28.37279
+31_3.5_4.5_held	La Jolla Shores	10	3.5	4.5	held	white	white	11.2889	11.38889	0.1	28.2457	28.22764
+31_3.5_4.75_held	La Jolla Shores	10	3.5	4.75	held	white	white	11.2111	11.31111	0.1	28.0421	28.16335
+31_3.5_5_held	La Jolla Shores	10	3.5	5	held	white	white	11.2	11.62222	0.4222	27.5504	27.35938
+31_4_0_held	La Jolla Shores	10	4	0	held	yellow	yellow	0	0		10.4044	12.94861
+31_4_0.25_held	La Jolla Shores	10	4	0.25	held	white	white	18.1111	17.8	-0.3111	12.0164	14.01242
+31_4_0.5_held	La Jolla Shores	10	4	0.5	held	white	white	17.1444	17.1	-0.0444	15.3141	16.27915
+31_4_0.75_held	La Jolla Shores	10	4	0.75	held	white	white	16.1	16.12222	0.0222	18.8086	19.03973
+31_4_1_held	La Jolla Shores	10	4	1	held	white	white	15.6	15.6	0	19.6802	20.12036
+31_4_1.25_held	La Jolla Shores	10	4	1.25	held	white	white	14.9778	14.82222	-0.1556	20.7812	22.07365
+31_4_1.5_held	La Jolla Shores	10	4	1.5	held	white	white	14.3556	14.43333	0.0777	23.4023	23.59904
+31_4_1.75_held	La Jolla Shores	10	4	1.75	held	white	white	14.0222	14.01111	-0.0111	23.7881	24.079
+31_4_2_held	La Jolla Shores	10	4	2	held	white	white	13.6444	13.75556	0.1112	24.3325	25.35999
+31_4_2.25_held	La Jolla Shores	10	4	2.25	held	white	white	13.1444	13.26667	0.1223	25.7056	26.01091
+31_4_2.5_held	La Jolla Shores	10	4	2.5	held	white	white	12.8222	12.9	0.0778	27.0896	27.22353
+31_4_2.75_held	La Jolla Shores	10	4	2.75	held	white	white	12.6444	12.9	0.2556	27.1529	26.88618
+31_4_3_held	La Jolla Shores	10	4	3	held	white	white	12.4667	12.53333	0.0666	27.1057	27.47745
+31_4_3.25_held	La Jolla Shores	10	4	3.25	held	white	white	12.2667	12.43333	0.1666	27.1682	28.22542
+31_4_3.5_held	La Jolla Shores	10	4	3.5	held	white	white	11.9556	12.14444	0.1888	28.2137	28.35915
+31_4_3.75_held	La Jolla Shores	10	4	3.75	held	white	white	11.7778	11.96667	0.1889	28.9312	28.93957
+31_4_4_held	La Jolla Shores	10	4	4	held	white	white	11.7667	12.24444	0.4777	28.4577	28.10145
+31_4_4.25_held	La Jolla Shores	10	4	4.25	held	white	white	11.7667	11.85556	0.0889	27.8249	28.43674
+31_4_4.5_held	La Jolla Shores	10	4	4.5	held	white	white	11.7111	11.8	0.0889	27.325	28.57524
+31_4_4.75_held	La Jolla Shores	10	4	4.75	held	white	white	11.4889	11.53333	0.0444	27.6518	28.356
+31_4_5_held	La Jolla Shores	10	4	5	held	white	white	11.3222	11.42222	0.1	28.4742	28.47262
+31_5_0_held	La Jolla Shores	10	5	0	held	red	red	0	0		61.6954	61.69537
+31_5_0.25_held	La Jolla Shores	10	5	0.25	held	yellow	yellow	0	0		10.7551	10.75508
+31_5_0.5_held	La Jolla Shores	10	5	0.5	held	yellow	yellow	0	0		15.4629	15.46294
+31_5_0.75_held	La Jolla Shores	10	5	0.75	held	yellow	yellow	0	0		10.4418	12.01657
+31_5_1_held	La Jolla Shores	10	5	1	held	yellow	yellow	0	0		12.7595	11.46972
+31_5_1.25_held	La Jolla Shores	10	5	1.25	held	white	white	18.6444	18.6	-0.0444	12.1266	13.21822
+31_5_1.5_held	La Jolla Shores	10	5	1.5	held	white	white	17.4111	17.4	-0.0111	16.0329	15.98692
+31_5_1.75_held	La Jolla Shores	10	5	1.75	held	white	white	16.4889	16.3	-0.1889	18.0347	19.45209
+31_5_2_held	La Jolla Shores	10	5	2	held	white	white	15.7778	15.81111	0.0333	20.4357	20.40512
+31_5_2.25_held	La Jolla Shores	10	5	2.25	held	white	white	15.1889	15.25556	0.0667	21.4137	22.59982
+31_5_2.5_held	La Jolla Shores	10	5	2.5	held	white	white	14.4778	14.51111	0.0333	24.0789	24.19236
+31_5_2.75_held	La Jolla Shores	10	5	2.75	held	white	white	14.1333	14.16667	0.0334	24.5882	24.67136
+31_5_3_held	La Jolla Shores	10	5	3	held	white	white	13.7667	13.9	0.1333	25.0502	25.81984
+31_5_3.25_held	La Jolla Shores	10	5	3.25	held	white	white	13.2667	13.5	0.2333	26.3187	26.53656
+31_5_3.5_held	La Jolla Shores	10	5	3.5	held	white	white	12.9333	16.81111	3.8778	27.6641	19.31027
+31_5_3.75_held	La Jolla Shores	10	5	3.75	held	white	white	12.7667	13	0.2333	27.6443	27.41062
+31_5_4_held	La Jolla Shores	10	5	4	held	white	white	12.6111	12.67778	0.0667	27.5138	28.09445
+31_5_4.25_held	La Jolla Shores	10	5	4.25	held	white	white	12.3889	12.58889	0.2	27.5831	28.68303
+31_5_4.5_held	La Jolla Shores	10	5	4.5	held	white	white	12.0778	12.23333	0.1555	29.0837	28.86102
+31_5_4.75_held	La Jolla Shores	10	5	4.75	held	white	white	11.9556	12.14444	0.1888	29.0151	29.11523
+31_5_5_held	La Jolla Shores	10	5	5	held	white	white	11.9667	12.22222	0.2555	28.4206	28.59023
+31_6_0_held	La Jolla Shores	10	6	0	held	yellow	yellow	0	0		77.2896	77.28958
+31_6_0.25_held	La Jolla Shores	10	6	0.25	held	red	red	0	0		76.0248	76.02481
+31_6_0.5_held	La Jolla Shores	10	6	0.5	held	red	red	0	0		75.925	75.92499
+31_6_0.75_held	La Jolla Shores	10	6	0.75	held	red	red	0	0		68.6684	68.6684
+31_6_1_held	La Jolla Shores	10	6	1	held	red	red	0	0		71.9017	71.90169
+31_6_1.25_held	La Jolla Shores	10	6	1.25	held	yellow	yellow	0	0		10.5887	10.58867
+31_6_1.5_held	La Jolla Shores	10	6	1.5	held	yellow	yellow	0	0		14.6294	14.62937
+31_6_1.75_held	La Jolla Shores	10	6	1.75	held	yellow	yellow	0	0		13.4239	12.92859
+31_6_2_held	La Jolla Shores	10	6	2	held	yellow	yellow	0	0		15.919	15.01691
+31_6_2.25_held	La Jolla Shores	10	6	2.25	held	white	white	19.0444	19.07778	0.0334	12.8146	12.62461
+31_6_2.5_held	La Jolla Shores	10	6	2.5	held	white	white	17.6889	17.88889	0.2	16.7831	16.5854
+31_6_2.75_held	La Jolla Shores	10	6	2.75	held	white	white	16.8889	16.9	0.0111	18.1952	19.31136
+31_6_3_held	La Jolla Shores	10	6	3	held	white	white	15.9444	16.07778	0.1334	21.3468	21.13864
+31_6_3.25_held	La Jolla Shores	10	6	3.25	held	white	white	15.3889	15.48889	0.1	22.1991	23.08263
+31_6_3.5_held	La Jolla Shores	10	6	3.5	held	white	white	14.6222	14.68889	0.0667	24.7195	24.87455
+31_6_3.75_held	La Jolla Shores	10	6	3.75	held	white	white	14.2556	14.37778	0.1222	25.3649	25.30524
+31_6_4_held	La Jolla Shores	10	6	4	held	white	white	13.9111	14.05556	0.1445	25.7424	26.31365
+31_6_4.25_held	La Jolla Shores	10	6	4.25	held	white	white	13.4	13.7	0.3	27.0173	27.31531
+31_6_4.5_held	La Jolla Shores	10	6	4.5	held	white	white	13.0667	15.32222	2.2555	28.19	23.69139
+31_6_4.75_held	La Jolla Shores	10	6	4.75	held	white	white	12.9222	13.1	0.1778	28.0622	28.03608
+31_6_5_held	La Jolla Shores	10	6	5	held	white	white	12.7778	12.84444	0.0666	27.885	28.70958
+31_7_0_held	La Jolla Shores	10	7	0	held	yellow	yellow	0	0		83.2781	83.27808
+31_7_0.25_held	La Jolla Shores	10	7	0.25	held	yellow	yellow	0	0		82.9489	82.9489
+31_7_0.5_held	La Jolla Shores	10	7	0.5	held	yellow	yellow	0	0		82.2443	82.24432
+31_7_0.75_held	La Jolla Shores	10	7	0.75	held	yellow	yellow	0	0		79.2305	79.23047
+31_7_1_held	La Jolla Shores	10	7	1	held	yellow	yellow	0	0		78.7005	78.70049
+31_7_1.25_held	La Jolla Shores	10	7	1.25	held	yellow	yellow	0	0		75.0533	75.05332
+31_7_1.5_held	La Jolla Shores	10	7	1.5	held	red	red	0	0		76.5177	76.51767
+31_7_1.75_held	La Jolla Shores	10	7	1.75	held	red	red	0	0		76.3813	76.38135
+31_7_2_held	La Jolla Shores	10	7	2	held	red	red	0	0		69.6615	69.66155
+31_7_2.25_held	La Jolla Shores	10	7	2.25	held	red	red	0	0		72.5995	72.59953
+31_7_2.5_held	La Jolla Shores	10	7	2.5	held	yellow	yellow	0	0		10.6235	10.62353
+31_7_2.75_held	La Jolla Shores	10	7	2.75	held	yellow	yellow	0	0		11.5956	11.58273
+31_7_3_held	La Jolla Shores	10	7	3	held	yellow	yellow	0	0		10.6963	11.40325
+31_7_3.25_held	La Jolla Shores	10	7	3.25	held	white	white	19.8	19.6	-0.2	11.4697	12.77035
+31_7_3.5_held	La Jolla Shores	10	7	3.5	held	white	white	18.3333	18.31111	-0.0222	15.6065	16.45978
+31_7_3.75_held	La Jolla Shores	10	7	3.75	held	white	white	17.2	17.26667	0.0667	18.9969	19.36197
+31_7_4_held	La Jolla Shores	10	7	4	held	white	white	16.1333	16.21111	0.0778	22.215	22.23668
+31_7_4.25_held	La Jolla Shores	10	7	4.25	held	white	white	15.5889	15.71111	0.1222	23.0233	23.3672
+31_7_4.5_held	La Jolla Shores	10	7	4.5	held	white	white	14.8222	15.02222	0.2	25.1582	24.9633
+31_7_4.75_held	La Jolla Shores	10	7	4.75	held	white	white	14.4	14.64444	0.2444	26.1142	25.86917
+31_7_5_held	La Jolla Shores	10	7	5	held	white	white	14.0667	14.22222	0.1555	26.4056	26.86473
+0_0_0_held	Dean’s Blue Hole	10	stock	stock	held	white	white	11.4333	11.73333	0.3	30.6371	30.42507
+0_0_0_staggered	Dean’s Blue Hole	10	stock	stock	staggered	white	white	13.4556	13.64444	0.1888	33.5366	33.01086
+0_0_0_interrupted	Dean’s Blue Hole	10	stock	stock	interrupted	white	white	13.2444	13.35556	0.1112	29.9778	31.0055
+1_0_0_held	Blue Hole	10	stock	stock	held	white	white	11.5111	12	0.4889	29.538	29.02072
+1_0_0_staggered	Blue Hole	10	stock	stock	staggered	white	white	13.6556	13.86667	0.2111	31.7165	30.75089
+1_0_0_interrupted	Blue Hole	10	stock	stock	interrupted	white	white	11.7667	13.6	1.8333	34.191	28.01358
+2_0_0_held	Cenote Angelita	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+2_0_0_staggered	Cenote Angelita	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+2_0_0_interrupted	Cenote Angelita	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+3_0_0_held	West Bay	10	stock	stock	held	white	white	11.5778	12.38889	0.8111	28.5145	27.47046
+3_0_0_staggered	West Bay	10	stock	stock	staggered	white	white	13.9	14.14444	0.2444	29.2966	28.61805
+3_0_0_interrupted	West Bay	10	stock	stock	interrupted	white	white	11.7111	13.83333	2.1222	33.1825	28.96302
+5_0_0_held	Kalamata	10	stock	stock	held	white	white	11.5	11.94444	0.4444	29.7388	29.29626
+5_0_0_staggered	Kalamata	10	stock	stock	staggered	white	white	13.6222	13.82222	0.2	32.0074	31.15846
+5_0_0_interrupted	Kalamata	10	stock	stock	interrupted	white	white	11.7778	13.6	1.8222	34.3856	28.31887
+6_0_0_held	Soufrière	10	stock	stock	held	white	white	11.5222	12.02222	0.5	29.4256	28.89533
+6_0_0_staggered	Soufrière	10	stock	stock	staggered	white	white	13.6778	13.88889	0.2111	31.5824	30.54191
+6_0_0_interrupted	Soufrière	10	stock	stock	interrupted	white	white	11.7667	13.61111	1.8444	34.0988	30.653
+7_0_0_held	Kaş	10	stock	stock	held	white	white	11.5667	12.27778	0.7111	28.7191	27.84555
+7_0_0_staggered	Kaş	10	stock	stock	staggered	white	white	13.8444	14.07778	0.2334	29.8108	28.98438
+7_0_0_interrupted	Kaş	10	stock	stock	interrupted	white	white	11.7222	13.77778	2.0556	33.4145	29.31859
+8_0_0_held	Panglao	10	stock	stock	held	white	white	11.6111	11.78889	0.1778	28.0037	28.19934
+8_0_0_staggered	Panglao	10	stock	stock	staggered	white	white	14.0333	14.32222	0.2889	27.8706	27.12924
+8_0_0_interrupted	Panglao	10	stock	stock	interrupted	white	white	11.6889	12.56667	0.8778	32.6455	31.99986
+9_0_0_held	Lighthouse Bay	10	stock	stock	held	white	white	11.5222	12.05556	0.5334	29.3364	28.74723
+9_0_0_staggered	Lighthouse Bay	10	stock	stock	staggered	white	white	13.7	13.91111	0.2111	31.423	30.34321
+9_0_0_interrupted	Lighthouse Bay	10	stock	stock	interrupted	white	white	11.7667	13.62222	1.8555	33.9918	30.49171
+10_0_0_held	Camotes Islands	10	stock	stock	held	white	white	11.4889	11.88889	0.4	29.9238	29.55824
+10_0_0_staggered	Camotes Islands	10	stock	stock	staggered	white	white	13.5778	13.77778	0.2	32.3564	32.05875
+10_0_0_interrupted	Camotes Islands	10	stock	stock	interrupted	white	white	11.7889	13.58889	1.8	34.5784	28.68739
+11_0_0_held	Larnaca	10	stock	stock	held	white	white	11.5	11.94444	0.4444	29.7388	29.29626
+11_0_0_staggered	Larnaca	10	stock	stock	staggered	white	white	13.6222	13.82222	0.2	32.0074	31.15846
+11_0_0_interrupted	Larnaca	10	stock	stock	interrupted	white	white	11.7778	13.6	1.8222	34.3856	28.31887
+12_0_0_held	Laguna de Apoyo	10	stock	stock	held	white	white	11.4444	11.67778	0.2334	30.1495	30.08943
+12_0_0_staggered	Laguna de Apoyo	10	stock	stock	staggered	white	white	13.4	13.61111	0.2111	33.3664	32.77805
+12_0_0_interrupted	Laguna de Apoyo	10	stock	stock	interrupted	white	white	13.1333	13.25556	0.1223	29.9775	30.7707
+13_0_0_held	San Andrés	10	stock	stock	held	white	white	11.6	12.58889	0.9889	28.2099	26.86215
+13_0_0_staggered	San Andrés	10	stock	stock	staggered	white	white	13.9778	14.25556	0.2778	28.4707	28.31273
+13_0_0_interrupted	San Andrés	10	stock	stock	interrupted	white	white	11.6889	13.94444	2.2555	32.8669	28.36805
+14_0_0_held	Cebu	10	stock	stock	held	white	white	11.5667	12.27778	0.7111	28.7191	27.84555
+14_0_0_staggered	Cebu	10	stock	stock	staggered	white	white	13.8444	14.07778	0.2334	29.8108	28.98438
+14_0_0_interrupted	Cebu	10	stock	stock	interrupted	white	white	11.7222	13.77778	2.0556	33.4145	29.31859
+15_0_0_held	Y-40 The Deep Joy	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+15_0_0_staggered	Y-40 The Deep Joy	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+15_0_0_interrupted	Y-40 The Deep Joy	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+16_0_0_held	Deep Dive Dubai	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+16_0_0_staggered	Deep Dive Dubai	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+16_0_0_interrupted	Deep Dive Dubai	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+17_0_0_held	Deepspot	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+17_0_0_staggered	Deepspot	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+17_0_0_interrupted	Deepspot	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+18_0_0_held	Nemo 33	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+18_0_0_staggered	Nemo 33	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+18_0_0_interrupted	Nemo 33	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+19_0_0_held	Lake Garda	10	stock	stock	held	white	white	11.4556	11.7	0.2444	30.0397	29.9576
+19_0_0_staggered	Lake Garda	10	stock	stock	staggered	white	white	13.4111	13.62222	0.2111	33.2192	32.62543
+19_0_0_interrupted	Lake Garda	10	stock	stock	interrupted	white	white	13.1778	13.3	0.1222	29.7019	30.61234
+20_0_0_held	Lake Taupō	10	stock	stock	held	white	white	11.4778	11.76667	0.2889	29.7466	29.57928
+20_0_0_staggered	Lake Taupō	10	stock	stock	staggered	white	white	13.4556	13.66667	0.2111	32.7701	32.19231
+20_0_0_interrupted	Lake Taupō	10	stock	stock	interrupted	white	white	13.3	13.42222	0.1222	29.0667	29.40429
+21_0_0_held	Barracuda Lake	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+21_0_0_staggered	Barracuda Lake	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+21_0_0_interrupted	Barracuda Lake	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+22_0_0_held	Villefranche	10	stock	stock	held	white	white	11.5556	12.23333	0.6777	28.8329	28.01121
+22_0_0_staggered	Villefranche	10	stock	stock	staggered	white	white	13.8222	14.05556	0.2334	30.0216	29.16625
+22_0_0_interrupted	Villefranche	10	stock	stock	interrupted	white	white	11.7333	13.75556	2.0223	33.5059	29.4906
+23_0_0_held	Limassol	10	stock	stock	held	white	white	11.5222	12.02222	0.5	29.4256	28.89533
+23_0_0_staggered	Limassol	10	stock	stock	staggered	white	white	13.6778	13.88889	0.2111	31.5824	30.54191
+23_0_0_interrupted	Limassol	10	stock	stock	interrupted	white	white	11.7667	13.61111	1.8444	34.0988	30.653
+24_0_0_held	Sharm El Sheikh	10	stock	stock	held	white	white	11.5333	12.08889	0.5556	29.2237	28.59994
+24_0_0_staggered	Sharm El Sheikh	10	stock	stock	staggered	white	white	13.7222	13.93333	0.2111	31.275	30.12448
+24_0_0_interrupted	Sharm El Sheikh	10	stock	stock	interrupted	white	white	11.7667	13.65556	1.8889	33.8911	30.28359
+25_0_0_held	Bonaire	10	stock	stock	held	white	white	11.6111	11.78889	0.1778	28.0037	28.19934
+25_0_0_staggered	Bonaire	10	stock	stock	staggered	white	white	14.0333	14.32222	0.2889	27.8706	27.12924
+25_0_0_interrupted	Bonaire	10	stock	stock	interrupted	white	white	11.6889	12.56667	0.8778	32.6455	31.99986
+26_0_0_held	Tenerife	10	stock	stock	held	white	white	11.6222	11.8	0.1778	27.7967	27.99139
+26_0_0_staggered	Tenerife	10	stock	stock	staggered	white	white	14.1	14.37778	0.2778	27.2506	26.55631
+26_0_0_interrupted	Tenerife	10	stock	stock	interrupted	white	white	11.6889	12.32222	0.6333	32.3906	32.06466
+27_0_0_held	Dwejra	10	stock	stock	held	white	white	11.4778	11.86667	0.3889	30.0351	29.66655
+27_0_0_staggered	Dwejra	10	stock	stock	staggered	white	white	13.5556	13.75556	0.2	32.5424	32.22599
+27_0_0_interrupted	Dwejra	10	stock	stock	interrupted	white	white	11.7889	13.57778	1.7889	34.6699	28.90893
+28_0_0_held	Amed	10	stock	stock	held	white	white	11.5444	12.15556	0.6112	29.0362	28.32299
+28_0_0_staggered	Amed	10	stock	stock	staggered	white	white	13.7667	13.98889	0.2222	30.9652	29.66586
+28_0_0_interrupted	Amed	10	stock	stock	interrupted	white	white	11.7333	13.71111	1.9778	33.7012	29.86017
+29_0_0_held	Koh Tao	10	stock	stock	held	white	white	11.5222	12.02222	0.5	29.4256	28.89533
+29_0_0_staggered	Koh Tao	10	stock	stock	staggered	white	white	13.6778	13.88889	0.2111	31.5824	30.54191
+29_0_0_interrupted	Koh Tao	10	stock	stock	interrupted	white	white	11.7667	13.61111	1.8444	34.0988	30.653
+30_0_0_held	La Jolla Cove	10	stock	stock	held	white	white	11.5222	12.02222	0.5	29.4256	28.89533
+30_0_0_staggered	La Jolla Cove	10	stock	stock	staggered	white	white	13.6778	13.88889	0.2111	31.5824	30.54191
+30_0_0_interrupted	La Jolla Cove	10	stock	stock	interrupted	white	white	11.7667	13.61111	1.8444	34.0988	30.653
+31_0_0_held	La Jolla Shores	10	stock	stock	held	white	white	11.5889	12.44444	0.8555	28.4155	27.30007
+31_0_0_staggered	La Jolla Shores	10	stock	stock	staggered	white	white	13.9222	14.18889	0.2667	29.0374	28.4989
+31_0_0_interrupted	La Jolla Shores	10	stock	stock	interrupted	white	white	11.7	13.86667	2.1667	33.0884	28.75801
+32_0_0_held	Blue Grotto	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+32_0_0_staggered	Blue Grotto	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+32_0_0_interrupted	Blue Grotto	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+33_0_0_held	Devil’s Den	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+33_0_0_staggered	Devil’s Den	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+33_0_0_interrupted	Devil’s Den	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+34_0_0_held	Spiegel Grove	10	stock	stock	held	white	white	11.6222	11.8	0.1778	27.7967	27.99139
+34_0_0_staggered	Spiegel Grove	10	stock	stock	staggered	white	white	14.1	14.37778	0.2778	27.2506	26.55631
+34_0_0_interrupted	Spiegel Grove	10	stock	stock	interrupted	white	white	11.6889	12.32222	0.6333	32.3906	32.06466
+35_0_0_held	Cenote El Pit	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+35_0_0_staggered	Cenote El Pit	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+35_0_0_interrupted	Cenote El Pit	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+36_0_0_held	Cenote Carwash	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+36_0_0_staggered	Cenote Carwash	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+36_0_0_interrupted	Cenote Carwash	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+37_0_0_held	Cenote Zapote	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+37_0_0_staggered	Cenote Zapote	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+37_0_0_interrupted	Cenote Zapote	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+38_0_0_held	Cenote Kin Ha	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+38_0_0_staggered	Cenote Kin Ha	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+38_0_0_interrupted	Cenote Kin Ha	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+39_0_0_held	Casino Point	10	stock	stock	held	white	white	11.5	11.94444	0.4444	29.7388	29.29626
+39_0_0_staggered	Casino Point	10	stock	stock	staggered	white	white	13.6222	13.82222	0.2	32.0074	31.15846
+39_0_0_interrupted	Casino Point	10	stock	stock	interrupted	white	white	11.7778	13.6	1.8222	34.3856	28.31887
+40_0_0_held	Molokini Crater	10	stock	stock	held	white	white	11.5556	12.23333	0.6777	28.8329	28.01121
+40_0_0_staggered	Molokini Crater	10	stock	stock	staggered	white	white	13.8222	14.05556	0.2334	30.0216	29.16625
+40_0_0_interrupted	Molokini Crater	10	stock	stock	interrupted	white	white	11.7333	13.75556	2.0223	33.5059	29.4906
+41_0_0_held	Kealakekua Bay	10	stock	stock	held	white	white	11.5111	12	0.4889	29.538	29.02072
+41_0_0_staggered	Kealakekua Bay	10	stock	stock	staggered	white	white	13.6556	13.86667	0.2111	31.7165	30.75089
+41_0_0_interrupted	Kealakekua Bay	10	stock	stock	interrupted	white	white	11.7667	13.6	1.8333	34.191	28.01358
+42_0_0_held	Great Blue Hole	10	stock	stock	held	white	white	11.5	11.94444	0.4444	29.7388	29.29626
+42_0_0_staggered	Great Blue Hole	10	stock	stock	staggered	white	white	13.6222	13.82222	0.2	32.0074	31.15846
+42_0_0_interrupted	Great Blue Hole	10	stock	stock	interrupted	white	white	11.7778	13.6	1.8222	34.3856	28.31887
+43_0_0_held	Manta Point	10	stock	stock	held	white	white	11.6	12.58889	0.9889	28.2099	26.86215
+43_0_0_staggered	Manta Point	10	stock	stock	staggered	white	white	13.9778	14.25556	0.2778	28.4707	28.31273
+43_0_0_interrupted	Manta Point	10	stock	stock	interrupted	white	white	11.6889	13.94444	2.2555	32.8669	28.36805
+44_0_0_held	Moalboal	10	stock	stock	held	white	white	11.5667	12.27778	0.7111	28.7191	27.84555
+44_0_0_staggered	Moalboal	10	stock	stock	staggered	white	white	13.8444	14.07778	0.2334	29.8108	28.98438
+44_0_0_interrupted	Moalboal	10	stock	stock	interrupted	white	white	11.7222	13.77778	2.0556	33.4145	29.31859
+45_0_0_held	Shark Reef	10	stock	stock	held	white	white	11.6333	11.82222	0.1889	27.6044	27.743
+45_0_0_staggered	Shark Reef	10	stock	stock	staggered	white	white	14.1556	14.43333	0.2777	26.7901	26.2407
+45_0_0_interrupted	Shark Reef	10	stock	stock	interrupted	white	white	11.6889	12.16667	0.4778	32.1679	32.00957
+46_0_0_held	Blue Corner	10	stock	stock	held	white	white	11.6778	11.86667	0.1889	26.9534	27.03903
+46_0_0_staggered	Blue Corner	10	stock	stock	staggered	white	white	14.3	14.43333	0.1333	24.9225	25.58204
+46_0_0_interrupted	Blue Corner	10	stock	stock	interrupted	white	white	11.7111	11.98889	0.2778	31.4743	31.51243
+47_0_0_held	Cabo Pulmo	10	stock	stock	held	white	white	11.5778	12.38889	0.8111	28.5145	27.47046
+47_0_0_staggered	Cabo Pulmo	10	stock	stock	staggered	white	white	13.9	14.14444	0.2444	29.2966	28.61805
+47_0_0_interrupted	Cabo Pulmo	10	stock	stock	interrupted	white	white	11.7111	13.83333	2.1222	33.1825	28.96302
+48_0_0_held	Cygnus C-41	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+48_0_0_staggered	Cygnus C-41	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+48_0_0_interrupted	Cygnus C-41	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+49_0_0_held	Rucker Park SSR	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+49_0_0_staggered	Rucker Park SSR	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+49_0_0_interrupted	Rucker Park SSR	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+50_0_0_held	X·Water	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+50_0_0_staggered	X·Water	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+50_0_0_interrupted	X·Water	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+51_0_0_held	DiveHub 46	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+51_0_0_staggered	DiveHub 46	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+51_0_0_interrupted	DiveHub 46	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+52_0_0_held	Deep Station	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+52_0_0_staggered	Deep Station	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+52_0_0_interrupted	Deep Station	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+53_0_0_held	Paradive 35	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+53_0_0_staggered	Paradive 35	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+53_0_0_interrupted	Paradive 35	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+54_0_0_held	K-26	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+54_0_0_staggered	K-26	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+54_0_0_interrupted	K-26	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+55_0_0_held	Divecube	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+55_0_0_staggered	Divecube	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+55_0_0_interrupted	Divecube	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+56_0_0_held	dive4life	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+56_0_0_staggered	dive4life	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+56_0_0_interrupted	dive4life	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+57_0_0_held	NEMO33 Genève	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+57_0_0_staggered	NEMO33 Genève	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+57_0_0_interrupted	NEMO33 Genève	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+58_0_0_held	YoBuceo	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+58_0_0_staggered	YoBuceo	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+58_0_0_interrupted	YoBuceo	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+59_0_0_held	Espace Plongée	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+59_0_0_staggered	Espace Plongée	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+59_0_0_interrupted	Espace Plongée	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+60_0_0_held	Aqua 92	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+60_0_0_staggered	Aqua 92	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+60_0_0_interrupted	Aqua 92	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+61_0_0_held	Abysséa	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+61_0_0_staggered	Abysséa	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+61_0_0_interrupted	Abysséa	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+62_0_0_held	Dijon Olympique	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+62_0_0_staggered	Dijon Olympique	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+62_0_0_interrupted	Dijon Olympique	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+63_0_0_held	Conflans	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+63_0_0_staggered	Conflans	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+63_0_0_interrupted	Conflans	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+64_0_0_held	TODI	5	stock	stock	held	white	white	5.5	5.51111	0.0111	69.4541	69.72471
+64_0_0_staggered	TODI	5	stock	stock	staggered	white	white	6.3444	6.56667	0.2223	68.8879	68.91164
+64_0_0_interrupted	TODI	5	stock	stock	interrupted	white	white	5.5444	6.11111	0.5667	70.7216	70.33962
+65_0_0_held	monte mare	5	stock	stock	held	white	white	5.5	5.51111	0.0111	69.4541	69.72471
+65_0_0_staggered	monte mare	5	stock	stock	staggered	white	white	6.3444	6.56667	0.2223	68.8879	68.91164
+65_0_0_interrupted	monte mare	5	stock	stock	interrupted	white	white	5.5444	6.11111	0.5667	70.7216	70.33962
+66_0_0_held	Just Diving Shenzhen	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+66_0_0_staggered	Just Diving Shenzhen	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+66_0_0_interrupted	Just Diving Shenzhen	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+67_0_0_held	A30	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+67_0_0_staggered	A30	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+67_0_0_interrupted	A30	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+68_0_0_held	Just Diving Beijing	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+68_0_0_staggered	Just Diving Beijing	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+68_0_0_interrupted	Just Diving Beijing	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+69_0_0_held	KUNKUN	10	stock	stock	held	white	white	11.4222	11.6	0.1778	30.5261	30.5805
+69_0_0_staggered	KUNKUN	10	stock	stock	staggered	white	white	13.3333	13.55556	0.2223	33.8936	33.41235
+69_0_0_interrupted	KUNKUN	10	stock	stock	interrupted	white	white	12.9222	13.03333	0.1111	31.6459	31.67738
+70_0_0_held	Children’s Pool · Offshore	10	stock	stock	held	white	white	11.5556	12.23333	0.6777	28.8329	28.01121
+70_0_0_staggered	Children’s Pool · Offshore	10	stock	stock	staggered	white	white	13.8222	14.05556	0.2334	30.0216	29.16625
+70_0_0_interrupted	Children’s Pool · Offshore	10	stock	stock	interrupted	white	white	11.7333	13.75556	2.0223	33.5059	29.4906
+71_0_0_held	Es Vedrà	10	stock	stock	held	white	white	11.6	12.58889	0.9889	28.2099	26.86215
+71_0_0_staggered	Es Vedrà	10	stock	stock	staggered	white	white	13.9778	14.25556	0.2778	28.4707	28.31273
+71_0_0_interrupted	Es Vedrà	10	stock	stock	interrupted	white	white	11.6889	13.94444	2.2555	32.8669	28.36805
