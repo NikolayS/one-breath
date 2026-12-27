@@ -50,6 +50,7 @@ for (const code of Object.keys(events)) {
     glide: 0, coast: d.strokes?.result(d) ?? undefined, eq: d.eqCount, blackout: d.blackout, intervention: d.intervention,
     mouthfill: d.fillTime ?? undefined, fillFrom: d.fillFrom, fillDepth: d.fillDepth ?? undefined, trace: d.trace,
     cost: { time: d.timeCost, work: d.strokeCost }, splits: d.splits, reason: d.reason, mode: 'Training',
+    touches: d.raceEffort?.touches,
     pb: true, bonus: 0, assist: true, headTorch: false, medal: 'Gold · Depth Cup · +400', stamp: true, warned: d.warned,
   }
   log.legs = legTimes(log) || undefined

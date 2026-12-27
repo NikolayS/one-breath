@@ -1869,7 +1869,8 @@ button.diveMoment:hover { border-color: var(--aqua); }
 }
 .legCard .spread b, .splitRow strong { color: var(--aqua) }
 .paceLibrary { grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); align-items:start }
-.paceSamples summary { cursor:pointer; font-weight:700; padding:4px 0 }
+.paceSamples summary, .raceTimes summary { cursor:pointer; font-weight:700; padding:4px 0 }
+.raceTimes em { color: #ffda82 }
 .paceSamples[open] summary { padding-bottom:10px }
 .paceSamples a, .paceSelf {
   display:grid;
@@ -1914,6 +1915,9 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .splitRow:nth-child(6) b::before { border-color:var(--aqua) }
 .lengths .legStrip i:nth-child(odd) { background: #68a7f6 }
 .lengths .legStrip i:nth-child(even) { background: var(--aqua) }
+.legCard.raceTimes .splitRow { grid-template-columns:1fr 1fr 1fr }
+.legCard.raceTimes .legStrip i:first-child { background: var(--aqua) }
+.legCard.raceTimes .legStrip i:last-child { background: #ffda82 }
 .lengths .splitRow:nth-child(even) b::before { border-color: #68a7f6 }
 .lengths .splitRow:nth-child(odd) b::before { border-color: var(--aqua) }
 .lengths .splitRow b { white-space: nowrap }

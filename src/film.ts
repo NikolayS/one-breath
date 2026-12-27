@@ -7,6 +7,7 @@ import { afterword, signals, waterline } from './surface.ts'
 import { watchPlay } from './play-focus.ts'
 import { turnAge, Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
 import { splitClock } from './pace.ts'
+import { raceLimit } from './speed-apnea.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
 import { sceneSite } from './conditions.ts'
@@ -29,7 +30,7 @@ export class Film {
   }
   // The live view adds its lens. Nobody watches or steers a demonstration.
   take(d, phase, lens?: Parameters<FilmTrack['take']>[2]) {
-    if (!d.t || d.phase === 'done') return
+    if (!d.t || (d.phase === 'done' && (!d.raceLimit || this.frames.at(-1)?.[0] === Math.round(d.t * 1000)))) return
     if (d.warned) noteWarning(d)
     this.pose(d, phase)
     if (d.warned) this.track.take(d, this.frames[0], lens)
@@ -39,7 +40,9 @@ export class Film {
   }
   private pose(d, phase) {
     const prev = this.frames.at(-1),
-      p = phases.indexOf(d.phase),
+      // Pad finishes skip the signal clock. Keep the exact final contact
+      // or the phase where the clock ran out, never a synthetic OK.
+      p = d.phase === 'done' ? d.trace.at(-1)[8] : phases.indexOf(d.phase),
       // The hand can take the plate part way through a step.
       time = Math.round((d.phase === 'plate' && prev?.[6] === 0 ? d.plateAt ?? d.t : d.t) * 1000),
       lastPull = d.code === 'FIM' && d.up && d.d < 4.9
@@ -64,7 +67,7 @@ export class Film {
       // Capture the release before the reaching arm coasts past it.
       (!lastPull || time - prev[0] < 65) &&
       prev[8] === Math.round(d.lastEq * 100) &&
-      (time - prev[0] < 195 || p === 6)
+      d.phase !== 'done' && (time - prev[0] < 195 || p === 6)
     )
       return
     // Whole centimetres and percents are fine at five samples a second. The
@@ -76,7 +79,7 @@ export class Film {
       close ? Math.round(d.d * 1e4) / 100 : Math.round(d.d * 100),
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
-      Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
+      Math.round((p === 6 ? d.finalDrive : d.armDrive ?? d.drive) * 100),
       close || d.code === 'CNF' || d.code === 'FIM' ? fine(phase) : Math.round(phase * 100),
       p,
       d.laps,
@@ -202,13 +205,22 @@ export function inspect(s, frames, second) {
     s.d = s.target
     s.v = 0
   }
+  s.wallTouch = s.touchSpeed = undefined
   if (s.recover) {
     let first = f === a ? lo : hi
     while (first && frames[first - 1][6] === 4) first--
-    s.wallTime = Math.max(0, second - frames[first][0] / 1000)
+    s.wallTouch = frames[first][0] / 1000
+    s.wallTime = Math.max(0, second - s.wallTouch)
   } else s.wallTime = 0
   s.laps = f[7]
-  s.wallTouch = s.touchSpeed = undefined
+  if (s.sprint && s.phase === 'swim' && s.laps && second - f[9] / 100 < .9) {
+    // The push can be requested on the first tick after contact.
+    // Retain the actual duration at the wall even on a backward seek.
+    let first = f === a ? lo : hi
+    while (first && frames[first - 1][7] === s.laps) first--
+    while (first && frames[first - 1][6] === 4) first--
+    if (frames[first][6] === 4) s.wallTouch = frames[first][0] / 1000
+  }
   if (s.pool && !s.sprint && (s.phase === 'wall' || (s.laps && second - f[9] / 100 < .6))) {
     let touch = f === a ? lo : hi
     while (touch && frames[touch][18] == null && frames[touch - 1][7] === s.laps &&
@@ -317,7 +329,8 @@ export function timeline(log) {
   const demoFinish = handOnly ? { hand: 18.53 } : wearsClip
     ? { clip: 14.15, mask: 12.85, hand: 11.65, voice: 10.63 }
     : { mask: 13.98, hand: 12.59, voice: 11.02 }
-  const stamps = hasSurface ? (log.demo ? demoFinish : log.surface) : null
+  const demoPad = log.demo && raceLimit(events[log.code]?.speedEvent, 'Competition', log.system)
+  const stamps = hasSurface && !demoPad ? (log.demo ? demoFinish : log.surface) : null
   // Older logs recorded a single action for both pieces of equipment.
   const clipAt = handOnly ? undefined : stamps?.clip ?? (wearsClip ? stamps?.mask : undefined)
   const action = signals(stamps?.mask, stamps?.hand, stamps?.voice, rules, clipAt)

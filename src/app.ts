@@ -39,6 +39,7 @@ import { ambientDusk, torchPlan } from './head-torch.ts'
 import { lobsterSeason, nightNote, nightSites } from './night-plan.ts'
 import { night, nightAward, nightCard } from './night-dives.ts'
 import { competitionPace } from './competition-times.ts'
+import { raceCard, raceLengths, raceLimit } from './speed-apnea.ts'
 import { strokeControl } from './glide.ts'
 import { easier, pullReadout } from './pull-timing.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
@@ -663,12 +664,15 @@ function setup(first = true, previousTarget = null) {
       '<p class="sub">' +
       e.desc +
       '</p>' + rigLabel(e, null, icon) +
-      '<fieldset class="ruleChoice"><legend>Surface protocol</legend>' +
+      '<fieldset class="ruleChoice"><legend>' + (e.speedEvent ? 'Finish rules' : 'Surface protocol') + '</legend>' +
       ['AIDA', 'CMAS'].map(name => {
         const system = rulesFor(name)
+        const limit = raceLimit(e.speedEvent, c.mode, name)
+        const label = limit ? clock(limit) : system.seconds + ' s'
+        const goal = limit ? 'Touch the pad' : system.handOnly ? 'Hand signal' : 'Face gear, hand, voice'
         return '<label><input type="radio" name="system" value="' + name + '"' +
-          (name === c.system ? ' checked' : '') + '><span>' + name + ' · ' + system.seconds +
-          ' s</span><small>' + (system.handOnly ? 'Hand signal' : 'Face gear, hand, voice') + '</small></label>'
+          (name === c.system ? ' checked' : '') + '><span>' + name + ' · ' + label +
+          '</span><small>' + goal + '</small></label>'
       }).join('') +
       '</fieldset>' +
       (!e.pool && !s.indoor
@@ -2436,13 +2440,20 @@ function drawHud() {
     hint = (touchHints.matches ? 'Tap Tag & turn.' : 'Press T to turn and ascend.') +
       (late ? ' Waiting costs extra reserve.' : braced && level > .25 ? ' Holding the line costs reserve.' : '')
   } else if (wall) {
-    title = d.sprint ? 'Recover at the wall' : 'Wall turn'
-    hint = !d.sprint ? 'Press T for the next length.' : d.entryReserve < 100 && d.energy >= d.entryReserve
-      ? 'Back to starting reserve. Press T to push off.' : 'Press T to push off. The clock keeps running.'
+    if (d.raceEffort) {
+      const cost = Math.ceil(d.raceEffort.lastCost)
+      title = '50 m in ' + d.raceEffort.lastLength.toFixed(2) + ' s'
+      hint = 'Spent ' + cost + ' pts · Wall ' + Math.max(0, d.t - d.wallTouch).toFixed(1) + ' s · ' +
+        (d.energy >= d.entryReserve ? 'Recovered. ' : '') + 'Press T to push off.'
+    } else {
+      title = 'Wall turn'
+      hint = 'Press T for the next length.'
+    }
   } else if (phase === 'swim' && d.pushTime < .86) {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
-    hint = held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
+    hint = d.sprint ? 'Hold Space to sprint.' :
+      held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
   } else if (d.lineReleased) {
     title = d.energy < 16 ? 'Low reserve' : 'Line released'
     hint = lift <= 0 ? 'Coasting on momentum. Safety team standing by.'
@@ -2563,7 +2574,9 @@ function drawHud() {
       hint = 'Keep your momentum between strokes.'
     } else if (pool) {
       title = d.sprint ? 'Race the clock' : 'Swim the lane'
-      hint = d.target <= (d.laps + 1) * 50 ? 'The surface signals come next.' : 'Press T only at the wall.'
+      hint = d.target <= (d.laps + 1) * 50
+        ? d.raceLimit ? 'Touch the pad to finish.' : 'The surface signals come next.'
+        : 'Press T only at the wall.'
     }
   }
   if (touchHints.matches) {
@@ -2597,6 +2610,7 @@ function drawHud() {
         (d.sprint ? ' Recover, then tap Push off.' : d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   if (ready && !away) {
+    if (d.raceLimit) hint = 'Finish at the pad by ' + clock(d.raceLimit) + '. Recover at each wall, then push off.'
     // A full-rest practice goal is misleading during a short surface
     // interval, especially after switching to another event at the buoy.
     if (d.energy < 100) {
@@ -2962,7 +2976,7 @@ function recordDive() {
     lens: d.lens && { waited: Number(d.lens.waited.toFixed(1)), luck: Number(d.lens.luck.toFixed(3)) },
     weather: d.site.weather,
     surface:
-      film.frames.at(-1)?.[6] === 6
+      !d.raceLimit && film.frames.at(-1)?.[6] === 6
         ? {
             clip: d.clipAt,
             mask: d.maskAt,
@@ -3008,6 +3022,7 @@ function recordDive() {
       depth: d.depthCost, range: d.rangeCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
       deep: d.deepCost, delay: d.deepDelay, grip: d.braceCost, atPlate: d.atPlateTime },
     splits: d.splits,
+    touches: d.raceEffort?.touches,
     reason: d.reason,
     mode: state.mode,
     pb,
@@ -3163,6 +3178,7 @@ function resultBody(l, just = false) {
     (l.entryReserve < 100 && !startTold(l) ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
       (l.entryLoad ? ' and ' + l.entryLoad + '% effort' : '') + '.</small>' : '') +
     splitCard(state.logs, l, icon('play', 13)) +
+    raceCard(l) +
     competitionPace(l) +
     // Without a kick there is nothing to say about technique or glides.
     (l.turned?.by === 'drift' ? '' : trainingResult(l, just, btn, state.tour < 0)) +
@@ -3225,7 +3241,7 @@ function resultBody(l, just = false) {
           : 'No race bonus') +
         '</p>'
       : '') +
-    (l.splits?.length ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
+    (l.splits?.length && !raceLengths(l) ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
     (just && l.card === 'white' ? '<p class="sub">' + diveQuip(l) + '</p>' : '') +
     homeLink +
     '</div>'

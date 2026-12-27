@@ -89,6 +89,7 @@ export function cleanLog(v: unknown) {
     lens: numbers(l.lens, ['waited', 'luck']),
     company: numbers(l.company, ['visit'], ['season', 'wide']),
     splits: numeric(l.splits),
+    touches: numeric(l.touches),
   }
   // The first films had 11 columns, and replays still accept them.
   const film = rows(l.film, 11, true)

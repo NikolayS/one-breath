@@ -13,6 +13,7 @@ import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
 import { approachRate, lastCatch, lineDraw, standingCatch } from './immersion.ts'
 import { pullEffort, pullForce } from './pull-timing.ts'
 import { noteWarning, type Warned } from './warnings.ts'
+import { RaceEffort, raceLimit } from './speed-apnea.ts'
 // Stable indices shared by saved films and profile samples.
 export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 const bottomTimeout = 6
@@ -91,7 +92,7 @@ function sprint(lengths: number): Discipline {
     name: event + ' apnea · ' + lengths + '×50',
     speedEvent: lengths, pool: true, style: 'mono', speed: 2.35, cost: 1.6, period: .98,
     action: 'Sprint',
-    desc: 'Race the clock over ' + lengths +
+    desc: (lengths === 16 ? 'Historical format. ' : '') + 'Race the clock over ' + lengths +
       ' lengths. The timer runs through surface recoveries at each wall. Pick the moment to push off.',
   }
 }
@@ -392,6 +393,8 @@ export class Dive {
   declare peakDepth: number
   declare sta: boolean
   declare sprint: number
+  declare raceEffort?: RaceEffort
+  readonly raceLimit: number
   declare sled: boolean
   declare gear: Kit
   declare site: DiveSite
@@ -550,6 +553,8 @@ export class Dive {
     this.peakDepth = 0
     this.sta = code === 'STA'
     this.sprint = this.e.speedEvent || 0
+    this.raceLimit = raceLimit(this.sprint, mode, this.rules.name)
+    if (this.sprint) this.raceEffort = new RaceEffort(this.form)
     this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
     // Pool ghosts and recordings made before goggles were separate items.
     this.gear = this.pool && !perks.optic ? legacySwimKit(perks) : perks
@@ -843,7 +848,7 @@ export class Dive {
     // work reduces the speed available later in a long return.
     const fade = this.code === 'CNF' ? .055 * smooth((load - .45) / .55) : 0
     return this.e.speed * (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
-      (1 - .092 * load - fade)
+      (1 - .092 * load - fade) * (this.raceEffort?.pace ?? 1)
   }
   // At a stall the vertical component of drag vanishes, even in a
   // cross-current. The gear screen compares thrust against static lift.
@@ -1204,6 +1209,7 @@ export class Dive {
       this.beginAscent()
     } else if (this.phase === 'wall') {
       this.splits.push(Math.round(this.t * 100) / 100)
+      this.raceEffort?.leave(this.t, this.energy)
       this.laps++
       this.phase = 'swim'
       this.turnAt = this.t
@@ -1249,6 +1255,8 @@ export class Dive {
     this.haze = this.deepStrain = 0
     this.cue('surface')
     this.recordPoint()
+    if (this.raceLimit && this.progress < this.target)
+      this.finish('red', 'Surfaced before the finish pad.')
   }
   get surfaceTime() {
     return this.rules.seconds - this.deadline
@@ -1379,6 +1387,7 @@ export class Dive {
       if (this.count <= 1e-9) {
         this.count = 0
         this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
+        this.raceEffort?.leave(0, this.energy)
         this.v = this.pool ? 0 : 1.15
         this.recordPoint()
         this.cue('top')
@@ -1394,6 +1403,7 @@ export class Dive {
       }
       return
     }
+    if (this.raceLimit) dt = Math.min(dt, this.raceLimit - this.t)
     this.t += dt
     if (this.turnPending && this.t >= 2.34) this.turn()
     if (this.returnCue && this.urgeToTurn(held)) return
@@ -1457,7 +1467,7 @@ export class Dive {
     const resistance = this.kickLoad
     const release = unfoldKick(elapsed)
     const kick = cnf ? this.kickAccent : resistance * release
-    const tempo = 1 + kick * (cnf ? .19 : this.e.style === 'mono' ? 0.64 : 0.78)
+    const tempo = this.raceEffort?.cadence ?? (1 + kick * (cnf ? .19 : this.e.style === 'mono' ? 0.64 : 0.78))
     const pivot = cnf ? 1 : 1 - resistance * (1 - release) * smooth(elapsed / 0.42)
     // The coast lasts the same fraction of a cycle for a quick tap.
     this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 / Math.sqrt(tempo) : 0.45 / tempo)
@@ -1618,8 +1628,10 @@ export class Dive {
       }
     } else {
       const previous = this.pool ? this.d : this.peakDepth
+      const atWall = this.recover
       this.motion(dt, motor, kick)
       if (this.finished) return
+      this.raceEffort?.step(dt, this.d - previous, motor, atWall)
       if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
       const lift = this.code === 'NLT' || this.code === 'SKA'
       // The wall impulse costs effort even with the stroke button up.
@@ -1631,17 +1643,17 @@ export class Dive {
       // simulated pressure strain of being late on a deep turn.
       const brace = this.phase === 'plate'
         ? Math.abs(this.braceLoad) * smooth(this.atPlateTime / .8) : 0
-      const activity = this.recover || this.automatic ? 0 : effort + .32 * brace
+      const activity = atWall || this.automatic ? 0 : effort + .32 * brace
       updateVitals(this, dt, activity)
       // Integrated active work survives a final glide, unlike instantaneous
       // load. Neither the freefall nor a tournament credit adds any work.
       this.workSeconds += dt * activity * this.e.cost * (1 + .24 * this.load)
-      if (this.recover) {
+      if (atWall) {
         this.burn = 0
         this.wallTime += dt
         // A race wall restores what was spent in this race. It cannot
         // refill reserve still owed from an earlier attempt.
-        const recovered = Math.min(this.entryReserve - this.energy, dt * 4.2)
+        const recovered = Math.min(this.entryReserve - this.energy, dt * this.raceEffort.recovery(this.wallTime - dt / 2))
         this.wallCredit += recovered
         this.energy += recovered
       } else {
@@ -1652,7 +1664,8 @@ export class Dive {
         // A loaded fin costs more to keep driving. This follows the
         // existing effort gauge and decays while the avatar coasts.
         const overwork = (this.fitness?.sustained ?? 0) * effort * this.load ** 2
-        const stroke = work * (1 - this.technique * 0.2) + overwork
+        const stroke = work * (1 - this.technique * 0.2) + overwork +
+          (this.raceEffort ? this.raceEffort.surge * effort ** 2 : 0)
         const cold = clamp((23 - this.temperature) / 8)
         const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
         const conditions = 1 + (this.site.current || 0) * .25
@@ -1684,6 +1697,7 @@ export class Dive {
         this.burn = ((time + movement + strain + delay + grip) * ease +
           (dt > 0 ? (descent + extra) / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
+        if (this.recover) this.raceEffort.touch(this.t, this.energy)
         this.watchReserve(dt, this.burn - (dt > 0 ? extra / dt * this.reserveScale : 0))
         if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
       }
@@ -1709,6 +1723,13 @@ export class Dive {
     const last = this.trace.at(-1)
     if (!this.finished && (this.t - last[0] >= 1 - 1e-9 ||
         phases[last[8]] !== this.phase || last[0] === this.t)) this.recordPoint()
+    // Settle the last stroke before awarding a finish. Contact on the
+    // deadline counts. A swimmer still waiting at a wall also times out.
+    if (this.raceLimit && !this.finished) {
+      if (this.d >= this.target) this.finish('white', 'Final wall touched. The clock stopped at the pad.')
+      else if (this.t >= this.raceLimit - 1e-9)
+        this.finish('red', 'Late Finish · ' + clock(this.raceLimit) + ' time limit reached.')
+    }
   }
   motion(dt: number, power: number, kick = 0) {
     if (this.phase === 'plate' || this.phase === 'wall') return
@@ -1831,7 +1852,7 @@ export class Dive {
       }
     }
     const incoming = this.v
-    this.v = clamp(incoming + dt * dv, -2.6, 2.9)
+    this.v = clamp(incoming + dt * dv, -2.6, this.sprint ? 4 : 2.9)
     if (this.phase === 'down') {
       // Assist handles ordinary EQ taps only. Charging the single
       // mouthfill is an explicit player action, even on a sled.

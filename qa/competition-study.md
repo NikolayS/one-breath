@@ -1,0 +1,84 @@
+# Additional freediving times for One Breath
+
+These 46 performances extend the original 22 pairs reviewed in `src/competition-times.ts`. Distances are pool metres or one-way depth. Seconds cover the whole performance. To compute mean speed, divide pool distance or twice the depth by elapsed seconds. Retain hundredths in timed races. The library excludes the approximate Coales and disputed Törőcsik times. The other 44 extend the library to 66 examples in 14 disciplines. Static apnea has no distance to compare.
+
+## Finish rules
+
+The game uses the [2025 CMAS rules, §§1.1.4.8 and 4.2](https://freediveranking.com/assets/CMASPoolRules2025.pdf) for CMAS competition limits of 2, 5 and 10 minutes and final pad contact. The game keeps a shortened countdown and an in-water start. Late finishes earn no points in the game. A meet would rank the athlete last. The [historical 16×50](https://www.fvas.com.ve/wp-content/uploads/2023/03/REGLAMENTO-CMAS-APNEA-INDOOR-2022-ENGLISH.pdf) retains a signal. Other rulesets and training are game variants.
+
+## Pool races
+
+The [CMAS 2024 senior results, Belgrade][24] give matching realized and final times for the selected swimmers. The 800 m performances come from the [2022 Belgrade meet report][22] and agree with the [medal table][medal]. A dash means no entry selected.
+
+| Athlete | 2×50 · 100 m (s) | 4×50 · 200 m (s) | 8×50 · 400 m (s) | 16×50 · 800 m (s) |
+|---|---:|---:|---:|---:|
+| Denis Arshanov | 30.74 | 79.54 | 212.43 | — |
+| Mikhail Drozdov | 32.46 | 79.99 | 205.10 | — |
+| Sofia Strelets | 38.02 | 109.47 | 295.74 | — |
+| Chiara Zaffaroni | 40.78 | 93.03 | 242.09 | 668.68 |
+| Emil Lorenz | 36.62 | 100.68 | 418.20 | — |
+| Derin Toparlak | — | — | — | 577.61 |
+| Jindřiška Zajacová | — | — | — | 745.55 |
+
+A separate [Athens 2025 senior results sheet][25] gives repeat measurements for three of the same athletes. In seconds for 2×50, 4×50 and 8×50 respectively, Arshanov swam **31.43 / 80.59 / 214.99**, Strelets **37.35 / 98.98 / 261.97** and Lorenz **34.22 / 96.49 / 342.31**. Comparing these with 2024 helps separate repeatable pace from race-to-race variation.
+
+The [CMAS rules, §§4.1.3.2 and 4.2.2.2–3][rules] time the race from signal to finish pad and allow recovery at each 50 m wall. These totals include any rest. Neither swimming speed nor wall time can be isolated from them. Zaffaroni’s 16×50 was two years earlier. The 2022 medal table labels 16×50 correctly, although its recap says 16×60 in error. The independent meet report confirms 16 lengths of 50 m.
+
+## Additional competition performances
+
+| Code | Athlete | m | Elapsed | s | Competition and timing source |
+|---|---|---:|---:|---:|---|
+| SKA | Karol Meyer | 61.5 | 1:48 | 108 | [Open Games, Rhodes 2010][meyer], team haul |
+| SKA | Chronis Chlitsios | 80.7 | 2:28 | 148 | [Karpathos 2016, local report][karpathos] and [English account][sym] |
+| CNF | Ashley Futral Chapman | 63 | 3:01 | 181 | [Deja Blue III, Cayman 2012][chapman] |
+| CNF | Alessia Zecchini | 74 | 3:02 | 182 | [Vertical Blue 2021, day 3][zecchini] |
+| DNF | Shell Eisenberg | 132 | 2:48 | 168 | [Kikaha, Hawaii 2016][shell], different swim from her 125 m |
+| DNF | Jackie Dent | 142 | 3:10 | 190 | [Australian Pool Nationals 2016, USA Freediving][dent] |
+| DNF | Claire Paris | 147 | 3:11 | 191 | [AIDA South Florida 2022, morning session][paris] |
+| DNF | Tom Gilmore | 153 | 2:43 | 163 | [Deja Blue 007, Cayman 2016, USA Freediving][gilmore] |
+| DNF | Mateusz Malina | 214 | 4:11 | 251 | [Belgrade 2015, team sponsor’s report][malina] |
+| DYNB | Claire Paris | 182 | 3:07 | 187 | [AIDA South Florida 2022, second session][paris] |
+| DYN | Rebecca Coales | 186 | ~3:00 | ~180 | [Madchester Classic 2014][coales], monofin, reported to whole minutes |
+| DYN | Mikhail Briantsev | 276 | 3:25 | 205 | [Russian federation, 9 July 2024][briantsev], fifth in [CMAS results][24] |
+| DYN | Zsófia Törőcsik | 300 | 4:02 | 242 | [Chengdu 2025, Hungarian federation interview][torocsik]. [Other coverage][other] gives 4:00. Use as an approximate comparison. |
+
+The CNF examples took almost identical time for depths 11 m apart. The DYN 276 m swim averages 1.35 m/s, versus 0.91 and 1.18 m/s in the existing 284 m examples. Pool length and turn count are not documented for every dynamic swim. SKA times include the partner’s work. Individual performances cannot establish population averages.
+
+## Historical record attempts, separate from championship results
+
+| Code | Athlete | m | Elapsed | s | Source and comparability |
+|---|---|---:|---:|---:|---|
+| VWT | Michael Cheesman | 101 | 2:44 | 164 | [Sharm el Sheikh 2010][cheesman], arm-only ascent |
+| VWT | Annelie Pompe | 126 | 3:16 | 196 | [Sharm el Sheikh 2010][pompe], 80 s descent and 116 s monofin ascent |
+| VWT | William Winram | 145 | 3:08 | 188 | [Athlete’s account, 2013][winram], self-powered ascent |
+| NLT | Michael Cheesman | 106 | 2:31 | 151 | [Same record event and day as his VWT][cheesman] |
+| NLT | Tanya Streeter | 160 | 3:26 | 206 | [Guinness, Turks and Caicos 2002][streeter] |
+| NLT | Loïc Leferme | 162 | 3:36 | 216 | [AIDA record reported in 2002][leferme] |
+
+The game uses bifins for VWT and adds manual release for NLT. Keep these examples separate from matched-equipment checks. The published [Carol Schrappe 101 m in 2:26][red] received a red card on that attempt, so it is excluded.
+
+[25]: https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+[24]: https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+[22]: https://us.molchanovs.com/blogs/latest/cmas-freediving-indoor-world-championship-2022
+[medal]: https://www.sportalsub.net/en/cmas-freediving-worlds-indoor-serbia-2022/
+[rules]: https://www.fvas.com.ve/wp-content/uploads/2021/05/005498-1-2021_CMAS_INDOOR_FREEDIVING_COMPETITION_RULES_EN-1.pdf#page=20
+[meyer]: https://www.deeperblue.com/everything-old-is-new-again-skandalopetra/
+[karpathos]: https://www.dimokratiki.gr/19-07-2016/rekor-stous-agones-tis-karpathou/
+[sym]: https://www.sympossio.gr/the-oldest-freediving-principle-in-the-world/
+[chapman]: https://www.deeperblue.com/american-women-break-world-national-records-at-deja-blue-iii/
+[zecchini]: https://www.ilnautilus.it/news/2021-07-17/another-world-record-and-six-national-records-at-the-third-day-of-vertical-blue_85879/
+[shell]: https://www.deeperblue.com/new-us-freediving-record-dnf-shell-eisenberg/
+[malina]: https://www.bandi.pl/blog/polak-mistrzem-swiata-we-freedivingu/
+[coales]: https://freedivers.co.uk/the-3rd-bfa-madchester-classic-freediving-competition-rebecca-coales-breaks-the-uk-dynamic-with-fins-freediving-record/
+[briantsev]: https://freediving.ru/chempionat-mira-po-apnoe-v-bassejne-2024/
+[cheesman]: https://www.deeperblue.com/behind-the-scenes-of-the-new-australian-depth-records/
+[pompe]: https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+[winram]: https://williamwinram.com/index.php/2020/09/10/145-meters-variable-weight-world-record/
+[streeter]: https://www.guinnessworldrecords.com/world-records/freediving-no-limit-%28women%29
+[leferme]: https://www.deeperblue.com/loic-leferme-achieves-162m-in-no-limits/
+[red]: https://www.deeperblue.com/mind-carol-schrappe-continental-record-holder-vwt/
+[dent]: https://usafreediving.com/wp-content/uploads/2018/06/Jackie-Dent-DNF-142.pdf
+[gilmore]: https://usafreediving.com/wp-content/uploads/2018/06/Tom-Gilmore-DNF-153-1.pdf
+[paris]: https://www.deeperblue.com/dr-claire-paris-smashes-two-pan-american-freediving-records/
+[torocsik]: https://www.nvesz.hu/cikk/torocsik-zsofia-vilagrekorder-buvaruszo-ha-jol-csinalja-az-ember-szinte-egy-masik-dimenzioba-kerul-at
+[other]: https://divernet.com/SCUBA-NEWS/FREEDIVING/DYNAMIC-FREEDIVER-FIRST-WOMAN-TO-HIT-300M-MARK/
