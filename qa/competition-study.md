@@ -12,6 +12,21 @@ The last column before the source shows a separate sweep of input choices in the
 
 ## Descent and return
 
+### Compare the two playable return rhythms
+
+Run `bun qa/return-pace.ts --venues` to check paired films. The race and relaxed previews use exactly the same kit and frames through contact. The relaxed preview uses the player’s stroke controller after the first three seconds of the return. The simulation manages speed, fatigue and lift. Playback rate is unchanged.
+
+The five training examples use Dahab in the game. The first three helped select the cadence. An independent reviewer collected the other two before seeing the new comparisons. They are later days from the same athlete, so they give no cross-athlete validation. Both use an in-game plate turn.
+
+| Swim | Logged return | Race | Relaxed |
+| --- | ---: | ---: | ---: |
+| [56.9 m FIM](https://www.freediving.life/blog/fim-comp-training/) | 76 s | 63.47 s | 75.85 s |
+| [55.6 m, disputed discipline](https://www.freediving.life/blog/ctw-comp-training/) | 57 s | 53.52 s | 61.93 s |
+
+The second report describes finning and labels the chart CWT, but also says FIM. Treat the row as a sensitivity check only. The first describes an early turn and current. These previews differ from the fixed-input comparison below in venue, kit and how the diver asks for each stroke.
+
+### Fixed inputs
+
 Run `bun qa/competition-splits.ts > segments.tsv` to compare 11 dives with separate descent and return observations. “Post-touch” includes time at the plate. Trubridge’s 116 m comparison holds the tag for the reported five seconds in every run. His 249 s total comes from [the event coverage](https://www.deeperblue.com/nitsch-and-trubridge-two-world-records/). The script links the source of each split. One comparison uses a disqualified swim solely to study motion.
 
 The reference uses the same avatar and discipline presets as the timing study. “Hold” keeps the control down throughout, “longer glide” adds half a second to each glide on return, and “stock belt” restores the avatar’s default saltwater belt while keeping the reference controls. These are separate sensitivity checks. There is no recorded kit or continuous motion track for these swimmers in the model. A near match on total time can mask missed splits in both directions.

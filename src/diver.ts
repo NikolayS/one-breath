@@ -292,7 +292,10 @@ export class Athlete {
       let clear = PI
       for (let i = 0; i < 16; i++) {
         const bone = i < 8 ? suit.bones.Spine2 : suit.bones.Head, a = i * PI / 4
-        const rim = cam.worldToLocal(root.localToWorld(bone.point(V(.075 * cos(a), .592, .02 + .075 * sin(a)))))
+        // The suit flares out where the collar meets the shoulders.
+        // Cover those two points on the chest without widening the hood.
+        const radius = i === 0 || i === 4 ? .10 : .075
+        const rim = cam.worldToLocal(root.localToWorld(bone.point(V(radius * cos(a), .592, .02 + radius * sin(a)))))
         clear = Math.min(clear, Math.max(Math.atan2(Math.abs(rim.x), -rim.z) - wide, Math.atan2(Math.abs(rim.y), -rim.z) - tall))
       }
       gone = clear < .16

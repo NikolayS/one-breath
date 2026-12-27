@@ -24,7 +24,7 @@ import { shoresAngle } from './bathymetry.ts'
 import { restingCroc } from './steve.ts'
 import { driftPose, driftCamera, floatHead, forestSites, bankRadius, reefSites } from './drift.ts'
 import { forestBank } from './bank.ts'
-import { broadcastShot, cameraPod, escortDepth, hoodHeight, pilot, runPod } from './broadcast.ts'
+import { broadcastShot, cameraPod, escortApproach, escortDepth, hoodHeight, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
 import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
@@ -1426,7 +1426,7 @@ export class DiveScene {
         // Roll the safety swimmer face-down alongside the tube, clear
         // of the departing blade. Ease out if the player turns early.
         const leaving = up && d.best <= meeting + 5
-          ? 1 - smooth(sinceTurn / (1.32 + d.best * .54))
+          ? 1 - smooth(sinceTurn / escortApproach(d))
           : 0
         const tread = up ? Math.max(air, leaving) : 1
         const watch = !ready && !surface
@@ -1718,7 +1718,7 @@ export class DiveScene {
       // By a pool wall, and with a safety diver out at the buoy, the raised
       // hand opens away from the person it is meant for. Keep enough of the
       // water across a phone to hold both.
-      const across = sign && (pool || !official(d)) ? 360/PI*Math.atan((pool ? mix(.60,.64,pose.lane.landing) : .60)/aspect) : 0
+      const across = sign && (pool || !official(d)) ? 360/PI*Math.atan((pool ? mix(.60,.675,pose.lane.landing) : .60)/aspect) : 0
       // A lens that turns back round the face opens the view a little to the
       // sides, until it is lifted off.
       const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
@@ -1926,7 +1926,7 @@ export class DiveScene {
       // On a short swim the escort is still near the buoy. Keep the
       // athlete centred until the escort starts down towards them.
       const arrival = mono && escort && d.best <= meetAt + 5
-        ? .19 + .81 * smooth((atTurn / (1.32 + d.best * .54) - .38) / .31) : 1
+        ? .19 + .81 * smooth((atTurn / escortApproach(d) - .38) / .31) : 1
       if (portrait && mono && passage) {
         const shift = .27 * passage * narrowTeam
         target.x -= shift * sin(bearing)

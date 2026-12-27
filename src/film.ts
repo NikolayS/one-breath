@@ -1,4 +1,6 @@
 import { clipRecorder } from './record.ts'
+import { strokeControl } from './glide.ts'
+import { address, paceComparison } from './routes.ts'
 import { V } from './ocean.ts'
 import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
@@ -250,10 +252,11 @@ export function inspect(s, frames, second) {
 // Share a reproducible dive without reading or mutating the viewer's kit.
 type ReplayPlan = {
   code: string, site: number, target: number, system: string,
+  relaxed?: boolean
   delay?: number, hold?: number, early?: number, camera?: ReplayCamera, cueAt?: number, paused?: boolean
   graph?: SpeedGraph
 }
-export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph }: ReplayPlan) {
+export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph, relaxed = false }: ReplayPlan) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const pool = !!events[code].pool
@@ -278,13 +281,20 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
     }
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
   }
+  relaxed = relaxed && paceComparison(code, target)
   const log = demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
-    system, avatar, delay, hold, early)
-  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, preview: true, lighting: 'Daylight' }
+    system, avatar, delay, hold, early, false, relaxed ? 'relaxed' : specialist ? 'specialist' : 'stock')
+  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, relaxed, preview: true, lighting: 'Daylight' }
 }
 export { publicDemo as ascentDemo }
-export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number, race = false) {
+export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number,
+  race = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock') {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
+  const taps = pace === 'relaxed' ? strokeControl(d) : null
+  let driving = false
+  // A faster catch in the fully equipped preview keeps the hand near
+  // the line. After a long coast, use shorter finishing pulls.
+  const pullPeriod = pace === 'relaxed' ? 2.2 : pace === 'specialist' ? 2.3 : 2.35
   const film = new Film()
   // Nobody reads the prompts of a demonstration.
   d.warned = undefined
@@ -311,10 +321,10 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     const coast = recovery > 0 && returning > 3 && (
       code === 'CWTB' ? (returning - 3) % 1.9 >= 1.9 - .6 * recovery :
       ['CWT', 'FIM', 'VWT'].includes(code) && (returning - 3) % 3.2 >= 3.2 - recovery)
-    // With the water lifting, a pull every 2.35 s down to about 5 m, let go early
-    // for a longer glide in between. A race opponent keeps its pace.
+    // Once the water lifts, shorten the last pulls and release early.
+    // Keep a little closer to the line after a long coast.
     const f = d.cycle % .5
-    const lastPulls = !race && code === 'FIM' && d.d > 6.2 && (returning % 2.35 < .3 || f > .02 && f < .1)
+    const lastPulls = !race && code === 'FIM' && d.d > 6.2 && (returning % pullPeriod < .3 || f > .02 && f < .1)
     const press = d.sta
       ? d.focus < 0.49
       : d.pool
@@ -322,7 +332,19 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
         : d.up
           ? returning >= 0 && (d.finalGlide && lastPulls || !coast && (!d.finalGlide || d.v > -0.14))
           : d.d < 17 || d.v < 0.41
-    d.tick(1 / 90, Boolean(press))
+    // Both paces leave the plate the same way. Then a relaxed diver
+    // lets speed fall before tapping for another full stroke. Use the
+    // actual controls so the catch, work and reserve stay in sync.
+    if (taps && d.up && returning >= 3 && !d.finalGlide) {
+      // Keep the hands working through the heavy part of a deep return.
+      // Below the long freefall, letting each pull die away costs time
+      // and the next catch has to accelerate the body all over again.
+      const next = code === 'FIM' ? .39 + .15 * smooth((d.d - 60) / 25) : .53
+      const push = -d.v < d.maxSpeed * next
+      if (push && !driving) taps.press(d)
+      driving = push
+      taps.tick(d, 1 / 90, push)
+    } else d.tick(1 / 90, Boolean(press))
     if (d.t) phase = d.cycle
     film.take(d, phase)
   }
@@ -628,7 +650,11 @@ export function playFilm(host, state, log, done, bindSound,
       '</div><strong>' +
       (study ? s.code : log.early ? s.code + ' · ' + log.early + '&nbsp;m<br>' + s.site.name
         : log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
-      '</strong><small id="filmFocus"></small></div><div class="filmTrack"><small id="filmInput"></small><small id="filmMissed"></small></div><div class="row">' +
+      '</strong><small id="filmFocus"></small>' +
+      (log.ascentPreview && paceComparison(log.code,log.target) && !log.hold && !log.delay && !log.early ?
+        '<button type="button" id="returnPace" aria-label="Relaxed ascent" aria-pressed="' + !!log.relaxed +
+        '" title="Compare the same return with a different stroke rhythm">' + (log.relaxed ? 'Relaxed' : 'Race pace') + ' ⇄</button>' : '') +
+      '</div><div class="filmTrack"><small id="filmInput"></small><small id="filmMissed"></small></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
         : '') +
@@ -744,6 +770,13 @@ export function playFilm(host, state, log, done, bindSound,
     // Public dive times start at zero, after the short countdown.
     bookmark?.(Number(Math.max(0, now).toFixed(2)), cameraName(copy.view, cinematic, !!scene.followFin),
       !running, graph?.mode())
+  }
+  const paceButton = get('#returnPace')
+  if (paceButton) paceButton.onclick = () => {
+    if (clip?.busy) return
+    location.hash = address('ascent', { ...log, relaxed: !log.relaxed,
+      cueAt: undefined, paused: false, graph: graph?.mode(),
+      camera: cameraName(copy.view, cinematic, !!scene.followFin) })
   }
   function toggle() {
     if (now >= duration) now = start
@@ -1000,7 +1033,7 @@ export function playFilm(host, state, log, done, bindSound,
     else if (log.ascentPreview && !log.early && !log.delay && !log.hold) {
       const stage = phase ? 'Surface' : s.up ? 'Ascent' : s.phase === 'plate' ? 'Plate'
         : s.d >= s.target - 5 ? 'Approach' : s.freefall > .7 && s.drive < .2 ? 'Freefall' : 'Descent'
-      update('.diveHead .label', 'Elite demo · ' + stage)
+      update('.diveHead .label', (log.relaxed ? 'Relaxed · ' : 'Elite demo · ') + stage)
     }
     if (study) update('#formReadout', formReadout(s, scene.player))
     // The words the player saw then, for as long as they still applied.

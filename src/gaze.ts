@@ -164,6 +164,9 @@ export function recoveringFace(rig: Athlete, finish: Finish, t: number, who: Ath
     down = mix(before.down, down, blend)
     convergence = mix(before.convergence, convergence, blend)
   }
+  // A contraction can still be visible as the mouth clears the water.
+  // Let the brow release over the first breath, including on a seek.
+  if (before) focus.value.y = mix(before.brow, focus.value.y, smooth(t / blinkDuration))
   // Tired lids, in bright light. They never go back to wide open.
   const lull = mix(.08, .13, smooth((t - .9) / 1.2))
   const shut = Math.max(before?.blink ?? 0, blink, free * blinks(t, 5, .3), free * look.blink)
@@ -179,9 +182,9 @@ export function glimpse(rig: Athlete, d: Dive, sights: Sight[], after = 0) {
   const look = gaze(rig, d.t, 1, sights)
   // Reconstruct the last effort even after the phase switches to protocol.
   // The eyes can open at their own pace while the gaze turns to the surface.
-  const { want, pull } = mood(d, true)
+  const { want, pull, climb, load } = mood(d, true)
   look.blink = lids(d.t, look.blink, want, pull, after)
-  return look
+  return { ...look, brow: .05 + climb * (.06 + .17 * load) + .22 * pull }
 }
 
 /** The same for whoever looks after them, with an eye on the athlete. */

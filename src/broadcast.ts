@@ -55,6 +55,12 @@ export function escortDepth(turnDepth: number) {
   return Math.min(23, turnDepth * .72)
 }
 
+// Meet a short no-fins ascent during the first pull. The swimmer
+// doesn't have a long blade for the escort to leave room for.
+export function escortApproach(d: {code: string, best: number}) {
+  return 1.32 + d.best * (d.code === 'CNF' ? .54 : .62)
+}
+
 // The tracking and TV cameras follow the same point on the moving hood.
 export function hoodHeight(player: Athlete, site, time: number) {
   const anchor = player.root.position

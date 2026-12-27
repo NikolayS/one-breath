@@ -108,6 +108,13 @@ for (const camera of ['first','side','chase','broadcast','orbit','fin','fin-orbi
 }
 assert.equal(route('#ascent?site=1&code=FIM&target=40&view=fin', 2, sites), null)
 assert.equal(route('#ascent?site=1&code=FIM&target=40&graph=weight', 2, sites), null)
+for (const code of ['CWT','CWTB','FIM','VWT']) {
+  const option = { site:0, code, target:60, system:'AIDA', relaxed:true, camera:'first', cueAt:68, paused:true }
+  assert.deepEqual(route(address('ascent',option), 1, sites), { page:'ascent', option })
+}
+assert.equal(route('#ascent?site=1&code=CNF&target=40&pace=relaxed', 2, sites), null)
+assert.equal(route('#ascent?site=1&code=FIM&target=20&pace=relaxed', 2, sites), null)
+assert.equal(route('#finish?site=4&code=DYN&target=100&pace=relaxed', 2, sites), null)
 assert.equal(route('#finish?site=4&code=STA&target=90&graph=speed', 2, sites), null)
 assert.equal(route('#finish?site=4&code=DYNB&target=100&view=fin-orbit', 2, sites), null)
 for (const extra of ['&early=15', '&delay=1', '&hold=5', '&pause=1', '&at=-7', '&view=unknown'])

@@ -42,6 +42,7 @@ const beyond = -.32
 // them after a way back. Either way the hand that answers clears their hood
 // and its circle stays open to the lens, and to the athlete's own eyes.
 const shoulders = (d: Dive) => direction(d) > 0 ? -.8 : 0
+const returningBuddy = (d: Dive) => d.pool && !official(d) && direction(d) < 0
 
 // Open water in training. There is one way round and one place to stop, for the
 // athlete's own eyes and for every other camera. It stays close to the line, or
@@ -285,7 +286,9 @@ const lensSide = (d: Dive) => d.sta || direction(d) < 0 ? -1 : 1
  * while the hands of both still reach across the water between them. */
 export function pairBearing(d: Dive, root: T.Vector3) {
   const { x, z } = laneEscort(d, root, 1), away = z - root.z
-  const step = 1.3 + .35 * (1 - settled(d))
+  // Looking back up the lane, leave room for the buddy's sculling arm
+  // until the athlete has turned upright and both have settled.
+  const step = 1.3 + (returningBuddy(d) ? .43 : .35) * (1 - settled(d))
   return atan2(away, x) - direction(d) * Math.asin(step / Math.hypot(x, away))
 }
 
@@ -420,6 +423,9 @@ export class Officials {
       // It is all a judge gives, so make it one that can be seen.
       tuckHead: answers && this.judged ? .34 * nodAt(pose.finish.acknowledged) : 0,
       signal: answers && !this.judged ? reply(d) : raise,
+      // With shoulders square on the return length, turn the wrist a
+      // little so the circle stays open through the sway of the chest.
+      signalRoll: answers && returningBuddy(d) ? -.18 : 0,
       mask: !(this.judged && rig === this.lead),
       breath: .3 * (1 - swim) * sin(t * 1.28),
     })

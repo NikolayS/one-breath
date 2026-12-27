@@ -168,6 +168,9 @@ export function shopAddress(slot, brand, query) {
   if (query) params.set('q', query)
   return address('shop', slot) + asQuery(params)
 }
+// Short lines can reach positive lift before the second rhythm starts.
+export const paceComparison = (code: string, target: number) =>
+  target >= 30 && ['CWT','CWTB','FIM','VWT'].includes(code)
 export function address(page, option) {
   if (page === 'surface' && option && typeof option === 'object') {
     const query = new URLSearchParams()
@@ -187,6 +190,7 @@ export function address(page, option) {
     if (option.delay) query.set('delay', option.delay)
     if (option.hold) query.set('hold', option.hold)
     if (option.early) query.set('early', option.early)
+    if (page === 'ascent' && option.relaxed && paceComparison(code,target)) query.set('pace', 'relaxed')
     if (option.cueAt != null) {
       query.set('at', option.cueAt)
       if (option.paused) query.set('pause', '1')
@@ -255,6 +259,8 @@ export function route(hash, current, sites) {
       if (!plan || !allowed.includes(plan.code)) return null
       if (key === 'finish' && ['hold', 'delay', 'early'].some(k => params.has(k))) return null
       const { site, code, target, system } = plan
+      const relaxed = params.get('pace')
+      if (relaxed !== null && (relaxed !== 'relaxed' || !paceComparison(code,target))) return null
       const delay = Number(params.get('delay'))
       if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null
       const hold = Number(params.get('hold'))
@@ -271,6 +277,7 @@ export function route(hash, current, sites) {
       const graph = params.get('graph')
       if (graph !== null && (code === 'STA' || !['speed','10s'].includes(graph))) return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
+        ...(relaxed ? { relaxed:true } : {}),
         ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
         ...(params.has('pause') ? { paused: true } : {}),
         ...(graph ? { graph } : {}),
