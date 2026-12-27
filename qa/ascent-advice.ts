@@ -19,7 +19,7 @@ const say = new Function(...names, new Bun.Transpiler({ loader: 'ts' }).transfor
   'function line() {' + block + '\nreturn { title, hint }}').replace(/^\s*function line\(\) \{/, '').replace(/\}\s*$/, ''))
 
 type Hand = 'held' | 'pairs' | 'short'
-function ascent(code: string, target: number, hand: Hand, rate = 1, mode = 'Training') {
+function ascent(code: string, target: number, hand: Hand, rate = 1, mode = 'Training', touch = true) {
   const training = trainingProfile({ xp: 700, practice: { [code]: 300 }, best: { [code]: target } })
   const d = new Dive({ code, target, site: sites[2], mode, training, perks: loadout(fresh(), events[code], sites[2]).perks }) as any
   const control = strokeControl(d), advice = AscentAdvice && new AscentAdvice()
@@ -39,7 +39,7 @@ function ascent(code: string, target: number, hand: Hand, rate = 1, mode = 'Trai
     const { title, hint } = say(d, d.e, d.phase, false, false, false, false, false, false, false, held,
       d.strokes && d.cycle < d.strokes.until && d.phase === d.strokes.leg, lift,
       !turning && lift > 0 && (d.lineReleased || d.drive < .18) && d.v < -.05, turning, false, false,
-      d.fitness?.sustained > 0 && d.load > .72, { matches: true }, rate, () => turning, advice, { now: () => real * 1000 },
+      d.fitness?.sustained > 0 && d.load > .72, { matches: touch }, rate, () => turning, advice, { now: () => real * 1000 },
       0, false, false, null, null, false, 0, null, turnAge, pretty, clock, snorkelLead, () => false, {})
     const last = lines.at(-1)
     if (last?.title === title && last.hint === hint) last.to = real
@@ -64,4 +64,28 @@ for (const [code, target] of [['CWTB', 15], ['CWTB', 10], ['CWT', 40], ['FIM', 2
     for (const l of spoken) if (/final ascent|surfacing|get ready/i.test(l.title + l.hint)) assert(l.d <= 5, 'Too early at ' + l.d.toFixed(1) + ' m\n' + all)
     if (mode === 'Training' && rate === 1) assert(spoken.some(l => /final ascent/i.test(l.title)), 'Nothing about the finish\n' + all)
   }
+// The glide meter asks for one pull at a time, so no line asks to hold the button.
+// That goes for both modes, for keys and touch, and after a turn on the way down.
+for (const touch of [true, false]) {
+  const tap = touch ? 'Tap Pull' : 'Tap Space to pull'
+  for (const mode of ['Training', 'Competition']) for (const hand of ['pairs', 'held', 'short'] as const) {
+    const lines = ascent('FIM', 25, hand, 1, mode, touch), all = lines.map(l => l.title + ' · ' + l.hint).join('\n')
+    assert(!/\bhold\b/i.test(all), 'Asks to hold the line · ' + mode + '\n' + all)
+    if (mode === 'Training') assert(lines.some(l => l.hint === tap + ', glide, then tap again.'), 'The rhythm is not explained\n' + all)
+  }
+  const line = (code: string, mode: string, extra: object) => {
+    const d = new Dive({ code, target: 40, site: sites[2], mode, training: trainingProfile() }) as any
+    d.strokes = strokeControl(d)
+    Object.assign(d, { phase: 'up', d: 20, t: 40, v: 0, turnAt: 38, energy: 60 }, extra)
+    return say(d, d.e, d.phase, false, false, false, false, false, false, false, false, false, 0, false, false, false, false, false,
+      { matches: touch }, 1, () => false, new AscentAdvice(), { now: () => 0 }, 0, false, false, null, null, false, 0, null,
+      turnAge, pretty, clock, snorkelLead, () => false, {})
+  }
+  for (const mode of ['Training', 'Competition']) for (const extra of [{ gaveInAt: 38 }, { fillStop: 'empty', tag: false }]) {
+    assert.equal(line('FIM', mode, extra).hint, tap + ', glide, then tap again.', JSON.stringify(extra))
+    assert(line('CWT', mode, extra).hint.startsWith(touch ? 'Hold Kick ' : 'Hold Space to kick '), 'Fins lost their prompt')
+  }
+  assert.equal(line('FIM', 'Competition', { turnAt: 20 }).title, tap)
+  assert.equal(line('CWT', 'Competition', { turnAt: 20 }).title, touch ? 'Hold Kick' : 'Hold Space to kick')
+}
 console.log('PASS · One readable instruction for each part of the way up')

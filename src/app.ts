@@ -2420,7 +2420,7 @@ function drawHud() {
       : 'Gliding to the buoy. ' + d.rules.name + ' surface protocol next.'
   } else if (d.up && d.gaveInAt != null && d.t - d.turnAt < 3) {
     title = 'Your diver turned to breathe'
-    hint = 'Hold Space to ' + e.action.toLowerCase() + ' all the way up.'
+    hint = advice.swim(d, ' all the way up')
   } else if (d.earlyTurn && !d.sled && turnAge(d) < 1.12) {
     title = 'Turning on the line'
     hint = held || d.strokes?.queued || d.strokes?.until > d.cycle ? 'First stroke queued' :
@@ -2485,7 +2485,7 @@ function drawHud() {
       (d.tag ? ' and regain upward speed.' : ' before you sink back to the turn depth.')
   } else if (d.up && d.fillStop && turnAge(d) < 3) {
     title = d.fillStop === 'empty' ? 'Early turn · Mouthfill empty' : 'Early turn · No mouthfill'
-    hint = 'Hold Space to ' + e.action.toLowerCase() + ' back to the surface.'
+    hint = advice.swim(d, ' back to the surface')
   } else if (d.stalled > 2.5) {
     title = d.up ? 'Ascent stalled' : 'Descent stalled'
     hint = 'Full effort with no progress. Safety team standing by.'
@@ -2498,7 +2498,7 @@ function drawHud() {
   } else if (d.up && d.opts.mode === 'Training') {
     ({ title, hint } = advice.next(d))
   } else if (!held && !stroking && !d.automatic && !rising && (d.up ? -d.v : d.v) < 0.3) {
-    title = 'Hold Space to ' + e.action.toLowerCase()
+    title = (d.code === 'FIM' ? 'Tap' : 'Hold') + ' Space to ' + e.action.toLowerCase()
     hint = pool
       ? 'Reach the end of the lane.'
       : d.up
@@ -2527,7 +2527,7 @@ function drawHud() {
   if (touchHints.matches) {
     const touchText = (v) =>
       v
-        .replace(/Hold Space to (kick|pull|stroke|sprint|swim|lift|haul)/i, 'Hold ' + e.action)
+        .replace(/(Hold|Tap) Space to (kick|pull|stroke|sprint|swim|lift|haul)/i, '$1 ' + e.action)
         .replace('Hold Space to raise focus', 'Hold Focus to raise the gauge')
         .replace('Release Space', 'Release Focus')
         .replace('Tap E to equalize.', 'Equalize when the gauge turns gold.')
