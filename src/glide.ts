@@ -12,6 +12,8 @@ export function strokeControl(d) {
 // A swimmer in rhythm taps a little before the stroke has run out. Seconds of
 // the dive, so the same part of a stroke counts at any game speed.
 const early = .7
+// Seconds that a call for a pull has to stay up to be read and answered.
+const answerable = .5
 
 class StrokeControl {
   declare training: boolean
@@ -32,6 +34,9 @@ class StrokeControl {
   declare rest: number | null
   // Free-immersion pulls that caught a glide.
   declare timed: number
+  // Whether this glide calls for a pull. Settled once, as the moment comes, so
+  // the call can't flash up just before the water takes over. None until then.
+  declare calls: boolean | null
 
   constructor(d) {
     this.training = !d.sled && d.opts.mode === 'Training'
@@ -46,7 +51,7 @@ class StrokeControl {
   reset() {
     this.until = this.distance = 0
     this.armed = false
-    this.leg = this.tapped = this.rest = null
+    this.leg = this.tapped = this.rest = this.calls = null
   }
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
@@ -94,9 +99,12 @@ class StrokeControl {
     this.rest = 0
     if (share >= wellTimed) this.timed++
   }
-  // A press right now would catch the glide. Where the water does the rest of the
-  // way up, nothing asks for another pull.
+  // A press right now would catch the glide, and there is time to ask for it.
   timely(d) {
+    return !!this.calls && this.ripe(d)
+  }
+  // Where the water does the rest of the way up, nothing asks for another pull.
+  ripe(d) {
     return d.code === 'FIM' && !d.liftedHome && this.rest != null && this.leg === d.phase && d.cycle >= this.until &&
       !this.turning(d) && !this.wavering(d) && timing(d, this.rest) >= wellTimed
   }
@@ -150,6 +158,9 @@ class StrokeControl {
     d.tick(dt, active, held)
     if (active) this.rest = 0
     else if (this.rest != null) this.rest += dt
+    if (!this.ripe(d)) this.calls = null
+    // A glide only slows down, so the lift is at least this far away.
+    else this.calls ??= !d.up || !d.liftsAt(d.depth + answerable * d.v)
     // The last warning is a new question. An older tap is no answer to it.
     if (d.returnCue === 2 && cue !== 2) this.tapped = null
     // During a freefall recovery the previous stroke can still park

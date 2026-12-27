@@ -703,9 +703,12 @@ export class Dive {
       : unfoldKick(turnAge(this)))
   }
   get finalGlide() {
+    return this.up && this.liftsAt(this.depth)
+  }
+  liftsAt(depth: number) {
     // Lift in the denser lower layer can reverse in fresh water above it.
     const layer = waterColumn(this.site.id)
-    return this.up && (!layer || this.depth <= layer.salt - (layer.half ?? 0.94)) && this.buoyancy >= 0
+    return (!layer || depth <= layer.salt - (layer.half ?? 0.94)) && this.buoyancyAt(depth) >= 0
   }
   // A lift bag or a teammate does the work. Easing off only costs time.
   get hauled() {
