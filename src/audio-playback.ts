@@ -33,6 +33,11 @@ export class AudioPlayback {
     host.addEventListener('pagehide', () => this.leave(), options)
   }
 
+  // Reading mixer can retry recovery. The opt-in device check must only
+  // observe the clock, including while the game is waiting for a tap.
+  get clockTime() {
+    if (this.session && !this.held && !this.busy && !this.blocked) return this.sea?.c.currentTime
+  }
   get waiting() { return this.blocked }
 
   // Sound came back a moment ago. A finger already on its way to "Resume

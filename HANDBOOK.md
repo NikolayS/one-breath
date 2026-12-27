@@ -543,6 +543,8 @@ The exit code is 0 only when every required case passed. It is 1 if one failed, 
 
 The report repeats the lines that need watching. The sharpest edge overhead at Amed was 12 on an Apple M5, and 12 is the most the check allows. Look at the scene if it fails there, and don’t raise the limit to pass.
 
+To check a phone, open [the buoy](https://freediver.dev/?check=phone#surface-0?code=CWTB&target=10) or [a free swim](https://freediver.dev/?check=phone#float-2) and expand **Device check** in the pause menu. It shows the build, time from starting the scene to its first animation frame, and frame intervals by phase. An interval over 20.5 ms counts as slow. The initial page download and time spent paused are excluded. The audio counter records when the browser clock advances again after a background pause. Listen for the result yourself. These readings stay in memory for one dive. Reopen the game without `?check=phone` to remove the panel.
+
 Simulated interruptions and touches can’t replace a phone. Before a release, take a call or switch apps during a dive on a real iPhone and Android phone, listen for the sound to return, and play a dive with two thumbs.
 
 - `bun run test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 71 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.

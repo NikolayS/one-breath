@@ -173,6 +173,7 @@ suite([
   'rope-clearance',
   'play-focus',
   'audio-playback',
+  'device-check',
   'audio-lifecycle',
   'deep',
   'fill-depth',

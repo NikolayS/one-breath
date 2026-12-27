@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { DeviceCheck } from '../src/device-check.ts'
+
+// The first callback after a background pause seeds both clocks.
+// Only a later advancing audio context counts as a return.
+const check = new DeviceCheck(124, '57c6fd02')
+const surface = { d: 0, target: 10, up: false, pool: false, phase: 'ready' as const }
+const down = { ...surface, phase: 'down' as const }
+const up = { ...down, d: 9.8, phase: 'up' as const, up: true }
+assert.equal(check.report(), '')
+check.observe(1100, surface, false, true, false, 0)
+check.observe(1116, surface, false, true, false, .012)
+check.observe(1168, down, false, true, false, .056)
+check.observe(1184, { ...down, d: 2.5 }, false, true, false, .081)
+check.observe(1200, { ...down, d: 3 }, false, true, false, .088)
+check.observe(1216, up, false, true, false, .101)
+const start = check.report().replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+assert.match(start, /Build 57c6fd02/)
+assert.match(start, /first frame 976 ms/)
+assert.match(start, /Surface 62.5 fps 16.0 ms worst · 0\/1 slow/)
+assert.match(start, /Entry 29.4 fps 52.0 ms worst · 1\/2 slow/)
+assert.match(start, /Descent 62.5 fps/)
+assert.match(start, /Turn 62.5 fps/)
+assert.match(start, /clock advancing/)
+check.suspend(true)
+check.suspend(true)
+check.observe(32000, up, false, true, true)
+assert.match(check.report(), /waiting for tap/)
+check.observe(32016, up, false, true, false, .105)
+assert.match(check.report(), /Audio returns · 0/)
+check.observe(32032, { ...up, d: 7 }, false, true, false, .121)
+assert.match(check.report(), /Background pauses · 1 · Audio returns · 1/)
+assert.match(check.report(), /Resume sound shown · yes/)
+for (let i = 1; i <= 34; i++) check.observe(32032 + 16 * i, up, false, true, false)
+assert.match(check.report(), /clock stalled/)
+check.suspend(false)
+check.observe(95000, surface, true, false, false)
+check.observe(95016, surface, true, false, false)
+assert.match(check.report(), /Swim<[^]*?62.5 fps/)
+assert.match(check.report(), /Sound · muted/)
+assert.doesNotMatch(check.report(), /\d{4,}\.\d ms worst|NaN|Infinity/)
+const fresh = new DeviceCheck(0, 'not-a-version')
+fresh.observe(1, surface, false, true, false)
+fresh.observe(810, surface, false, true, false)
+assert.match(fresh.report(), /Sound · not started/)
+assert.doesNotMatch(fresh.report(), /clock stalled|not-a-version/)
+console.log('PASS · Frame intervals at entry and turn, paused and muted clocks, interruption and recovery')

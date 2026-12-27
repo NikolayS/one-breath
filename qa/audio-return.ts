@@ -145,7 +145,8 @@ try {
     await page.setViewportSize(size)
     const water = [Math.round(size.width * 0.487), Math.round(size.height * 0.425)] as const
     // Keep stored mute choices from one case out of the next.
-    await page.goto(origin + '/?test=' + name.replace(' ', '-') + '#' + hash)
+    const diagnostic = name === 'wide surface'
+    await page.goto(origin + '/?test=' + name.replace(' ', '-') + (diagnostic ? '&check=phone' : '') + '#' + hash)
     const speaker = page.locator('#game :is([data-do=audioGame], #playSound)')
     // The top of a dive has no room for the speaker on a phone, unless the
     // sound is lost. To mute, the player pauses.
@@ -340,6 +341,16 @@ try {
       await background()
       await foreground()
       await page.locator('[data-do=resume]').waitFor()
+      const report = page.locator('#deviceCheck')
+      assert.equal(await report.count(), Number(diagnostic))
+      if (diagnostic) {
+        const text = await report.textContent()
+        assert.match(text, /Surface[^]*?fps/)
+        assert.match(text, /Audio returns · [1-9]/)
+        assert.match(text, /Resume sound shown · yes/)
+        await report.locator('summary').tap()
+        assert(await report.evaluate(e => e.scrollWidth <= e.clientWidth + 1))
+      }
       assert.equal((await read()).gain, 0)
       await page.locator('[data-do=resume]').tap()
       assert((await read()).gain > 0)
