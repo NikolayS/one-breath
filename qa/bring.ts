@@ -7,7 +7,7 @@ import { key, readSave, restoreProfile } from '../src/profile.ts'
 import { applyRestore, markAfterFailure, planRestore } from '../src/restore.ts'
 import { SharedSave } from '../src/tabs.ts'
 import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
-import { buy, extendKit, fresh, gear } from '../src/equipment.ts'
+import { buy, extendKit, fresh, gear, noteSpent } from '../src/equipment.ts'
 import { pots } from '../src/cups.ts'
 import type { PlayerState } from '../src/equipment.ts'
 
@@ -86,6 +86,42 @@ const cleared = joinBackup(debt, file(debt), none)
 assert.deepEqual([cleared.profile.credits, cleared.returned], [100, ['1-1']])
 assert.deepEqual([player(), old, player({ surveys: { '0-1': mark(1, 1) } }), first].map(hasProgress), [false, true, true, true])
 console.log('PASS · The same file can come twice, with no debt and no free gear')
+
+// A photo from the first versions paid 90 for its one star, and its mark says
+// nothing about that. The file comes twice, after a reload, and after a restore
+// of what was joined. The photo is there once and paid once.
+const pioneerFile = () => readBackup(JSON.stringify({ app: 'one-breath', version: 1, savedAt: 1, photos: { '0-0': jpeg('L') },
+  profile: { credits: 1250 + 10 + 90, logs: [dive(12, 200)], surveys: { '0-0': mark(1, 1) } } }))
+const reload = (s: PlayerState) => player(JSON.parse(JSON.stringify(s)))
+// Here without the photo, with it at today's pay, and with a better one.
+for (const [mine, more] of [[undefined, 90], [{ ...mark(1, 7), paid: 20 }, 70], [{ ...mark(3, 7), paid: 130 }, 0]] as const) {
+  const begun = player({ credits: 1250 + (mine?.paid || 0), surveys: mine && { '0-0': mine } })
+  let round = joinBackup(begun, pioneerFile(), () => mine ? jpeg('M') : '')
+  const total = begun.credits + 10 + more
+  for (let i = 0; i < 4; i++) {
+    const { profile, photos } = round, how = 'Round ' + i + ', photo here: ' + mine?.stars
+    assert.equal(profile.credits, total, how)
+    assert.deepEqual([Object.keys(profile.surveys), photos.length, profile.logs.length], [['0-0'], 1, 1], how)
+    if (i || mine) assert.equal(profile.surveys['0-0'].paid, Math.max(90, mine?.paid || 0), how)
+    // The second round comes after a restore of all of it, the others after a reload.
+    const now = i === 1 ? player(file(profile, { '0-0': photos[0][1] }).profile) : reload(profile)
+    round = joinBackup(now, pioneerFile(), () => photos[0][1])
+  }
+}
+// What gear cost goes along in a file, also if today's price is another one.
+{
+  const buyer = player({ credits: 3000 }), item = gear.find(g => g.id === '1-1')
+  assert(buy(buyer, '1-1'))
+  item.price -= 300
+  try {
+    const { profile } = file(buyer), empty = joinBackup(player(), file(buyer), none).profile
+    assert.deepEqual([profile.spent, empty.spent, empty.credits], [{ '1-1': price }, { '1-1': price }, 3000 - price])
+    assert.deepEqual(joinBackup(empty, file(buyer), none).profile.credits, 3000 - price)
+    for (const evil of ['1', -5, null, {}, 1e999]) assert.equal(readBackup(JSON.stringify({ app: 'one-breath', version: 1, savedAt: 1, photos: {},
+      profile: { ...buyer, spent: { '1-1': evil, x: 1 } } })).profile.spent, undefined, 'Not a price: ' + evil)
+  } finally { item.price = price }
+}
+console.log('PASS · A photo of the first versions and the price of gear count once, however often a file comes')
 
 // The first published version had no training, a silent default and films
 // with 11 columns. Every dive counts, and the next goal is within reach.
@@ -203,3 +239,43 @@ const better = file(player({ surveys: { '0-2': mark(3, 99) } }), { '0-2': jpeg('
 assert.deepEqual(joinBackup(viewer, better, readPhoto).photos, [['0-2', jpeg('T')]])
 assert.equal(readPhoto('0-2'), jpeg('S'))
 console.log('PASS · A failed join and a mere look both leave everything in place')
+
+// Storage of any size, for a restore and for keeping both, with replays and a
+// photo on either side. The player agreed to what is left out. The save that
+// follows leaves out neither more nor less, and the file has all of it still.
+let short = 0
+const shop = gear.filter(g => g.price).map(g => g.id), long = Array.from({ length: 200 }, (_, i) => [i * 50, 100, 0, 900, 0, 0, i < 100 ? 0 : 2, 0, 0, i * 5, 1])
+const count = (s: PlayerState) => [s.logs.length, s.logs.filter(l => l.film?.length).length, s.logs.filter(l => l.trace?.length).length]
+for (const together of [false, true]) for (let quota = 6000; quota < 90000; quota += 1013) {
+  const disk = globalThis.localStorage = new Shelf(quota), text = JSON.stringify({ credits: 50, logs: [dive(11, 9000, { film: long })] })
+  try { disk.setItem(key, text); disk.setItem(photoKey('0-1'), jpeg('H')) } catch { continue }
+  const state = player(readSave(text).saved), save = new SharedSave(state, text, () => disk)
+  const incoming = file(player({ credits: 9000, owned: shop, surveys: { '0-2': mark(2, 5) },
+    logs: [dive(14, 300, { film: long }), dive(13, 200, { film: long })] }), { '0-2': jpeg('T') })
+  const whole = [together ? 3 : 2, together ? 3 : 2, together ? 3 : 2]
+  const joined = together ? joinBackup(save.whole(state), incoming, readPhoto) : incoming
+  const next = together ? joined.profile : noteSpent({ ...player(incoming.profile), restored: 1e12 })
+  assert.deepEqual(count(next), whole)
+  const plan = planRestore(disk, next, joined.photos)
+  assert.equal(disk.getItem(key), text, 'A plan writes nothing')
+  if (!plan) continue
+  assert(applyRestore(disk, plan))
+  for (const k in state) delete state[k]
+  Object.assign(state, next, { logs: plan.logs })
+  save.restart(state)
+  assert(save.write(state))
+  const { films, graphs, photos } = plan.omitted, stored = JSON.parse(disk.getItem(key))
+  assert.deepEqual(count(stored), [whole[0], whole[1] - films, whole[2] - graphs], 'Other than promised, ' + quota)
+  assert.equal([...disk.data.keys()].filter(k => k.startsWith('abyss.survey')).length, joined.photos.length - photos)
+  assert.equal(stored.credits, next.credits)
+  if (films) short++
+  // The same file again still says what is missing here, and doesn't pretend.
+  if (films) {
+    const again = joinBackup(save.whole(state), incoming, readPhoto), second = planRestore(disk, again.profile, again.photos)
+    assert.deepEqual([again.profile.credits, again.profile.logs.length], [next.credits, whole[0]])
+    assert(second.omitted.films > 0, 'A replay that has no room seems to be back, ' + quota)
+  }
+  assert.deepEqual(count(incoming.profile), [2, 2, 2], 'The file lost a replay')
+}
+assert(short > 10, 'Storage was hardly ever short: ' + short)
+console.log('PASS · With little room, what is left out is what the player was told, ' + short + ' times')
