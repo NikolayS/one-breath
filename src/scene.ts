@@ -14,7 +14,7 @@ import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
 import { type Sight, creatures, liveFace, sightline, watchful } from './gaze.ts'
-import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, roundFront, turnTo } from './observer.ts'
+import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -1827,7 +1827,7 @@ export class DiveScene {
         mix(mix(profileView, earlyAngle, earlyView), pool ? this.poolBearing(water) : PI / 2 - .24, approachView)
         // Training keeps its course until the lens is out of the water. A turn
         // on the way up would leave out the other divers down there.
-        - (pool || official(d) ? this.beside() * water.approach : 0)
+        - (pool || official(d) ? this.beside(water) * water.approach : 0)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
       // Look past the near arm to the open sand, then follow the swimmer up.
@@ -2182,12 +2182,15 @@ export class DiveScene {
     return this.officials?.lead ?? (this.dive.pool ? undefined : this.safety)
   }
   /** How far the finish camera moves round, to look past the shoulder of the
-   * person who is answered and never through them. */
-  beside() {
+   * person who is answered and never through them. In a pool a wide screen
+   * sees the two of them from the same bearing as a phone held upright. */
+  beside(water) {
     const { dive: d } = this
     const wide = this.w > this.h
     if (d.drift || d.sta || d.pool && !wide || !this.answering) return 0
-    return d.pool ? .42 * Math.sign(this.player.root.position.z || 1) : official(d) ? wide ? .82 : .74 : outside.orbit
+    const { position } = this.player.root
+    if (d.pool) return this.rescue || restsAhead(d) ? .42 * Math.sign(position.z || 1) : laneBearing(this, water) - pairBearing(d, position)
+    return official(d) ? wide ? .82 : .74 : outside.orbit
   }
   /** Room beside the athlete on a phone in a pool, for the one who gets the
    * sign. In a rescue the helper is right at their shoulder instead. */
@@ -2278,7 +2281,7 @@ export class DiveScene {
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
       (dahab ? .12 : .346) * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest) +
-      (d.pool ? 0 : finish * this.beside())
+      (d.pool ? 0 : finish * this.beside(water))
     // Start at water level. Rise with the recovering swimmer so the
     // lane number and the rail clear the fingers before the OK signal.
     const judgeView = d.pool && !d.sprint && !d.sta ?
