@@ -3,6 +3,7 @@ import { SurfaceSwim, forestSites, bankRadius, logAt } from '../src/drift.ts'
 import { forestBank } from '../src/bank.ts'
 import { restingCroc } from '../src/steve.ts'
 import { Dive } from '../src/engine.ts'
+import { advanceRest } from '../src/surface.ts'
 import { sites } from '../src/world.ts'
 import { reefGarden } from '../src/architecture.ts'
 import {
@@ -551,6 +552,42 @@ console.log('60 complete camera handoffs and interrupted releases passed.')
   assert(s.gaze === gaze && view.angleTo(w.camera.quaternion) < 1e-5)
 }
 console.log('Steering, distance ahead, first-person and paused orbit passed.')
+
+// Swim out face down in Dahab, then look back past the rim. With the
+// camera below the mask, aiming at the reef used to crop the whole head.
+for (const [width, height] of [[960, 540], [390, 844], [844, 390]]) {
+  const w = cameraScene(0), cam = w.camera
+  const d = w.dive = new Dive({ code: 'CWTB', site: sites[1], target: 10 })
+  w.w = w.host.clientWidth = width
+  w.h = w.host.clientHeight = height
+  cam.aspect = width / height
+  cam.updateProjectionMatrix()
+  w.time = 0
+  w.render(0)
+  const s = d.drift = new SurfaceSwim(d, w)
+  w.reset()
+  d.snorkeling = true
+  const turn = (i: number) => .5 - .5 * Math.cos(Math.min(1, (i - 390) / 150) * Math.PI)
+  const last = cam.quaternion.clone()
+  const step = (swim: boolean) => {
+    advanceRest(d, 1 / 30)
+    w.yaw = s.advance(1 / 30, swim, w.yaw)
+    w.render(1 / 30)
+  }
+  for (let i = 0; i < 75; i++) step(false)
+  for (let i = 0; i < 555; i++) {
+    if (i > 390) w.rotate(4.15 * (turn(i) - turn(i - 1)) / .006, 0)
+    if (i) step(i <= 390)
+    cam.updateMatrixWorld()
+    const at = width + '×' + height + ' frame ' + i
+    if (i) assert(last.angleTo(cam.quaternion) < Math.PI / 60, 'Sudden camera swing at ' + at)
+    last.copy(cam.quaternion)
+    for (const x of [-.1, .1]) for (const y of [0, .17]) for (const z of [-.09, .13]) {
+      const p = w.player.head.localToWorld(V(x, y, z)).project(cam)
+      assert(p.z < 1 && Math.abs(p.x) < .9 && Math.abs(p.y) < .82, 'Cropped hood at ' + at)
+    }
+  }
+}
 
 // A moving neck can stay clear while a long blade passes through the
 // shoreline. Test the flexed vertices at full extension through a U-turn.

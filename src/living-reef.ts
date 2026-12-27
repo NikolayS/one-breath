@@ -29,7 +29,7 @@ export type Planted = { form: Form, at: T.Vector3, size: number, matrix: T.Matri
 // steep walls of the Blue Hole such mounds looked like loose pebbles. There a
 // bush, a net, a shelf and a low knoll take over, all of them grown from a
 // foot inside the rock, and staghorn where a swimmer comes close.
-type Shape = Form | 'mound' | 'tuft' | 'stag' | 'bush' | 'net' | 'shelf' | 'knoll'
+type Shape = Form | 'mound' | 'tuft' | 'cluster' | 'stag' | 'bush' | 'net' | 'shelf' | 'knoll'
 export function colony(form: Shape, low: boolean, lean = false) {
   const position: number[] = [], normal: number[] = [], growth: number[] = [], bud: number[] = [], index: number[] = []
   const rng = randGen(61+19*forms.indexOf(form as Form)), p = V(), n = V(), d = V(), u = V(), v = V()
@@ -122,6 +122,24 @@ export function colony(form: Shape, low: boolean, lean = false) {
         blade(from,go,.17*r,face.set(cos(b+.9)*cos(tilt),.5+sin(tilt),sin(b+.9)*cos(tilt)),.48,1,.66)
       }
     }
+  } else if (form === 'cluster') {
+    // Broad bases fuse before the branch tips reach the surface. Let a
+    // cluster fill the spaces between taller colonies on the shallow lip.
+    const arms = lean ? 6 : 10, sides = lean ? 6 : 8
+    const bulge = (a: number, j: number) => 1+.12*sin(3*a+2*j)+.11*sin(5*a+1)
+    lathe([[.81,-.31,.10,.04,.14],[.79,.22,.62,.49,.45]],sides,V(),bulge,.73,2.15)
+    for (let k=0;k<arms;k++) {
+      const a=k*2.39996+.42*rng(), r=sqrt((k+.06)/arms)
+      const radial=V(cos(a),0,sin(a)), size=lean ? .105 : .087
+      const base=radial.clone().multiplyScalar(.53*r), tip=radial.multiplyScalar(.90*r)
+      base.y=.12+.10*(1-r)
+      tip.y=.73-.23*r+.32*rng()
+      limb(base,tip,size*1.23,size*.7,3,.26,1,.46,.96)
+      if (k%4===0) continue
+      const fork=base.clone().lerp(tip,.51)
+      const bud=fork.clone().add(V(.19*cos(a+1.4),.22+.12*rng(),.19*sin(a+1.4)))
+      limb(fork,bud,.85*size,.47*size,3,.46,1,.48,.88,'point')
+    }
   } else if (form === 'stag') {
     // The same stand seen from an arm's length or two: round branches that fork
     // near their ends.
@@ -153,7 +171,7 @@ export function colony(form: Shape, low: boolean, lean = false) {
     // A plate that widens out of the wall like a bracket. Its back edge is in
     // the stone. The two fans meet on a common outline on lighter meshes.
     // Keep two normals there, but bend both by exactly the same amount.
-    const whole = !low && !lean, sides = low ? 7 : lean ? 10 : 13, wave = 6*rng(), first = position.length/3
+    const whole = !low && !lean, sides = lean ? (low ? 7 : 10) : (low ? 10 : 17), wave = 6*rng(), first = position.length/3
     const rim = (a: number) => 1+.10*sin(2*a+wave)+.09*sin(3*a+2*wave)+(low ? 0 : .07*sin(5*a-wave))
     for (let under = 0; under < 2; under++) for (let k = 0; k < sides; k++) {
       const a = TAU*(k+.16*sin(2.4*k+wave))/sides, w = .92*rim(a)
@@ -263,7 +281,7 @@ export function colony(form: Shape, low: boolean, lean = false) {
 const lipRange = 9, outerLip = 18
 const dry = 'if(mirrorPass>.5&&p.y<-.01) discard;'
 const material = (w) => new T.ShaderMaterial({
-  uniforms: w.sea.u,
+  uniforms: w.arch?.userData?.growth ? { ...w.sea.u, ...w.arch.userData.growth } : w.sea.u,
   // At the Blue Hole flat twigs are looked at from the line, from the swim above
   // and from the Gulf. Seen from behind they were not there.
   side: glare(w).PALE_GROUND ? T.DoubleSide : T.FrontSide,
@@ -290,6 +308,24 @@ void main(){
   if(kind<1.5){
     vec2 bent=6.283*lot(root+5.);
     shape+=G.y*(kind<.5?vec3(.16,.13,.16):vec3(.08,.05,.08))*sin(2.7*position.zxy+vec3(bent,bent.x+bent.y));
+    if(kind<.5&&root.y>-3.5){
+      // A low cushion and a narrow branching head can spring from
+      // the same stock. Keep the feet fixed, including on a slope.
+      float crown=smoothstep(-.1,.46,position.y);
+      float stock=.5+.5*cos(bent.x+2.*bent.y);
+      shape.xz*=1.+crown*(.22-.32*stock);
+      shape.y*=1.+crown*(.38*stock-.29);
+    }
+  }
+  // Tables have a scalloped edge, with adjacent shelves curling in
+  // different directions. Both surfaces still meet along the same rim.
+  if(kind>.5&&kind<1.5){
+    vec2 salt=lot(root+7.);
+    vec2 fan=position.xz-vec2(0.,.36);
+    float r=length(fan);
+    float nick=sin(12.*fan.x+7.*salt.x)*sin(7.*fan.y+6.*salt.y);
+    shape.xz+=fan*(.105*nick-.045);
+    shape.y+=r*(.086*nick+.11*fan.x*(salt.y-.5));
   }
   // On the lip they come up out of the stone as a swimmer comes near. From the
   // line the rim there has gone into the water behind it.
@@ -331,7 +367,7 @@ void main(){
   }
   #ifdef PALE_GROUND
   float ledge=reefTop*smoothstep(-12.,-4.,root.y);
-  vec3 chalk=mix(flesh,vec3(.38,.41,.39),.20);
+  vec3 chalk=mix(flesh,vec3(.38,.41,.39),.41);
   flesh=mix(flesh,chalk*mix(.44,.92,smoothstep(.08,.80,G.y)),ledge);
   G.z*=mix(1.,.72+.24*G.y,ledge);
   #endif
@@ -347,6 +383,10 @@ void main(){
 }`, fragmentShader: common.replace(dry,'')+`
 varying vec3 P,N,G,flesh;
 varying vec2 own,B,sunny,rough;
+#ifdef PALE_GROUND
+uniform sampler2D livingStone;
+uniform float grainReady,reefTop;
+#endif
 #define sunPatch(p) sunny.x
 #define caustic(p) sunny.y
 `+reefSkin+lipCover+`
@@ -394,6 +434,37 @@ void main(){
     skin=mix(mix(flesh,vec3(.93,.84,.80),.68),flesh*(.72+.6*(pixel<.01?noise(q*70.):.5)),smoothstep(.05,.42,G.y))*mix(1.,.66+.50*knob,fine);
     skin=mix(skin,mix(flesh,vec3(1.,.90,.86),.42),tip*(B.x*B.x+B.y*B.y>0.?.10:1.));
   }
+  #ifdef PALE_GROUND
+  float vein=grainReady*reefTop*(1.-smoothstep(6.,13.,distance(cameraPosition,P)))*smoothstep(-13.,-6.,P.y);
+  if(vein>0.){
+    vec3 weights=abs(n)*n*n;
+    weights/=max(.001,weights.x+weights.y+weights.z);
+    vec3 st=.35*P+vec3(own,own.x);
+    vec3 crown=texture2D(livingStone,st.zy).rgb*weights.x
+      +texture2D(livingStone,st.xz).rgb*weights.y
+      +texture2D(livingStone,st.xy).rgb*weights.z;
+    vec3 crust=skin*(.08+4.30*crown.g*crown.g)+.46*crown*crown;
+    // Grow light tips on the exposed edge of the plate, with low
+    // brown ridges further in.
+    if(G.x>.5&&G.x<1.5){
+      float edge=smoothstep(.90,1.01,G.y+.10*(crown.g-.38));
+      vec3 cap=mix(vec3(.55,.32,.16),vec3(.27,.31,.18),own.x);
+      crust=mix(cap,vec3(.94,.86,.64),edge)*(.11+3.12*crown.g*crown.g);
+    }
+    skin=mix(skin,crust,vein);
+  }
+  // Irregular branchlets and gaps are still visible after the smallest
+  // polyps disappear. Dampen both before they fall below a pixel.
+  float nearWall=(1.-vein)*(1.-smoothstep(.006,.023,pixel))*smoothstep(-12.,-5.,P.y);
+  if (nearWall>0.) {
+    vec2 tree=vec2(P.x+.46*P.z,P.y-.79*P.z)*24.+own*7.;
+    vec2 grains=vec2(noise(tree),noise(vec2(P.z-.74*P.x,P.x+.8*P.y)*38.+9.))-.5;
+    float cavities=smoothstep(-.27,.24,grains.x+.64*grains.y);
+    float edge=smoothstep(.18,.96,G.y);
+    skin=mix(skin,mix(skin*.54,skin*1.28+vec3(.09,.09,.079)*edge,cavities),nearWall);
+    n=normalize(n+nearWall*vec3(grains.y,grains.x,grains.x-grains.y)*.82);
+  }
+  #endif
   skin*=(.80+.36*patch_)*(.74+.52*cup);
   // Red goes first. Within a few metres of the surface it is all still there.
   skin*=mix(vec3(1.30,1.,.84),vec3(1.),smoothstep(4.5,15.,-P.y));
@@ -453,12 +524,12 @@ function plant(w, rock: number[], ask: Ask, taken: { pos: T.Vector3, reach: numb
     for (const f of forms) { sum += odds[f]; if (pick < sum) { form = f; break } }
     if (form === 'table' && normal.y > .97 && depth > 12) form = ask.wall ? 'finger' : 'head'
     // A bracket has no wall to grow from on level ground, and lay there like a leaf.
-    if (ask.shelf) form = pick < .57 ? 'finger' : pick < .93 ? 'head' : 'fire'
+    if (ask.shelf) form = pick < .77 ? 'finger' : pick < .93 ? 'head' : 'fire'
     // Knolls only where a swimmer can come close enough to know them for corals.
     if (ask.wall && form === 'head' && ask.plain(at)) form = 'finger'
     const [least,most] = span[form]
     // Far from everybody a thicket of many colonies is drawn as one.
-    let size = min(ask.shelf ? .32 : w.low ? 1.3 : 1.2,(least+(most-least)*rng()**1.7)*(ask.grow ?? 1)*(ask.thicket?.(at) ?? 1))
+    let size = min(ask.shelf ? .52 : w.low ? 1.3 : 1.2,(least+(most-least)*rng()**1.7)*(ask.grow ?? 1)*(ask.thicket?.(at) ?? 1))
     if (ask.wall && form === 'table') size = min(size,.95)
     const near = quiet.reduce((d,o) => min(d,o.pos.distanceTo(at)-o.reach),9)
     // Small, low ones where fish pass close to the rock.
@@ -479,7 +550,8 @@ function plant(w, rock: number[], ask: Ask, taken: { pos: T.Vector3, reach: numb
     if (form !== 'table') z.applyAxisAngle(y,form === 'fire' ? .9*(rng()-.5) : TAU*rng())
     x.crossVectors(y,z)
     const tall = min(1.3,size*(form === 'head' ? .62+.5*rng() : .86+.28*rng()))
-    const root = at.clone().addScaledVector(normal,form === 'head' || form === 'finger' || ask.wall ? -.10*size : -.03*size)
+    const foot = ask.shelf ? .19 : form === 'head' || form === 'finger' || ask.wall ? .10 : .03
+    const root = at.clone().addScaledVector(normal,-foot*size)
     const matrix = new T.Matrix4().makeBasis(x.clone().multiplyScalar(size),y.clone().multiplyScalar(tall),z.clone().multiplyScalar(size)).setPosition(root)
     const one = { form, at: root, size, matrix, sector: ask.sector(root), plain: ask.plain(root) }
     list.push(one)
@@ -534,6 +606,36 @@ function faces(meshes: T.Mesh[], deepest: number, keep: (p: T.Vector3) => boolea
     return true
   }
 }
+// Settle the edge colonies into the same shade on both halves of the
+// optically split crest. A narrow rim in open water gets no dark band.
+function shadeCrown(rocks: T.Object3D[], crowns: Planted[]) {
+  const key = (x: number,y: number,z: number) => (floor(x)*128+floor(z))*16+floor(y)
+  const neighbours = new Map<number,Planted[]>()
+  for (const c of crowns) {
+    const { x,y,z } = c.at, r=.8*c.size+.34
+    for(let i=floor(x-r);i<=x+r;i++) for(let k=floor(z-r);k<=z+r;k++) for(let j=floor(y-r);j<=y+r;j++) {
+      const cell=key(i,j,k)
+      if (!neighbours.has(cell)) neighbours.set(cell,[])
+      neighbours.get(cell)!.push(c)
+    }
+  }
+  const at=V()
+  for (const o of new Set(rocks)) if (o instanceof T.Mesh && ['Refracting rim','Saddle','Arch limestone'].includes(o.name)) {
+    const {position,lightAccess}=o.geometry.attributes
+    for(let i=0;i<position.count;i++){
+      if (position.getY(i)<-4.5) continue
+      at.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld)
+      const row=neighbours.get(key(at.x,at.y,at.z))
+      if(!row) continue
+      let shade=0
+      for(const c of row) {
+        const reach=.8*c.size+.34
+        shade=Math.max(shade,smooth(1-at.distanceToSquared(c.at)/(reach*reach)))
+      }
+      lightAccess.setX(i,lightAccess.getX(i)*(1-.81*shade))
+    }
+  }
+}
 // A sector draws each shape once, and all of them share a shader. Close to
 // where people swim every form has a shape of its own. Elsewhere the rounded
 // ones share the mound, and so does a near sector until somebody comes close.
@@ -574,7 +676,10 @@ function raise(w, list: ReturnType<typeof plant>, sectors: number, swap = 0, lip
     // A smaller group in front can be visible while a whole bank across
     // the shaft has shrunk to zero. Omit even small batches beyond the
     // shader's outer limit. Each field here has a single kind of pigment.
-    for (const mesh of fields(lip,0)) {
+    const crowns = lip.filter(o => o.form === 'finger')
+    const patches = fields(lip.filter(o => o.form !== 'finger'),0)
+    if (crowns.length) patches.push(field(crowns,'cluster',0))
+    for (const mesh of patches) {
       if (mesh.userData.forms.length === 1) {
         mesh.userData.sceneryMargin = .55
         mesh.userData.detailRange = outerLip
@@ -677,7 +782,8 @@ export function livingReef(w, formation?: any) {
     if (low) list.push(...plant(w,[],{ ...ask, count: 330, grow: 1.42, spot: near },taken,quiet,p => p.y < -3.6 && inner(p)))
     // Bare, the lip was one hard ridge to whoever swims along it.
     const out = faces(rocks as T.Mesh[],-4,p => hypot(p.x,p.z) < 21 && abs(off(p)) < 1.52,new Float32Array(64*64).fill(99),true)
-    lip = plant(w,[],{ ...ask, count: low ? 188 : 355, grow: 1.22, thicket: undefined, shelf: true, sector: () => 0, plain: () => 0, spot: out },taken,quiet,(p,reach) => p.y > -3.4 && p.y+1.1*reach < -1.05)
+    lip = plant(w,[],{ ...ask, count: low ? 309 : 471, grow: 1.91, thicket: undefined, shelf: true, sector: () => 0, plain: () => 0, spot: out },taken,quiet,(p,reach) => p.y > -3.4 && p.y+1.1*reach < -1.05)
+    shadeCrown(rocks,lip)
   } else {
     const rock = indexed(rockAround(rocks,V(-2,-11,7),19,placed,true))
     sectors = 3

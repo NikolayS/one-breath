@@ -154,6 +154,25 @@ for (const low of [false,true]) {
   place(9,40,low,1)
 }
 
+// At a switchback the Bluecheek follower once jumped across its partner.
+// Sample the first circuit too. The longer habitat checks start at 200 s.
+for (const low of [false,true]) {
+  const w = world(1,30,low), eye = nobody(w)
+  let previous: Pose[] = []
+  for (let k = 0; k < 320*15; k++) {
+    w.step(k/15,eye)
+    const pair = poses(w,'bluecheek')
+    assert.equal(pair.length,2)
+    assert(pair[0].p.distanceTo(pair[1].p) > .09,'Bluecheek pair collides')
+    pair.forEach(({ p },i) => {
+      if (previous[i]) assert(p.distanceTo(previous[i].p)*15 < .8,
+        `Bluecheek ${i} jumps at ${(k/15).toFixed(2)} s on ${low ? 'Low' : 'High'}`)
+    })
+    previous = pair
+  }
+  releaseTree(w.scene)
+}
+
 // Two minutes of life at each kind of home.
 for (const [id,zone] of [[45,undefined],[1,undefined],[9,1]] as const) {
   const w = world(id,30,false,zone), dt = 1/15, where = sites[id].name+(zone ? ' garden' : ''), corals = w.step.colonies

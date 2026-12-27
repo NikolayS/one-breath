@@ -1,6 +1,7 @@
 // A scenic reconstruction for the game. The approximate saddle, roof depth and
 // span use published figures. The cross sections, relief and currents are art.
 import * as T from 'three'
+import { sceneImage } from './scene-image.ts'
 import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { archRimDepth, dahabCover, dahabFade, splitRim } from './reef-light.ts'
@@ -171,8 +172,21 @@ function reefCrest(low, rock) {
     const band=Math.tanh(3.1*fault(.31*x,.87*seam))
     const cap=smooth(fall/.23)*smooth((d-1.3)/2.3)
     const broken=band*(.49+.18*sin(1.35*x))+.31*fault(3.8*x,1.12*d)
-    const ledge=s-.14*lip*sin(x*5+v*53)-broken*cap
-    p.setXYZ(i,x,-d,mix(-ledge,-16.4,base))
+    // The cap breaks into ledges either side of the sandy cut. Corrugate
+    // the brow itself and hollow out a band just below the projection.
+    const ridge=smooth((Math.abs(x)-5.2)/2.1)*(1-smooth((s-10)/3))
+    const notch=fault(.84*x+.43*fall,1.24*s-.36*x)+.44*fault(2.31*x,1.69*s)
+    const high=ridge*(1-smooth((d-1.8)/2.8))
+    const browLine=1.25+.31*sin(1.36*x)+.30*notch
+    const undercut=1-smooth(Math.abs(d-browLine-1.13)/.85)
+    const ledge=s-.14*lip*sin(x*5+v*53)-broken*cap+
+      high*(.58*notch+.57*undercut-.21*(1-smooth(Math.abs(d-browLine)/.61)))
+    const wear=high*(.32*notch+.105*fault(2.1*x,s*3.2))
+    // Keep the highest fragments just below the snorkel camera's corridor.
+    // Blunt a peak where the brow is thin instead of moving the swimmer.
+    const rimDepth=d+wear
+    const eroded=rimDepth+.23*high*(1-smooth((rimDepth-.82)/.63))
+    p.setXYZ(i,x,-eroded,mix(-ledge,-16.4,base))
   }
   cliffLight(g,nx,nz)
   g.computeVertexNormals()
@@ -660,7 +674,8 @@ const limestone = (rim: boolean) =>
   centroid varying vec3 incident;
   centroid varying vec2 coral;
   centroid varying vec2 opening;
-  uniform float fan;
+  uniform float fan,grainReady;
+  uniform sampler2D livingStone;
   ` + blue + seaward + `
   uniform float reefTop;
   void main(){
@@ -733,7 +748,7 @@ const limestone = (rim: boolean) =>
     ripple=mix(ripple,.19*sunlight,close*(1.-smoothstep(.50,.88,n.y)));
     // It finds its way everywhere but into a hole. No other stone here is
     // baked darker than a tenth.
-    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10,access);
+    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10+.56*close,access);
     // A reef viewed into the light reads in silhouette. On a close
     // sideways pass the porous surface and ledges emerge from the shade.
     float backlit=smoothstep(.3,.96,abs(dot(outward,ray)));
@@ -810,6 +825,29 @@ const limestone = (rim: boolean) =>
         vec3 dim=mix(vec3(.72,.83,.91),vec3(.21,.40,.58),port);
         shelf*=mix(vec3(1.),dim*broken,close);
       }
+      #ifdef ARCH_STONE
+      // Resolve the small overlapping branchlets across the cut faces.
+      // Rotate and warp the whole tile before projection so no straight
+      // strip runs along the reef. Mip maps take the work at a distance.
+      float clumps=grainReady*close*alive*(1.-smoothstep(3.6,10.,range));
+      if(clumps>0.){
+        vec3 face=n;
+        vec3 axes=abs(vec3(dot(face,tangent),face.y,dot(face,outward)));
+        axes=axes*axes*axes;
+        axes/=max(.001,axes.x+axes.y+axes.z);
+        vec3 st=vec3(across,P.y,along)*.212;
+        st+=.052*sin(4.*st.yzx+sin(7.*st.zxy));
+        vec3 buds=texture2D(livingStone,st.zy).rgb*axes.x
+          +texture2D(livingStone,st.xz+.18).rgb*axes.y
+          +texture2D(livingStone,st.xy-.27).rgb*axes.z;
+        float growth=smoothstep(.05,.45,mottle);
+        float cover=clumps*(.75+.25*growth);
+        buds*=.17+2.86*buds.g;
+        color*=mix(1.,.22+.36*buds.g,cover);
+        shelf=mix(shelf,buds*mix(vec3(.23,.36,.39),vec3(.74,.58,.47),smoothstep(.1,.88,mottle))
+          *(.24+.30*up+.47*min(1.15,direct))*access*day,cover);
+      }
+      #endif
       color+=shelf*sqrt(trans)*reef*1.46;
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
@@ -934,7 +972,28 @@ export function archReef(w, angle = 0) {
   // planes anisotropically, including the two pointing away from view.
   if (rim.uniforms.stone) rim.uniforms.stone.value.anisotropy = 1
   const outward = { value: forward }
-  const uniforms = { ...rim.uniforms, outward }
+  // The detailed crown is only visible after leaving the line. Share one
+  // texture between limestone and coral. The basic shader works while the
+  // picture is on its way, including if the swimmer leaves the site early.
+  const grainReady = { value: 0 }
+  const livingStone = { value: null as T.Texture | null }
+  reef.userData.growth = { grainReady, livingStone }
+  if (rim.uniforms.stone && w.dive?.site?.id === 1) {
+    let available = Infinity
+    reef.userData.approach = (time: number) => {
+      if (livingStone.value) {
+        grainReady.value = smooth((time - available) / .7)
+        return
+      }
+      livingStone.value = sceneImage('assets/coral-grain.webp', {
+        wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping,
+      }, () => {
+        available = w.time ?? time
+        sea.onLoad?.()
+      })
+    }
+  }
+  const uniforms = { ...rim.uniforms, outward, grainReady, livingStone }
   rim.uniforms = { ...uniforms, fan: { value: 0 } }
   rim.vertexShader = reefVertex
   rim.fragmentShader = limestone(true)

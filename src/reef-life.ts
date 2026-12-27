@@ -468,10 +468,14 @@ function bluecheeks(g: Ground, found: Stop[], seed: number, length: number) {
       now.addScaledVector(a,shy[who])
       const sway = 1.43*t+.89*now.z+.65*now.x
       now.addScaledVector(g.side,.024*sin(sway))
-      // Where their ways cross, the second gives way and passes over it.
+      // The follower takes the outside lane before drawing level.
+      // Normalizing the separation at a crossing could flip the entire
+      // offset from one side of the leader to the other in a single frame.
       if (who) {
-        const apart = b.copy(now).sub(pos).length()
-        if (apart < .23) now.addScaledVector(b.addScaledVector(up,.09).normalize(),.23-apart)
+        b.copy(now).sub(pos)
+        const out = b.dot(g.out), across = b.addScaledVector(g.out,-out).length()
+        const side = max(0,.16-out)*(1-smooth((across-.10)/.25))
+        now.addScaledVector(g.out,side)
       }
       const look = .32*sin(.29*t+who*1.9)+.14*sin(.83*t+who)
       ahead.copy(g.side)

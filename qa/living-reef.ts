@@ -151,7 +151,7 @@ if (id === 1) {
   const atBuoy = outlines(1,-1)
   // At the outer edge of a snorkel swim a one-metre stand can be as
   // prominent as a smaller colony nearby. Check all approach bearings.
-  let cutouts = 0, heads = 0
+  let cutouts = 0, heads = 0, roots = 0
   for (const key of atBuoy) {
     const stand = w.alive.getObjectById(key)
     if (!(stand instanceof T.InstancedMesh) || stand.name !== 'Living bush') continue
@@ -165,11 +165,20 @@ if (id === 1) {
   }
   for (const stand of lip.children) for (let i = 0; i < stand.count; i++) {
     stand.getMatrixAt(i,m)
-    if (m.elements[13] > -2.15) heads++
+    roots++
+    at.setFromMatrixPosition(m)
+    if (at.y > -2.15) heads++
+    // Unlike the general sample, check every new foot on the shallow lip.
+    // The root is planted just under a fifth of a span into its triangle.
+    let gap = Infinity
+    for (const [a,b,c] of rocks.get(cell(at.x,at.y,at.z)) ?? [])
+      gap = min(gap,face.set(a,b,c).closestPointToPoint(at,up).distanceTo(at))
+    assert(gap < .01+.20*m.getMaxScaleOnAxis(),label+' detached '+stand.name+' at '+at.toArray())
   }
   console.log('  close cutouts',cutouts,'· shallow roots',heads)
   assert.equal(cutouts,0,label+' flat stands beside the swimmer')
-  assert(heads >= 24,label+' bare upper ledge')
+  assert(roots >= (low ? 290 : 450),label+' sparse lip')
+  assert(heads >= 80,label+' bare upper ledge')
   const swim = d.drift = new SurfaceSwim(d)
   assert.deepEqual(outlines(1,-1),atBuoy,label+' changes shape on leaving the buoy face down')
   swim.x = 0
