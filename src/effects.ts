@@ -206,9 +206,10 @@ function tornSheet(light: T.IUniform, way: T.IUniform<T.Vector2>) {
       uniform float age,lift,seed;
       uniform vec2 way;
       varying vec4 sheet;
-      varying float tall;
+      varying float tall,late;
       void main(){
-        float up=1.-position.y, late=step(.30,age), dt=age-.30*late, turn=seed+2.6*late;
+        late=step(.30,age);
+        float up=1.-position.y, dt=age-.30*late, turn=seed+2.6*late;
         float a=6.2831853*position.x;
         float finger=.46+.23*sin(4.*a+turn)+.19*sin(7.*a-1.7*turn)+.12*sin(13.*a+2.9*turn);
         // The sides of a finger draw together towards its tip.
@@ -218,7 +219,7 @@ function tornSheet(light: T.IUniform, way: T.IUniform<T.Vector2>) {
         // Over the hood itself, no more than a finger's breadth away from it.
         float over=1.5708*position.y;
         vec2 dome=vec2(.010+.106*sin(over),(.018+.03*lift+.62*lift*dt)*cos(over));
-        float rise=max(0.,lift*power*mix(.46+.78*finger,.36+.80*finger,late)*dt-4.4*dt*dt);
+        float rise=max(0.,lift*power*mix(.46+.78*finger,.30+.52*finger,late)*dt-4.4*dt*dt);
         vec2 crown=vec2(mix(.120,.195,late)+dt*lift*(.20+.52*finger)*power+up*up*(.012+.30*dt*finger),rise*up);
         vec2 p=mix(dome,crown,open);
         p.x*=1.+.06*sin(3.*a+2.3*seed);
@@ -231,7 +232,7 @@ function tornSheet(light: T.IUniform, way: T.IUniform<T.Vector2>) {
     fragmentShader: `
       uniform float light,seed;
       varying vec4 sheet;
-      varying float tall;
+      varying float tall,late;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p,float wrap){
         vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);
@@ -244,6 +245,8 @@ function tornSheet(light: T.IUniform, way: T.IUniform<T.Vector2>) {
         float n=.30*noise(vec2(sheet.x*34.,sheet.y*1.7-4.*dt),34.)+.40*noise(vec2(sheet.x*118.,sheet.y*3.4-6.*dt),118.)+.30*noise(vec2(sheet.x*260.,sheet.y*11.-11.*dt),260.);
         // Open from the first moment, most between the fingers and at their tips.
         float torn=.33+smoothstep(.01,.10,dt)*(.09+.17*up)+.24*smoothstep(.10,.36,dt)+.34*(.5-min(.72,sheet.w))*(.35+up);
+        // What the shoulders lift is thin. It is gone before a scrap of it can hang there.
+        torn+=late*(.06+.34*smoothstep(.10,.22,dt)*(.4+up));
         if(n<torn||tall<.003)discard;
         float edge=1.-smoothstep(0.,.11,n-torn);
         // Clear water shows the sea through it. Only its torn rim is white.
