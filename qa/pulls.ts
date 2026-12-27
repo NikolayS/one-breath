@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { catchReach } from '../src/immersion.ts'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
@@ -479,10 +480,13 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
     [20, trainingProfile(), 2.9, true],
     [12, club, 2.4, false],
     [15, club, 2.4, false],
+    // The index finger used to cut across the line as it sloped toward
+    // the stopper, shortly before the last pull at 30 m.
+    [30, club, 2, false],
     [35, club, 0, false],
     [20, eliteProfile('FIM'), 2.4, false],
   ] as const
-  for (hz of [60, 90]) for (const [target, training, period, early] of routes) {
+  for (hz of [60, 90, 120]) for (const [target, training, period, early] of routes) {
     const site = sites[1], perks = loadout(fresh(), events.FIM, site).perks
     const dive = new Dive({ code: 'FIM', target, site, perks, mode: 'Training', assist: true, training: structuredClone(training) })
     const control = strokeControl(dive)
@@ -493,7 +497,7 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
       if (period && dive.t >= next) { control.press(dive); next += period }
       control.tick(dive, 1/hz, !period)
     }
-    until(dive, () => early ? dive.up && turnAge(dive) >= 1.15 : dive.target - dive.d <= 1.6, advance)
+    until(dive, () => early ? dive.up && turnAge(dive) >= 1.15 : dive.target - dive.d <= 2.1, advance)
     const where = `FIM ${target} m ${early ? 'early turn' : 'plate'} at ${hz} Hz`
     let checked = 0
     for (; checked < 4*hz && (early ? turnAge(dive) < 1.72 : dive.phase === 'down'); checked++) {
@@ -601,3 +605,49 @@ for (const phase of ['up', 'down']) for (const cycle of [1.29, 1.41, 1.78, 1.98]
   dive.motion(1 / 90, 1)
   assert(Math.abs(dive.v - expected) < 1e-8, 'Thrust leaked into the glide')
 }
+
+// A long gap between taps leaves an open hand parked at the next
+// half-cycle. The body can rise a metre before the player presses
+// Pull again. Take the line in front of the shoulder at that instant.
+let coastCatches = 0
+for (const hz of [30, 60, 90, 120]) for (const target of [15, 20, 25]) {
+  const dive = new Dive({ code: 'FIM', site: sites[1], target, assist: true, mode: 'Training',
+    training: eliteProfile('FIM'), perks: loadout(fresh(), events.FIM, sites[1]).perks })
+  const control = strokeControl(dive), tape = new Film()
+  const catches: { t: number, depth: number }[] = []
+  dive.start()
+  let next = 2.2, waiting = 0, stayed = 0
+  for (let n = 0; n < hz * 110 && !dive.finished && dive.phase !== 'protocol'; n++) {
+    if (dive.fillDue) dive.chargeFill()
+    if (dive.phase === 'plate') dive.turn()
+    if (dive.t >= next) {
+      control.press(dive)
+      next += 2.9
+    }
+    const before = dive.cycle, planted = dive.plantDepth
+    control.tick(dive, 1 / hz, false)
+    tape.take(dive, dive.cycle)
+    if (!dive.up || dive.t - dive.turnAt < 1.5 || dive.d < 1.95) continue
+    if (before % .5 === 0) {
+      if (dive.cycle === before) waiting += 1 / hz
+      else if (waiting > .15 && dive.v < -.6) {
+        const ahead = dive.d + catchReach - dive.plantDepth
+        assert(ahead > .99, 'Fresh pull loaded behind the shoulder at ' + dive.d + ' m')
+        catches.push({ t: dive.t, depth: dive.plantDepth })
+        coastCatches++
+      }
+    } else if (before % .5 < .2) {
+      assert.equal(dive.plantDepth, planted, 'Moved a loaded catch after a glide')
+      stayed++
+    }
+    if (dive.cycle !== before) waiting = 0
+  }
+  assert(stayed > 12)
+  const replay = new Dive(dive.opts)
+  for (const catchPoint of catches.reverse()) {
+    inspect(replay, tape.frames, Math.round(catchPoint.t * 1000) / 1000)
+    assert(Math.abs(replay.plantDepth - catchPoint.depth) <= .00051)
+  }
+}
+assert(coastCatches >= 20)
+console.log('FIM glides with a new grip after a pause', coastCatches)

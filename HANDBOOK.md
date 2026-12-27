@@ -530,7 +530,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, repeated 
 | Browser | Checks |
 | --- | --- |
 | Chromium and WebKit | `qa/audio-return.ts`, `qa/two-thumbs.ts` |
-| Chromium | `qa/webgl-loss.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 27 scenes of `qa/depth-scenes.ts` |
+| Chromium | `qa/webgl-loss.ts`, `qa/tune-kit.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 27 scenes of `qa/depth-scenes.ts` |
 
 The suite needs [Playwright](https://playwright.dev/) with both browsers and doesn’t install them. Use `PLAYWRIGHT_PATH`, `CHROME_BIN` and `WEBKIT_BIN` for a custom installation. Each run has its own temporary folder and a free port, so two runs don’t meet.
 

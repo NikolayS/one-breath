@@ -63,6 +63,7 @@ const cases: Case[] = [
     { name: 'two-thumbs ' + engine, engine, command: ['qa/two-thumbs.ts', engine], passes: 7 },
   ]),
   { name: 'webgl-loss', engine: 'chromium', command: ['qa/webgl-loss.ts', here], passes: 6 },
+  { name: 'tune kit', engine: 'chromium', command: ['qa/tune-kit.ts', here], passes: 3 },
   { name: 'two tabs', engine: 'chromium', command: ['qa/tabs.ts', here], passes: 3 },
   { name: 'full-storage', engine: 'chromium', command: ['qa/full-storage.ts', here], passes: 3 },
   { name: 'scorecard', engine: 'chromium', command: ['qa/scorecard-tabs.ts', here], passes: 2 },

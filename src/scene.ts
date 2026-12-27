@@ -1291,8 +1291,12 @@ export class DiveScene {
         // Aim the free hand at the section of line now beside the wrist.
         const wristDepth = this.lineGroup.position.y - root.position.y - 1.16 * axis.y
         const ahead = this.diveLine.sample(wristDepth, V()).add(this.lineGroup.position)
+        // A loaded span slopes away from the stopper. Fit the hand to
+        // the local tangent while keeping the same station on the line.
+        const slope = this.diveLine.sample(this.diveLine.station - .04, V())
+          .sub(this.diveLine.sample(this.diveLine.station + .04, V())).normalize().applyQuaternion(inverse)
         pose.rope = {
-          axis,
+          axis, tilt: new T.Quaternion().setFromUnitVectors(axis, slope),
           lead: ahead.sub(root.position).applyQuaternion(inverse),
           point: V(contact.x - root.position.x, 0, contact.z - root.position.z).applyQuaternion(inverse),
           offset: contact.y - root.position.y,
