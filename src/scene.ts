@@ -1,7 +1,7 @@
 import { signedCopy } from './address.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
-import { WarmUp, shareInstanced } from './warm-up.ts'
+import { WarmUp, shareInstanced, shareLayout } from './warm-up.ts'
 import { type DiveTeams, diveTeams } from './dive-teams.ts'
 import { NightTeams, nightTeams } from './night-teams.ts'
 import { holdAll } from './pair-view.ts'
@@ -739,6 +739,7 @@ export class DiveScene {
     this.scene.traverse(({ material }: any) => material?.isShaderMaterial && this.sea.settled(material))
     this.horizon.materials.forEach(this.sea.settled)
     shareInstanced(this.scene)
+    shareLayout(this.scene)
     this.resize()
     this.render(0, true)
     if (live && state.quality !== 'High') rehearse(this)

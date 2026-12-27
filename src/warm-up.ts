@@ -42,6 +42,36 @@ export function shareInstanced(scene: T.Scene) {
     instanceColor: null, morphTexture: null, dispose: () => object.dispatchEvent({ type: 'dispose' } as never),
   })
 }
+// A shader can ask for an attribute that a mesh does not have. It then reads
+// zeros, but to a driver that is a vertex of another shape, and one more build
+// for every target. Where another mesh with the same program does bring the
+// attribute, write the zeros out. Only small parts lack one. A large mesh keeps
+// its memory and its own build.
+const few = 4000
+export function shareLayout(scene: T.Scene) {
+  const programs = new Map<string, Drawn[]>()
+  scene.traverse((object: any) => {
+    const { material: m, geometry: g } = object
+    if (!object.isMesh || !m?.vertexShader || !g?.attributes.position) return
+    const key = [name(m.vertexShader), name(m.fragmentShader), JSON.stringify(m.defines), m.side, m.transparent, m.alphaToCoverage, !!object.isInstancedMesh].join('|')
+    programs.set(key, [...programs.get(key) ?? [], object])
+  })
+  for (const users of programs.values()) {
+    const brought = new Map<string, T.BufferAttribute>()
+    for (const { geometry } of users) for (const [key, a] of Object.entries(geometry.attributes))
+      if (a instanceof T.BufferAttribute && !(a instanceof T.InstancedBufferAttribute) && !brought.has(key)) brought.set(key, a)
+    const { vertexShader } = users[0].material
+    for (const [key, { array, itemSize, normalized }] of brought) {
+      // The fourth component of a missing attribute is one.
+      if (itemSize > 3 || !new RegExp(`\\b${key}\\b`).test(vertexShader)) continue
+      for (const { geometry: g, material } of users) {
+        const { count } = g.attributes.position
+        if (g.attributes[key] || count > few || material.defaultAttributeValues?.[key]?.some(Boolean)) continue
+        g.setAttribute(key, new T.BufferAttribute(new (array.constructor as Float32ArrayConstructor)(count * itemSize), itemSize, normalized))
+      }
+    }
+  }
+}
 // Draw one object on its own, wherever it is and however little of it the
 // view has left to draw.
 function alone({ object, material }: Job, draw: () => void) {
