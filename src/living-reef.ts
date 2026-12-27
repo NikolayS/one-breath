@@ -604,9 +604,11 @@ export function livingReef(w, formation?: any) {
     rocks = [formation!.wall,...formation!.wall.children,...['Saddle','Refracting rim','Arch limestone'].map(n => w.arch.getObjectByName(n)),...rocks]
   }
   let list: ReturnType<typeof plant>, lip: ReturnType<typeof plant> | undefined, sectors = 1
+  // The residents have already moved most of the rock into the world.
+  const placed: Map<string, Float32Array> = life?.placed ?? new Map()
   if (zone === 1) {
     // Both banks of the channel, and the bommies on them.
-    const rock = indexed(rockAround(rocks,V(0,-8,0),23,new Map()))
+    const rock = indexed(rockAround(rocks,V(0,-8,0),23,placed))
     sectors = 6
     // The turtle, the shark and the ray keep the water they swim through.
     const paths = rounds(zone)
@@ -629,13 +631,15 @@ export function livingReef(w, formation?: any) {
     const out = faces(rocks as T.Mesh[],-4,p => hypot(p.x,p.z) < 19 && abs(off(p)) < 1.7,new Float32Array(64*64).fill(99))
     lip = plant(w,[],{ ...ask, count: low ? 60 : 170, grow: 1.1, thicket: undefined, level: true, sector: () => 0, plain: () => 0, spot: out },taken,quiet,(p,reach) => p.y > -3.4 && p.y+.9*reach < -1.5)
   } else {
-    const rock = indexed(rockAround(rocks,V(-2,-11,7),19,new Map(),true))
+    const rock = indexed(rockAround(rocks,V(-2,-11,7),19,placed,true))
     sectors = 3
     list = plant(w,rock,{ count: low ? 460 : 1350, sectors, sector: p => min(2,max(0,floor((p.x+15)/10))), plain: p => hypot(p.x,p.z) > (low ? 6.4 : 5.2) || p.y < -18 ? low || abs(p.x) > 9 ? 2 : 1 : 0, grow: low ? 1.6 : 1.46,
       look: rng => { const x = 29*(rng()-.5), y = -1.4-22*rng()**1.8; return { from: V(x,y+2,1.5), along: V(.3*(rng()-.5),-.25-.5*rng(),1).normalize() } } },taken,quiet,
       // Nothing reaches over the camera's rail.
       (p,reach) => p.z-1.1*reach > 3.75 && p.y+reach < -.9)
   }
+  // Nobody else asks. The corners don't have to stay for the whole dive.
+  placed.clear()
   const reef = raise(w,list,sectors,site.id === 1 && zone == null ? 8 : 0,lip)
   return { reef, colonies: list as Planted[] }
 }
