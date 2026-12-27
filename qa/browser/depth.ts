@@ -6,7 +6,7 @@ import { Sea } from '../../src/ocean.ts'
 import { DiveScene } from '../../src/scene.ts'
 import { DiveTeams } from '../../src/dive-teams.ts'
 import { waterColumn } from '../../src/layers.ts'
-import { teamSites } from '../../src/team-plan.ts'
+import { present, teamSites } from '../../src/team-plan.ts'
 import { sites } from '../../src/world.ts'
 
 // Whatever is too far away to be seen has to end in the colour of the water
@@ -203,6 +203,9 @@ async function lookingUp(host: HTMLElement) {
             sea.update(world.time, depth, camera)
             // The swim through the Arch does without the surface.
             if (along) sea.top.visible = false
+            // The scene draws only the rock its own lens can see. Without this
+            // the pieces left over from the last frame hang here in strips.
+            world.frameScenery?.(camera)
             return read()
           }
           const glance = (along: number, depth: number, slope: number) => {
@@ -237,13 +240,24 @@ async function lookingUp(host: HTMLElement) {
           const stone = scene.getObjectByName('Arch limestone')
           if (!stone?.parent) throw Error('No reef around the Arch')
           stone.visible = stone.parent.visible = true
+          // Its outline is where rock meets the water behind it. Lumps and
+          // grain on the wall beside the line are sharp in the crew's light
+          // and have nothing to do with it.
           const outline = (along: number, depth: number, slope: number) => {
             const frame = toward(along, depth, slope)
-            let step = 0
-            for (let y = 6; y < h - 6; y++) for (let x = w / 6; x < w * 5 / 6; x++) {
-              const i = 4 * (y * w + x) + 2
-              step = Math.max(step, Math.abs(frame[i] - frame[i + 4]), Math.abs(frame[i] - frame[i + 4 * w]))
+            stone.parent!.visible = false
+            const water = read()
+            stone.parent!.visible = true
+            const open = (i: number) => [0, 1, 2].every(k => frame[i + k] === water[i + k])
+            let step = 0, met = 0
+            for (let y = 6; y < h - 6; y++) for (let x = w / 6; x < w * 5 / 6; x++) for (const next of [4, 4 * w]) {
+              const i = 4 * (y * w + x), line = [i - next, i, i + next, i + 2 * next].map(open)
+              // A smooth edge takes a pixel of its own, so look one further.
+              if (line.every(Boolean) || !line.some(Boolean)) continue
+              met++
+              step = Math.max(step, Math.abs(frame[i + 2] - frame[i + next + 2]))
             }
+            if (met < 40) throw Error('No opening in the rock at ' + depth + ' m')
             return step
           }
           const afar = [[62, -.2], [70, 0], [78, .15], [92, .5]].map(([depth, slope]) => outline(0, depth, slope))
@@ -275,12 +289,20 @@ async function otherDivers(host: HTMLElement) {
   const wide = 192, high = 108, pixels = new Uint8Array(4 * wide * high)
   try {
     for (const id of teamSites) {
-      const site = sites[id], target = Math.min(40, site.max), dive = new Dive({ site, code: 'CWT', target })
+      // At the Shores a line over the canyon is out of reach for a pair that
+      // keeps to the bottom, so theirs ends on the shelf.
+      const site = sites[id], target = Math.min(id === 31 ? 20 : 40, site.max), dive = new Dive({ site, code: 'CWT', target })
       timeline(demo('CWT', id, target, {})).sample(dive, 0)
+      // Many visits are quiet, the first one too. Take the first that finds
+      // both the scuba pair and the freediving team, as a log of that many
+      // earlier dives would.
+      const visit = Array.from({ length: 40 }, (_, n) => n).find(n => { const who = present(id, n, 0); return who.scuba && who.line })
+      if (visit === undefined) throw Error('The two teams never meet at ' + site.name)
+      dive.company = { visit }
       const world = new DiveScene(view, dive, { ...fresh(), sound: false, lighting: 'Daylight', quality: 'Low', motion: true, view: 0 })
       try {
         const { renderer, scene, sea, teams, camera } = world, gl = renderer.getContext()
-        if (!(teams instanceof DiveTeams) || !teams.scuba || !teams.crew) throw Error('Nobody else on the first visit to ' + site.name)
+        if (!(teams instanceof DiveTeams) || !teams.scuba || !teams.crew) throw Error('Somebody is missing on visit ' + visit + ' to ' + site.name)
         world.budget.sample = () => false
         await pictures(site.name, scene)
         world.render(0)

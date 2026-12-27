@@ -593,8 +593,9 @@ const blue = `
     // Some sixty metres down no ripple of the surface can be made out. The
     // light overhead is a wide soft glow, a little brighter than the view out.
     light+=.04*smoothstep(.34,1.,ray.y);
-    // It fades with depth at the rate of any open sea with this visibility.
-    light*=wallShade*openSide*exp(-.54*fog*max(0.,-cameraPosition.y-57.))*(1.-1.1*min(0.,waterStain.x));
+    // It fades with depth like any open sea with this visibility. The curve
+    // below holds up the brightest light, so the rate makes up for that.
+    light*=wallShade*openSide*exp(-.60*fog*max(0.,-cameraPosition.y-57.))*(1.-1.1*min(0.,waterStain.x));
     if(light>.58) light=.58+.40*(1.-exp((.58-light)/.40));
     // The longer the way through the water, the less green is left in it.
     // Red is gone at any brightness this far down.
@@ -603,14 +604,17 @@ const blue = `
     return hour(water,ray);
   }
 `
+// Where an antialiased edge covers only part of a pixel, its middle lies off
+// the face. A face seen edge on then took its place and its light from metres
+// away, and single pixels lit up along the dark outline of the arch.
 const reefVertex = `
   attribute float lightAccess;
-  varying float access;
-  varying vec3 incident;
-  varying vec2 coral;
+  centroid varying float access;
+  centroid varying vec3 incident;
+  centroid varying vec2 coral;
   uniform vec3 outward;
-  varying vec2 opening;
-  varying vec3 P,N;
+  centroid varying vec2 opening;
+  centroid varying vec3 P,N;
   void main(){
     vec4 p=vec4(position,1.);
     vec3 n=normal;
@@ -649,11 +653,11 @@ const limestone = (rim: boolean) =>
   (rim ? surfaceLight : '') +
   `
   uniform vec3 outward;
-  varying vec3 P,N;
-  varying float access;
-  varying vec3 incident;
-  varying vec2 coral;
-  varying vec2 opening;
+  centroid varying vec3 P,N;
+  centroid varying float access;
+  centroid varying vec3 incident;
+  centroid varying vec2 coral;
+  centroid varying vec2 opening;
   uniform float fan;
   ` + blue + seaward + `
   uniform float reefTop;

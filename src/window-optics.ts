@@ -158,7 +158,9 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
     outside+=direct*vec3(1.,.94,.81)*(.39*pow(sun,34.)+2.3*disc/780.*pow(sun,disc));
     // Clear water leaves the disc far brighter than anything a lens could
     // hold. It burns out to white inside a wide halo, tens of metres down.
-    outside+=direct*max(0.,-waterStain.x)*exp(.09*min(path,30.))*(vec3(95.,8.,6.)*pow(sun,110.)+vec3(.5,.8,1.)*pow(sun,14.));
+    // Then it dissolves as well. Left to the haze alone, a patch of sun stood
+    // in the water far beyond the last of the surface around it.
+    outside+=direct*max(0.,-waterStain.x)*exp(.09*min(path,30.))*(1.-smoothstep(2.2,3.4,hazy))*(vec3(95.,8.,6.)*pow(sun,110.)+vec3(.5,.8,1.)*pow(sun,14.));
     // The whole sky is packed into this cone, so it is brighter than in the
     // air by the square of the index. The lens has settled on the light of
     // the water a few metres down, and from there the difference shows.
