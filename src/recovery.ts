@@ -1,4 +1,5 @@
 import { clock } from './engine.ts'
+import { nextStep, spareReserve, trainingRules, type trainingProfile } from './training.ts'
 // Avatar stamina between scored attempts. All coefficients and times are
 // for play, independent of the render clock and simulation speed.
 const cap = 600
@@ -71,12 +72,18 @@ export function keepRecovery(store: Pick<Storage, 'getItem' | 'setItem'>, key: s
   } catch { return false }
 }
 
-// Reserve to wait for before a repeat. The last white card at this target
-// shows what it costs the player. Without one, ask for a nearly full gauge.
-export function reserveNeeded(logs, code: string, target: number) {
+type Training = ReturnType<typeof trainingProfile>
+// The last white card gives the cost. Add what the repeat needs to leave
+// for the current goal. A new best or a miss can change that amount, and
+// at a short site the original card might not have shown the next step.
+export function reserveNeeded(logs, code: string, target: number, training?: Training) {
   const log = logs.find(l => l.code === code && l.target === target && l.card === 'white')
   if (!log || !Number.isFinite(log.energy)) return 90
-  return Math.min(100, Math.max(0, (log.entryReserve ?? 100) - log.energy) + 8)
+  const best = training?.best[code], rule = trainingRules[code]
+  const left = best && rule?.step && target <= best
+    ? target < best ? spareReserve : nextStep(training, code, [0, rule.limit, rule.step])?.left
+    : undefined
+  return Math.min(100, Math.max(0, (log.entryReserve ?? 100) - log.energy) + (left ?? 8))
 }
 
 export function restUntil(saved, needed: number, now = Date.now()) {
@@ -92,8 +99,8 @@ export function restUntil(saved, needed: number, now = Date.now()) {
 // Far too tired for this target: well below what a repeat asks for. The buoy
 // then puts the rest first, with the time on its button. No countdown in the
 // hint: screen readers announce that line.
-export function restAdvice(saved, logs, code: string, target: number, now = Date.now()) {
-  const { energy } = recoveryAt(saved, now), needed = reserveNeeded(logs, code, target)
+export function restAdvice(saved, logs, code: string, target: number, now = Date.now(), training?: Training) {
+  const { energy } = recoveryAt(saved, now), needed = reserveNeeded(logs, code, target, training)
   if (energy >= .6 * needed) return null
   const wait = restUntil(saved, needed, now), left = clock(wait)
   return { wait, start: 'Start at ' + energy + '%', rest: 'Rest · ' + left,
