@@ -37,7 +37,7 @@ try {
     const test = (window['outputTest'] = {
       hidden: false, frozen: false, failed: false, blocked: false, clockReads: 0,
       state: 'running', gain: 0, opened: 0, resets: 0, resumes: 0, denyOpen: true, attempts: 0,
-      call: false, frame: false,
+      call: false, frame: false, hiddenAttempts: 0,
     })
     // Count clock readings by the scene's own frames, not by the watchdog.
     const draw = window.requestAnimationFrame.bind(window)
@@ -47,9 +47,23 @@ try {
     })
     const session = Object.assign(new EventTarget(), { state: 'active' })
     Object.defineProperty(navigator, 'audioSession', { value: session })
-    Object.defineProperty(document, 'hidden', { get: () => test.hidden })
+    // Simulated switches must still let WebKit hide a real outgoing page.
+    Object.defineProperty(document, 'hidden', { get: () => test.hidden || document.visibilityState === 'hidden' })
+    // A buoy link opened in the background comes to the front as the
+    // HUD is built, before the scene can listen for visibility changes.
+    if (location.search === '?test=surface') {
+      test.hidden = true
+      const opening = new MutationObserver(() => {
+        if (!document.querySelector<HTMLElement>('#game #hud')?.inert) return
+        opening.disconnect()
+        test.hidden = false
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      opening.observe(document, { childList: true, subtree: true })
+    }
     class OfflineOutput {
       constructor() {
+        if (document.hidden) test.hiddenAttempts++
         test.attempts++
         if (test.denyOpen) throw new DOMException('Device unavailable', 'NotAllowedError')
         const graph = new OfflineAudioContext(2, 128, 44100)
@@ -160,6 +174,7 @@ try {
       return button.contains(top) ? '' : top?.outerHTML.slice(0, 120) ?? 'nothing'
     }), '', 'Recovery must be visible and tappable')
     assert.equal((await read()).opened, 0)
+    assert.equal((await read()).hiddenAttempts, 0, 'Opening the device in a background tab')
     await page.evaluate(() => { window['outputTest'].denyOpen = false })
     if (hash.startsWith('float')) await page.touchscreen.tap(...water)
     else await retry.tap()

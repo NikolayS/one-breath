@@ -1173,7 +1173,7 @@ const silentPreview = (location.protocol === 'file:' || ['127.0.0.1', 'localhost
   new URLSearchParams(location.search).get('silent') === '1'
 const playback = new AudioPlayback(() => new AudioSea(state.audioMix), soundUI)
 function activateAudio(tap = false) {
-  if (silentPreview || !state.sound || document.hidden) return
+  if (silentPreview || !state.sound) return
   if (!AudioSea.contextType) return notify('Audio unavailable in this browser.')
   playback.wake(tap)
 }

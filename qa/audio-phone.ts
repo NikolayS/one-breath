@@ -40,14 +40,15 @@ class Param {
   constructor(public value: number, private clock: () => number) {}
   cancelScheduledValues(t: number) { this.ramps = this.ramps.filter(r => r.at < t) }
   setTargetAtTime(to: number, at: number, scale: number) { this.ramps.push({ to, at, scale }) }
-  setValueAtTime() {}
+  setValueAtTime(to: number, at: number) { this.ramps.push({ to, at, scale: 0 }) }
   linearRampToValueAtTime() {}
   exponentialRampToValueAtTime() {}
   get level() {
     let value = this.value
     for (const [i, { to, at, scale }] of this.ramps.entries()) {
       const until = Math.min(this.clock(), this.ramps[i + 1]?.at ?? Infinity)
-      if (until > at) value = to + (value - to) * Math.exp((at - until) / scale)
+      if (!scale && until >= at) value = to
+      else if (until > at) value = to + (value - to) * Math.exp((at - until) / scale)
     }
     return value
   }
