@@ -796,10 +796,12 @@ const limestone = (rim: boolean) =>
       vec3 bed=mix(albedo+.083,vec3(.37+.11*mottle),sand*.88);
       vec3 shelf=bed*ochre*(sky+direct)*access*day;
       // Living cover right across the rock, and only sand in the channel.
+      // Lay it on in the frame of the saddle, which stands at an angle to the
+      // world. From there a sloping brow is seen askew and drawn out in bands.
       float alive=fan<.5 && coral.x<=0.?grownCover(P.y)*(1.-sand):0.;
       if(alive>0.){
         color*=1.-.55*alive;
-        shelf=mix(shelf,mix(.92,.62,close)*reefCrust(P,n,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
+        shelf=mix(shelf,mix(.92,.62,close)*reefCrust(vec3(across,P.y,along),planes,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
       }
       // Heads and hollows half a metre wide. In even light the crest was flat.
       if(fan<.5 && coral.x<=0.)shelf*=mix(1.,.34+1.15*smoothstep(.22,.80,mottle),close);
