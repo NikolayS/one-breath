@@ -1,0 +1,26 @@
+# Bifins observations from Roatán, August 25, 2023
+
+The [CMAS day four broadcast](https://www.youtube.com/watch?v=xKADi_tOFTQ) shows the constant weight bifins competition at the seventh CMAS Depth World Championship. The [CMAS championship archive](https://www.cmas.org/document/freediving/freediving-results/2023-cmas-world-championship-freediving-depth-roatan.html) provides [judged results](https://www.cmas.org/document/2023-cmas-world-championship-freediving-depth-roatan/download.html#page=7) on pages 7 and 8. The [day four sheets](https://www.sportalsub.net/en/wp-content/uploads/2023/08/Results-DAY-4-CWTB-25_08_2023.pdf) offer another copy. The sheets establish the discipline, athlete, announced depth, result and card. The video alone supplies the clocks and intermediate depths.
+
+This sample includes 24 distinct white-card performances, nine women and 15 men, covering 30–119 m. Each matches the athlete and depth on a CMAS white-card row with equal announced depth, result and points. None of the names occurs in the original bifins field or first validation group. Davide Carrera appears for a different discipline in the game's general calibration list. His dive here used bifins. Game site 3 represents the region. Its exact water and equipment settings are unverified for these dives.
+
+## Files
+
+- [roatan.json](roatan.json) has one object per dive. The field names match the game's bifins validation rows. Each pair in `samples` is elapsed seconds followed by displayed metres below the surface.
+- [roatan-dives.csv](roatan-dives.csv) gives the officially credited depth, the two ends of the observed turn window, an approximate final clock reading and its broader visual bracket. Each turn link goes to the first frame of the window.
+- [roatan-points.csv](roatan-points.csv) gives 238 observations of the running display with individual source links. The 37 descent readings at 30 m or shallower include one to three per athlete. Other samples cover the middle of the descent and the return. They are selected legible readings. Multiple marks in a dive share the same clock and tracking errors.
+
+## Measurement
+
+The 320 × 180 public timeline previews sample the CMAS broadcast every ten seconds. [Ori Cohen's separate cut](https://www.youtube.com/watch?v=qCXku4HUM_Q&t=58s) samples the same production every two seconds. It replaces the matching [broadcast appearance](https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2680s) for this athlete. He counts once. The analysis used silent pictures only.
+
+Read elapsed time from the running clock at the lower left, beside the discipline. Read depth from the larger number immediately above the name. The number beside the timer may identify the target or completed result. Times follow the running display's progression across several frames. `video_offset_s` is the nominal video coordinate of elapsed zero. Add it to an elapsed time to locate the source sample. Check a sample to either side if seeking manually. Repeated tiny digits were compared by position and brightness against other frames in the same graphics format. All observations are secondary transcriptions. The whole units in the files preserve the approximate display resolution. Similar numerals can differ by one or more units.
+
+The turn window brackets the last clear descent and first visible reversal or ascent. It widens across a possible contact or camera cut. The start of the return includes the time spent turning. The estimated total comes from the stopped clock or nearby surface frames. `surface_lo_s` and `surface_hi_s` describe the corresponding interval from underwater to surface in the previews. Use the brackets to check sensitivity to uncertainty.
+
+## Limitations
+
+- The sensor, tracking point, video synchronization and latency are unspecified. The displayed depth can overshoot the official distance. For example, [Cianciolo's 30 m dive](https://www.youtube.com/watch?v=xKADi_tOFTQ&t=880s) briefly shows about 33 m around the turn. Avoid treating the instant of maximum displayed depth as the contact.
+- Many broadcasts only show a numerical depth from the mid-teens onward. A very early reading for [Giankos](https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3560s) shows approximately 16 m at 8 seconds, followed by 22 m and 27 m ten and twenty seconds later. Retain the visible reading and examine sensitivity to it. No data resolve the first few metres or the instant of submergence precisely.
+- This is a selection of readable complete dives. Exclusions include repeated athletes from the bifins groups, uncertain identities or timing, missing graphics, early turns, disqualifications and conflicting official depths. For example, [Jeranko's elapsed display](https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3910s) stays at zero during much of the dive. Tran Van's CMAS row pairs an announced 91 m and 91 points with an 87 m result. Both are omitted.
+- The uncertainty is observational. The bounds are neither a population benchmark nor statistical confidence intervals. Conditions, suit, ballast, technique and actual movement relative to the line vary. Summarize errors per athlete before aggregating across the group to avoid giving dives with more visible marks extra weight.

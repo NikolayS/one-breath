@@ -1,0 +1,31 @@
+meet	athlete	game_site	m	pace	down_min_s	down_max_s	back_min_s	back_max_s	total_s	game_down_s	game_back_s	game_s	finished	down_error_pct	back_error_pct	total_error_pct	source
+Panglao 2026	Kaiyue Zheng	8	50	race	52	60	44	52	104	55.79	47.02	102.81	true	-0.37	-2.05	-1.14	https://www.youtube.com/watch?v=pGvcno844A8&t=18880s
+Panglao 2026	Kaiyue Zheng	8	50	relaxed	52	60	44	52	104	55.79	59.27	115.07	true	-0.37	23.48	10.64	https://www.youtube.com/watch?v=pGvcno844A8&t=18880s
+Panglao 2026	Xihang Yang	8	55	race	71	79	63	71	142	60.98	51.43	112.41	true	-18.69	-23.24	-20.84	https://www.youtube.com/watch?v=pGvcno844A8&t=18550s
+Panglao 2026	Xihang Yang	8	55	relaxed	71	79	63	71	142	60.98	64.98	125.96	true	-18.69	-3.02	-11.3	https://www.youtube.com/watch?v=pGvcno844A8&t=18550s
+Panglao 2026	Susan Melinda Gosal	8	66	race	65	73	57	65	130	72.08	61.09	133.17	true	4.46	0.14	2.44	https://www.youtube.com/watch?v=pGvcno844A8&t=15310s
+Panglao 2026	Susan Melinda Gosal	8	66	relaxed	65	73	57	65	130	72.08	78.18	150.26	true	4.46	28.16	15.58	https://www.youtube.com/watch?v=pGvcno844A8&t=15310s
+Panglao 2026	Yifang Cheng	8	68	race	60	68	63	71	131	74.06	62.73	136.79	true	15.72	-6.38	4.42	https://www.youtube.com/watch?v=pGvcno844A8&t=13470s
+Panglao 2026	Yifang Cheng	8	68	relaxed	60	68	63	71	131	74.06	81.75	155.81	true	15.72	22.02	18.94	https://www.youtube.com/watch?v=pGvcno844A8&t=13470s
+Panglao 2026	Lee Hyeryeonra	8	70	race	68	76	59	67	135	76.04	64.94	140.98	true	5.61	3.08	4.43	https://www.youtube.com/watch?v=pGvcno844A8&t=13830s
+Panglao 2026	Lee Hyeryeonra	8	70	relaxed	68	76	59	67	135	76.04	81.18	157.21	true	5.61	28.85	16.45	https://www.youtube.com/watch?v=pGvcno844A8&t=13830s
+Panglao 2026	Yan Yuzhu	8	77	race	84	92	88	96	180	82.87	71.68	154.56	true	-5.83	-22.08	-14.14	https://www.youtube.com/watch?v=pGvcno844A8&t=8870s
+Panglao 2026	Yan Yuzhu	8	77	relaxed	84	92	88	96	180	82.87	87.92	170.79	true	-5.83	-4.44	-5.12	https://www.youtube.com/watch?v=pGvcno844A8&t=8870s
+Panglao 2026	Wenpei Hsu	8	78	race	79	87	71	79	158	83.85	72.73	156.58	true	1.02	-3.02	-0.9	https://www.youtube.com/watch?v=pGvcno844A8&t=8460s
+Panglao 2026	Wenpei Hsu	8	78	relaxed	79	87	71	79	158	83.85	92.44	176.29	true	1.02	23.26	11.58	https://www.youtube.com/watch?v=pGvcno844A8&t=8460s
+Panglao 2026	Zhen Li	8	80	race	71	79	61	69	140	85.78	74.73	160.51	true	14.37	14.97	14.65	https://www.youtube.com/watch?v=pGvcno844A8&t=8010s
+Panglao 2026	Zhen Li	8	80	relaxed	71	79	61	69	140	85.78	92.59	178.37	true	14.37	42.44	27.4	https://www.youtube.com/watch?v=pGvcno844A8&t=8010s
+Panglao 2026	Tongtong Xu	8	95	race	102	110	82	90	192	100.08	92.28	192.37	true	-5.58	7.31	0.19	https://www.youtube.com/watch?v=pGvcno844A8&t=5010s
+Panglao 2026	Tongtong Xu	8	95	relaxed	102	110	82	90	192	100.08	108.83	208.91	true	-5.58	26.55	8.81	https://www.youtube.com/watch?v=pGvcno844A8&t=5010s
+Limassol 2026	Omar Al Ghailani	23	108	race	110	116	104	110	220	111.06	104.72	215.78	true	-1.72	-2.13	-1.92	https://www.youtube.com/watch?v=sxI73ZDULGE&t=4970s
+Limassol 2026	Omar Al Ghailani	23	108	relaxed	110	116	104	110	220	111.06	122.92	233.98	true	-1.72	14.88	6.35	https://www.youtube.com/watch?v=sxI73ZDULGE&t=4970s
+Limassol 2026	Sven Narbonne	23	104	race	98	104	87	93	191	107.37	101	208.37	true	6.31	12.22	9.09	https://www.youtube.com/watch?v=sxI73ZDULGE&t=5380s
+Limassol 2026	Sven Narbonne	23	104	relaxed	98	104	87	93	191	107.37	121.26	228.63	true	6.31	34.74	19.7	https://www.youtube.com/watch?v=sxI73ZDULGE&t=5380s
+Limassol 2026	Peter Balck	23	100	race	102	108	91	97	199	103.67	97.21	200.88	true	-1.27	3.41	0.94	https://www.youtube.com/watch?v=sxI73ZDULGE&t=6100s
+Limassol 2026	Peter Balck	23	100	relaxed	102	108	91	97	199	103.67	113.77	217.43	true	-1.27	21.03	9.26	https://www.youtube.com/watch?v=sxI73ZDULGE&t=6100s
+Limassol 2026	Brad Stephens	23	101	race	94	100	94	100	194	104.59	97.47	202.07	true	7.83	0.49	4.16	https://www.youtube.com/watch?v=sxI73ZDULGE&t=6400s
+Limassol 2026	Brad Stephens	23	101	relaxed	94	100	94	100	194	104.59	116.26	220.86	true	7.83	19.86	13.84	https://www.youtube.com/watch?v=sxI73ZDULGE&t=6400s
+Limassol 2026	Fynn Neb	23	101	race	98	108	86	96	194	104.59	97.47	202.07	true	1.55	7.11	4.16	https://www.youtube.com/watch?v=sxI73ZDULGE&t=5670s
+Limassol 2026	Fynn Neb	23	101	relaxed	98	108	86	96	194	104.59	116.26	220.86	true	1.55	27.76	13.84	https://www.youtube.com/watch?v=sxI73ZDULGE&t=5670s
+Limassol 2026	Jan Knutzen	23	95	race	84	94	81	91	175	99.01	91.47	190.49	true	11.25	6.37	8.85	https://www.youtube.com/watch?v=sxI73ZDULGE&t=8120s
+Limassol 2026	Jan Knutzen	23	95	relaxed	84	94	81	91	175	99.01	107.93	206.94	true	11.25	25.5	18.25	https://www.youtube.com/watch?v=sxI73ZDULGE&t=8120s

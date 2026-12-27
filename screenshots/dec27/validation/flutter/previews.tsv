@@ -1,0 +1,37 @@
+meet	athlete	game_site	m	pace	down_min_s	down_max_s	back_min_s	back_max_s	total_s	game_down_s	game_back_s	game_s	finished	down_error_pct	back_error_pct	total_error_pct	source
+Limassol 2026	Megan Lyons	23	71	race	74	84	76	86	160	76.17	64.66	140.83	true	-3.58	-20.17	-11.98	https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+Limassol 2026	Megan Lyons	23	71	relaxed	74	84	76	86	160	76.17	80.53	156.7	true	-3.58	-0.58	-2.06	https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+Limassol 2026	Vera Burkard	23	82	race	73	93	111	131	204	86.76	76.33	163.09	true	4.53	-36.92	-20.05	https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+Limassol 2026	Vera Burkard	23	82	relaxed	73	93	111	131	204	86.76	94.09	180.84	true	4.53	-22.24	-11.35	https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+Limassol 2026	Irena Vanova	23	83	race	82	102	67	87	169	87.71	77.71	165.41	true	-4.67	0.92	-2.12	https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+Limassol 2026	Irena Vanova	23	83	relaxed	82	102	67	87	169	87.71	94.01	181.71	true	-4.67	22.08	7.52	https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+Limassol 2026	Fatima Korok	23	91	race	97	117	88	108	205	95.27	87.28	182.54	true	-10.96	-10.94	-10.95	https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+Limassol 2026	Fatima Korok	23	91	relaxed	97	117	88	108	205	95.27	105.2	200.47	true	-10.96	7.35	-2.21	https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+Limassol 2026	Leena Oijala	23	92	race	88	108	104	124	212	96.2	87.74	183.94	true	-1.83	-23.04	-13.23	https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+Limassol 2026	Leena Oijala	23	92	relaxed	88	108	104	124	212	96.2	105.68	201.89	true	-1.83	-7.29	-4.77	https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+Limassol 2026	Jade Agboton	23	98	race	107	117	114	124	231	101.81	95.53	197.33	true	-9.1	-19.73	-14.57	https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+Limassol 2026	Jade Agboton	23	98	relaxed	107	117	114	124	231	101.81	111.07	212.88	true	-9.1	-6.66	-7.85	https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+Panglao 2026	Hailong Luo	8	51	race	46	54	51	59	105	56.84	48.09	104.93	true	13.68	-12.56	-0.06	https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+Panglao 2026	Hailong Luo	8	51	relaxed	46	54	51	59	105	56.84	59.33	116.17	true	13.68	7.87	10.63	https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+Panglao 2026	Alexander Chapple	8	72	race	70	78	55	63	133	78	66.63	144.63	true	5.41	12.94	8.75	https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+Panglao 2026	Alexander Chapple	8	72	relaxed	70	78	55	63	133	78	82.17	160.17	true	5.41	39.26	20.43	https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+Panglao 2026	Jeffry Nathaniel Salim	8	80	race	78	86	68	76	154	85.78	74.73	160.51	true	4.61	3.79	4.23	https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+Panglao 2026	Jeffry Nathaniel Salim	8	80	relaxed	78	86	68	76	154	85.78	92.59	178.37	true	4.61	28.59	15.82	https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+Panglao 2026	Michael Wai Yin Sung	8	81	race	85	93	95	103	188	86.74	76.78	163.52	true	-2.54	-22.44	-13.02	https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+Panglao 2026	Michael Wai Yin Sung	8	81	relaxed	85	93	95	103	188	86.74	94.7	181.44	true	-2.54	-4.34	-3.49	https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+Panglao 2026	Quest Henkart	8	90	race	75	83	66	74	149	95.35	86.48	181.83	true	20.69	23.55	22.04	https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+Panglao 2026	Quest Henkart	8	90	relaxed	75	83	66	74	149	95.35	103.23	198.58	true	20.69	47.47	33.27	https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+Panglao 2026	Yifan (Ivan) Zhang	8	92	race	84	92	87	95	179	97.25	89.53	186.78	true	10.51	-1.61	4.35	https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+Panglao 2026	Yifan (Ivan) Zhang	8	92	relaxed	84	92	87	95	179	97.25	105.25	202.5	true	10.51	15.66	13.13	https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+Panglao 2026	Martin Ruman	8	100	race	91	99	120	128	219	104.78	97.92	202.7	true	10.3	-21.03	-7.44	https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+Panglao 2026	Martin Ruman	8	100	relaxed	91	99	120	128	219	104.78	114.62	219.4	true	10.3	-7.57	0.18	https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+Panglao 2026	Hua Yang Huang	8	112	race	104	112	129	137	241	115.95	111.38	227.33	true	7.36	-16.25	-5.67	https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+Panglao 2026	Hua Yang Huang	8	112	relaxed	104	112	129	137	241	115.95	133.02	248.97	true	7.36	0.01	3.31	https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+Panglao 2026	Alexey Molchanov	8	129	race	118	126	147	155	273	131.55	128.07	259.62	true	7.83	-15.18	-4.9	https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+Panglao 2026	Alexey Molchanov	8	129	relaxed	118	126	147	155	273	131.55	151.78	283.33	true	7.83	0.52	3.79	https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+Vertical Blue 2023	Alenka Artnik	0	109	race	107	113	99	105	212	110.94	104.64	215.58	true	0.85	2.59	1.69	https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+Vertical Blue 2023	Alenka Artnik	0	109	relaxed	107	113	99	105	212	110.94	124	234.94	true	0.85	21.57	10.82	https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+Vertical Blue 2023	Alenka Artnik	0	111	race	110	120	101	111	221	112.76	106.48	219.24	true	-1.95	0.46	-0.79	https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+Vertical Blue 2023	Alenka Artnik	0	111	relaxed	110	120	101	111	221	112.76	125.41	238.17	true	-1.95	18.31	7.77	https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+Limassol 2023	Marianna Gillespie	23	95	race	94	98	75	79	173	99.01	91.47	190.49	true	3.14	18.8	10.11	https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+Limassol 2023	Marianna Gillespie	23	95	relaxed	94	98	75	79	173	99.01	107.93	206.94	true	3.14	40.17	19.62	https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s

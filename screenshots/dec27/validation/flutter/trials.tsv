@@ -1,0 +1,162 @@
+profile	meet	athlete	observed_turn	announced_m	observed_m	down_min_s	down_max_s	return_min_s	return_max_s	observed_s	game_site	game_current	suit_mm	belt_kg	card	game_m	down_s	return_s	finished_s	elapsed_s	down_mid_error_pct	return_mid_error_pct	total_error_pct	descent_checkpoint_delta_m	return_checkpoint_delta_m	left_pct	failure	source
+club	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	23	0.06	3	3	white	71	81.65	70.98	152.63	152.63	3.35	-12.37	-4.6	-4.42	5.21	42.75		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+shop	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	23	0.06	3	3	white	71	78.25	60.5	138.74	138.74	-0.95	-25.31	-13.28	-2.07	-7.15	51.89		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+ballast	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	23	0.06	3	4	white	71	68.25	64.49	132.74	132.74	-13.61	-20.38	-17.03	3.66	-15.58	52.3		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+reference	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	23	0.06	1.5	4	white	71	66.2	66.92	133.12	133.12	-16.2	-17.39	-16.8	5.14	-15.74	54.77		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+current	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	0	0	3	3	white	71	77.49	59.86	137.36	137.36	-1.91	-26.09	-14.15	-1.66	-8.53	52.64		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+glide	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	23	0.06	3	3	white	71	78.25	65.75	144	144	-0.95	-18.83	-10	-2.07	-2.22	52.21		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+combined	Limassol 2026	Megan Lyons	plate	71	71	74	84	76	86	160	23	0.06	3	3.25	white	71	75.19	66.59	141.78	141.78	-4.82	-17.79	-11.39	-0.39	-4.46	52.36		https://www.youtube.com/watch?v=TDruA2Ngoug&t=12560s
+club	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	23	0.06	3	3	white	82	92.69	84.05	176.74	176.74	11.68	-30.54	-13.36	-6.25	-4.35	33.32		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+shop	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	23	0.06	3	3	white	82	89.08	70.46	159.54	159.54	7.33	-41.77	-21.79	-3.93	-18.69	44		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+ballast	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	23	0.06	3	4	white	82	77.68	75.72	153.4	153.4	-6.41	-37.42	-24.8	1.62	-27.47	44.36		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+reference	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	23	0.06	1.5	4	white	82	75.42	78.86	154.29	154.29	-9.13	-34.82	-24.37	3.05	-27.52	47.25		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+current	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	0	0	3	3	white	82	88.24	70.32	158.56	158.56	6.31	-41.89	-22.28	-3.53	-20.22	44.97		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+glide	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	23	0.06	3	3	white	82	89.08	77.01	166.09	166.09	7.33	-36.36	-18.58	-3.93	-12.47	44.53		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+combined	Limassol 2026	Vera Burkard	plate	82	82	73	93	111	131	204	23	0.06	3	3.25	white	82	85.66	78.43	164.09	164.09	3.21	-35.18	-19.56	-2.31	-14.9	44.63		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7960s
+club	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	23	0.06	3	3	white	83	93.69	85.07	178.76	178.76	1.83	10.48	5.77	-6.07	15.25	32.34		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+shop	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	23	0.06	3	3	white	83	90.06	71.69	161.74	161.74	-2.11	-6.9	-4.29	-3.79	5.7	43.34		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+ballast	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	23	0.06	3	4	white	83	78.53	76.3	154.82	154.82	-14.65	-0.91	-8.39	1.58	-3.86	43.6		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+reference	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	23	0.06	1.5	4	white	83	76.25	79.38	155.63	155.63	-17.12	3.09	-7.91	2.97	-4.55	46.58		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+current	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	0	0	3	3	white	83	89.2	70.99	160.19	160.19	-3.04	-7.81	-5.21	-3.4	4.4	44.2		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+glide	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	23	0.06	3	3	white	83	90.06	77.73	167.79	167.79	-2.11	0.95	-0.72	-3.79	9.41	43.77		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+combined	Limassol 2026	Irena Vanova	plate	83	83	82	102	67	87	169	23	0.06	3	3.25	white	83	86.6	79.81	166.41	166.41	-5.87	3.65	-1.53	-2.22	6.76	43.96		https://www.youtube.com/watch?v=TDruA2Ngoug&t=7670s
+club	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	23	0.06	3	3	white	91	101.56	94.58	196.14	196.14	-5.08	-3.49	-4.32	-7.9	-3.26	25.15		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+shop	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	23	0.06	3	3	white	91	97.77	79.23	177	177	-8.62	-19.16	-13.66	-5.44	-18.89	37.56		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+ballast	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	23	0.06	3	4	white	91	85.25	85.26	170.51	170.51	-20.33	-13	-16.82	0.83	-27.91	37.7		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+reference	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	23	0.06	1.5	4	white	91	82.85	88.8	171.64	171.64	-22.57	-9.39	-16.27	2.43	-27.93	40.96		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+current	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	0	0	3	3	white	91	96.86	78.43	175.29	175.29	-9.48	-19.97	-14.49	-5	-20.57	38.49		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+glide	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	23	0.06	3	3	white	91	97.77	86.68	184.46	184.46	-8.62	-11.55	-10.02	-5.44	-11.91	38.12		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+combined	Limassol 2026	Fatima Korok	plate	91	91	97	117	88	108	205	23	0.06	3	3.25	white	91	94.06	88.34	182.4	182.4	-12.09	-9.86	-11.02	-3.62	-14.36	38.22		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3790s
+club	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	23	0.06	3	3	white	92	102.54	95.52	198.06	198.06	4.63	-16.21	-6.58	-9.04	5.04	24.14		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+shop	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	23	0.06	3	3	white	92	98.73	79.94	178.67	178.67	0.74	-29.88	-15.72	-6.56	-8.37	36.75		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+ballast	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	23	0.06	3	4	white	92	86.08	85.81	171.89	171.89	-12.16	-24.73	-18.92	-0.11	-17.71	36.92		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+reference	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	23	0.06	1.5	4	white	92	83.66	89.34	173	173	-14.63	-21.63	-18.4	1.54	-17.98	40.27		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+current	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	0	0	3	3	white	92	97.81	79.64	177.44	177.44	-0.2	-30.14	-16.3	-6.1	-9.92	37.83		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+glide	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	23	0.06	3	3	white	92	98.73	87.25	185.98	185.98	0.74	-23.47	-12.27	-6.56	-2.46	37.39		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+combined	Limassol 2026	Leena Oijala	plate	92	92	88	108	104	124	212	23	0.06	3	3.25	white	92	94.98	89.17	184.16	184.16	-3.08	-21.78	-13.13	-4.68	-5.06	37.45		https://www.youtube.com/watch?v=TDruA2Ngoug&t=3490s
+club	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	23	0.06	3	3	white	98	108.38	103.11	211.49	211.49	-3.23	-13.35	-8.45	-5.9	-8.79	18.89		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+shop	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	23	0.06	3	3	white	98	104.45	85.72	190.17	190.17	-6.74	-27.97	-17.68	-3.44	-27.74	32.34		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+ballast	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	23	0.06	3	4	white	98	91.06	92.6	183.66	183.66	-18.7	-22.19	-20.5	2.82	-37.02	32.45		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+reference	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	23	0.06	1.5	4	white	98	88.56	96.44	185	185	-20.93	-18.96	-19.91	4.44	-36.67	35.99		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+current	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	0	0	3	3	white	98	103.47	85.4	188.88	188.88	-7.61	-28.23	-18.23	-2.99	-29.69	33.49		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+glide	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	23	0.06	3	3	white	98	104.45	94.44	198.89	198.89	-6.74	-20.64	-13.9	-3.44	-19.14	33.1		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+combined	Limassol 2026	Jade Agboton	plate	98	98	107	117	114	124	231	23	0.06	3	3.25	white	98	100.5	96.41	196.91	196.91	-10.26	-18.99	-14.76	-1.62	-21.44	33.19		https://www.youtube.com/watch?v=TDruA2Ngoug&t=6200s
+club	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	23	0.06	3	3	yellow	101.18	110.91	107.01	217.92	217.92	1.75	-6.95	-2.71	-4.79	4.19	15.78		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+shop	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	23	0.06	3	3	yellow	101.18	106.91	89.62	196.53	196.53	-1.92	-22.07	-12.26	-2.11	-13.3	30.14		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+ballast	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	23	0.06	3	4	yellow	101.21	93.1	96.33	189.43	189.43	-14.59	-16.23	-15.43	5.39	-22.52	30.08		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+reference	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	23	0.06	1.5	4	yellow	101.21	90.54	100.34	190.89	190.89	-16.93	-12.74	-14.78	7.31	-22.43	33.74		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+current	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	0	0	3	3	yellow	101.18	105.91	88.69	194.6	194.6	-2.83	-22.88	-13.12	-1.59	-15.12	31.2		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+glide	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	23	0.06	3	3	yellow	101.18	106.91	97.91	204.82	204.82	-1.92	-14.86	-8.56	-2.11	-5.27	30.83		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+combined	Limassol 2026	Zsófia Törőcsik	short	113	101	104	114	110	120	224	23	0.06	3	3.25	yellow	101.19	102.86	100.12	202.98	202.98	-5.64	-12.94	-9.38	0.04	-7.57	30.89		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4070s
+club	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	23	0.06	3	3	yellow	92.18	102.18	96.16	198.33	198.33	2.18	-23.69	-12.24	-3.32	-11.34	24.13		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+shop	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	23	0.06	3	3	yellow	92.19	98.37	80.69	179.06	179.06	-1.63	-35.96	-20.77	-0.76	-30.12	36.69		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+ballast	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	23	0.06	3	4	yellow	92.22	85.66	86.61	172.27	172.27	-14.34	-31.26	-23.78	6.04	-39.44	36.86		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+reference	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	23	0.06	1.5	4	yellow	92.21	83.22	90.12	173.34	173.34	-16.78	-28.47	-23.3	7.78	-38.75	40.19		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+current	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	0	0	3	3	yellow	92.18	97.43	79.77	177.2	177.2	-2.57	-36.69	-21.59	-0.28	-32.14	37.65		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+glide	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	23	0.06	3	3	yellow	92.19	98.37	87.98	186.34	186.34	-1.63	-30.18	-17.55	-0.76	-21.67	37.32		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+combined	Limassol 2026	Sanda Delija	short	101	92	90	110	116	136	226	23	0.06	3	3.25	yellow	92.19	94.6	89.94	184.54	184.54	-5.4	-28.62	-18.34	1.21	-23.94	37.37		https://www.youtube.com/watch?v=TDruA2Ngoug&t=5360s
+club	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	23	0.06	3	3	white	61	71.35	59.71	131.06	131.06	6.49	-33.66	-16.53	-5.07	0.57	51.26		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+shop	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	23	0.06	3	3	white	61	68.14	51.37	119.51	119.51	1.7	-42.92	-23.88	-2.79	-6.97	58.88		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+ballast	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	23	0.06	3	4	white	61	59.46	54.21	113.67	113.67	-11.26	-39.77	-27.6	2.58	-15.08	59.31		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+reference	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	23	0.06	1.5	4	white	61	57.64	56.15	113.79	113.79	-13.98	-37.61	-27.52	3.96	-15.73	61.4		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+current	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	0	0	3	3	white	61	67.46	50.88	118.34	118.34	0.69	-43.46	-24.62	-2.39	-7.98	59.51		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+glide	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	23	0.06	3	3	white	61	68.14	55.08	123.22	123.22	1.7	-38.79	-21.51	-2.79	-4.59	59.09		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+combined	Limassol 2026	Yasmin Elewa	DQ	61	61	62	72	85	95	157	23	0.06	3	3.25	white	61	65.42	55.69	121.11	121.11	-2.36	-38.12	-22.86	-1.22	-6.92	59.23		https://www.youtube.com/watch?v=TDruA2Ngoug&t=2240s
+club	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	23	0.06	3	3	white	99	109.35	104.24	213.59	213.59	9.35	-25.54	-11	-10.51	-11.31	17.87		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+shop	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	23	0.06	3	3	white	99	105.39	87.04	192.43	192.43	5.39	-37.83	-19.82	-8.53	-32.4	31.66		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+ballast	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	23	0.06	3	4	white	99	91.88	93.27	185.16	185.16	-8.12	-33.38	-22.85	-4.5	-41.82	31.65		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+reference	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	23	0.06	1.5	4	white	99	89.37	96.98	186.34	186.34	-10.63	-30.73	-22.36	-3.44	-40.61	35.3		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+current	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	0	0	3	3	white	99	104.41	86.04	190.46	190.46	4.41	-38.54	-20.64	-8.23	-34.67	32.71		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+glide	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	23	0.06	3	3	white	99	105.39	94.98	200.38	200.38	5.39	-32.15	-16.51	-8.53	-22.75	32.37		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+combined	Limassol 2026	Enchante Gallardo	DQ	99	99	95	105	135	145	240	23	0.06	3	3.25	white	99	101.42	97.19	198.61	198.61	1.42	-30.58	-17.25	-7.36	-25.09	32.41		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4920s
+club	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	23	0.06	3	3	white	106	116.09	112.53	228.61	228.61	11.62	2.3	6.83	-7.43	17.76	11.25		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+shop	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	23	0.06	3	3	white	106	111.99	93.61	205.6	205.6	7.69	-14.9	-3.93	-5.07	3.5	26.42		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+ballast	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	23	0.06	3	4	white	106	97.64	100.95	198.59	198.59	-6.12	-8.23	-7.2	0.66	-6.42	26.31		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+reference	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	23	0.06	1.5	4	white	106	95.03	104.95	199.98	199.98	-8.63	-4.59	-6.55	2.13	-6.81	30.22		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+current	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	0	0	3	3	white	106	110.96	93.13	204.09	204.09	6.69	-15.34	-4.63	-4.66	1.88	27.66		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+glide	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	23	0.06	3	3	white	106	111.99	102.82	214.81	214.81	7.69	-6.53	0.38	-5.07	10.03	27.32		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+combined	Limassol 2026	Nataliia Zharkova	DQ	106	106	94	114	100	120	214	23	0.06	3	3.25	white	106	107.79	105.35	213.14	213.14	3.64	-4.22	-0.4	-3.39	7.37	27.34		https://www.youtube.com/watch?v=TDruA2Ngoug&t=4520s
+club	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	8	0.13	3	3	white	51	61.57	49.7	111.28	111.28	23.15	-9.63	5.98			58.66		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+shop	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	8	0.13	3	3	white	51	58.47	42.47	100.94	100.94	16.95	-22.78	-3.86			64.99		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+ballast	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	8	0.13	3	4	white	51	50.8	45.05	95.86	95.86	1.6	-18.08	-8.71			65.55		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+reference	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	8	0.13	1.5	4	white	51	49.2	46.49	95.69	95.69	-1.6	-15.48	-8.87			67.3		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+current	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	0	0	3	3	white	51	57.09	41.6	98.69	98.69	14.17	-24.36	-6.01			66.16		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+glide	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	8	0.13	3	3	white	51	58.47	45.58	104.06	104.06	16.95	-17.12	-0.9			65.19		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+combined	Panglao 2026	Hailong Luo	plate	51	51	46	54	51	59	105	8	0.13	3	3.25	white	51	55.86	46.73	102.59	102.59	11.72	-15.04	-2.3			65.43		https://www.youtube.com/watch?v=PacXvUPZsqc&t=19050s
+club	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	8	0.13	3	3	white	72	83.75	72.97	156.72	156.72	13.18	23.68	17.84			40.61		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+shop	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	8	0.13	3	3	white	72	80.25	61.83	142.08	142.08	8.44	4.79	6.83			50.25		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+ballast	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	8	0.13	3	4	white	72	69.76	65.97	135.73	135.73	-5.73	11.82	2.06			50.69		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+reference	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	8	0.13	1.5	4	white	72	67.62	68.84	136.47	136.47	-8.62	16.68	2.61			53.25		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+current	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	0	0	3	3	white	72	78.48	61.14	139.62	139.62	6.05	3.63	4.98			51.99		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+glide	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	8	0.13	3	3	white	72	80.25	67.11	147.36	147.36	8.44	13.74	10.79			50.58		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+combined	Panglao 2026	Alexander Chapple	plate	72	72	70	78	55	63	133	8	0.13	3	3.25	white	72	76.88	68.11	144.99	144.99	3.9	15.43	9.01			50.76		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15620s
+club	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	8	0.13	3	3	white	80	91.87	82.43	174.3	174.3	12.04	14.49	13.18			33.43		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+shop	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	8	0.13	3	3	white	80	88.21	69.31	157.52	157.52	7.58	-3.74	2.29			44.46		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+ballast	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	8	0.13	3	4	white	80	76.69	74.78	151.47	151.47	-6.48	3.86	-1.65			44.8		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+reference	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	8	0.13	1.5	4	white	80	74.39	76.72	151.11	151.11	-9.28	6.55	-1.88			47.75		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+current	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	0	0	3	3	white	80	86.3	68.4	154.7	154.7	5.25	-5	0.45			46.39		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+glide	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	8	0.13	3	3	white	80	88.21	75.28	163.49	163.49	7.58	4.55	6.16			44.85		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+combined	Panglao 2026	Jeffry Nathaniel Salim	plate	80	80	78	86	68	76	154	8	0.13	3	3.25	white	80	84.58	77.52	162.1	162.1	3.15	7.67	5.26			45.04		https://www.youtube.com/watch?v=PacXvUPZsqc&t=15970s
+club	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	8	0.13	3	3	white	81	92.87	83.93	176.8	176.8	4.35	-15.23	-5.96			32.69		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+shop	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	8	0.13	3	3	white	81	89.2	70.69	159.89	159.89	0.22	-28.59	-14.95			43.77		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+ballast	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	8	0.13	3	4	white	81	77.55	75.41	152.96	152.96	-12.87	-23.83	-18.64			44.04		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+reference	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	8	0.13	1.5	4	white	81	75.24	78.55	153.79	153.79	-15.47	-20.65	-18.2			47.02		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+current	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	0	0	3	3	white	81	87.27	68.97	156.24	156.24	-1.94	-30.33	-16.89			45.64		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+glide	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	8	0.13	3	3	white	81	89.2	76.65	165.84	165.84	0.22	-22.58	-11.78			44.17		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+combined	Panglao 2026	Michael Wai Yin Sung	plate	81	81	85	93	95	103	188	8	0.13	3	3.25	white	81	85.53	78.2	163.73	163.73	-3.89	-21.01	-12.91			44.29		https://www.youtube.com/watch?v=PacXvUPZsqc&t=14230s
+club	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	8	0.13	3	3	white	90	101.85	94.72	196.57	196.57	28.92	35.32	31.92			24.36		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+shop	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	8	0.13	3	3	white	90	97.99	79.01	177	177	24.03	12.88	18.79			37.09		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+ballast	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	8	0.13	3	4	white	90	85.2	85.08	170.28	170.28	7.84	21.55	14.28			37.26		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+reference	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	8	0.13	1.5	4	white	90	82.73	88.7	171.43	171.43	4.73	26.71	15.06			40.67		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+current	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	0	0	3	3	white	90	95.91	77.86	173.77	173.77	21.4	11.23	16.62			39.26		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+glide	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	8	0.13	3	3	white	90	97.99	86.57	184.56	184.56	24.03	23.67	23.86			37.64		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+combined	Panglao 2026	Quest Henkart	plate	90	90	75	83	66	74	149	8	0.13	3	3.25	white	90	94.03	88.26	182.29	182.29	19.02	26.09	22.34			37.78		https://www.youtube.com/watch?v=PacXvUPZsqc&t=11500s
+club	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	8	0.13	3	3	white	92	103.82	97.19	201.01	201.01	17.97	6.81	12.3			22.58		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+shop	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	8	0.13	3	3	white	92	99.92	81.04	180.97	180.97	13.55	-10.94	1.1			35.59		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+ballast	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	8	0.13	3	4	white	92	86.88	87.25	174.13	174.13	-1.27	-4.12	-2.72			35.77		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+reference	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	8	0.13	1.5	4	white	92	84.39	89.83	174.21	174.21	-4.11	-1.29	-2.68			39.28		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+current	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	0	0	3	3	white	92	97.81	79.64	177.44	177.44	11.14	-12.49	-0.87			37.83		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+glide	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	8	0.13	3	3	white	92	99.92	88.52	188.44	188.44	13.55	-2.72	5.28			36.2		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+combined	Panglao 2026	Yifan (Ivan) Zhang	plate	92	92	84	92	87	95	179	8	0.13	3	3.25	white	92	95.9	90.61	186.51	186.51	8.98	-0.43	4.2			36.29		https://www.youtube.com/watch?v=PacXvUPZsqc&t=9290s
+club	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	8	0.13	3	3	white	100	111.66	106.66	218.32	218.32	17.54	-13.98	-0.31			14.85		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+shop	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	8	0.13	3	3	white	100	107.61	88.86	196.47	196.47	13.27	-28.34	-10.29			29.6		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+ballast	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	8	0.13	3	4	white	100	93.57	95.63	189.2	189.2	-1.5	-22.88	-13.61			29.57		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+reference	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	8	0.13	1.5	4	white	100	90.96	99.56	190.52	190.52	-4.25	-19.71	-13			33.53		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+current	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	0	0	3	3	white	100	105.35	87.43	192.78	192.78	10.9	-29.49	-11.97			32.02		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+glide	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	8	0.13	3	3	white	100	107.61	97.16	204.77	204.77	13.27	-21.64	-6.5			30.31		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+combined	Panglao 2026	Martin Ruman	plate	100	100	91	99	120	128	219	8	0.13	3	3.25	white	100	103.33	99.42	202.74	202.74	8.76	-19.82	-7.42			30.39		https://www.youtube.com/watch?v=PacXvUPZsqc&t=4070s
+club	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	8	0.13	3	3	white	112	123.28	122.33	245.61	245.61	14.15	-8.02	1.91			3.65		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+shop	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	8	0.13	3	3	white	112	118.98	100.98	219.96	219.96	10.17	-24.08	-8.73			20.52		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+ballast	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	8	0.13	3	4	white	112	103.49	108.93	212.42	212.42	-4.18	-18.1	-11.86			20.22		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+reference	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	8	0.13	1.5	4	white	112	100.72	113.39	214.11	214.11	-6.74	-14.74	-11.16			24.83		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+current	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	0	0	3	3	white	112	116.52	99.05	215.57	215.57	7.89	-25.53	-10.55			23.27		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+glide	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	8	0.13	3	3	white	112	118.98	111.11	230.09	230.09	10.17	-16.46	-4.53			21.47		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+combined	Panglao 2026	Hua Yang Huang	plate	112	112	104	112	129	137	241	8	0.13	3	3.25	white	112	114.31	113.26	227.57	227.57	5.84	-14.84	-5.57			21.43		https://www.youtube.com/watch?v=PacXvUPZsqc&t=6980s
+club	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	8	0.13	3	3	red	129	139.51			248.29	14.35					0	Simulated blackout. The safety team stopped the dive when the reserve ran out.	https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+shop	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	8	0.13	3	3	white	129	134.84	118.17	253.01	253.01	10.52	-21.74	-7.32			7.52		https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+ballast	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	8	0.13	3	4	white	129	117.34	128.29	245.63	245.63	-3.82	-15.04	-10.02			6.83		https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+reference	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	8	0.13	1.5	4	white	129	114.38	132.29	246.67	246.67	-6.25	-12.39	-9.65			12.37		https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+current	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	0	0	3	3	white	129	132.08	115.65	247.73	247.73	8.26	-23.41	-9.26			10.7		https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+glide	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	8	0.13	3	3	white	129	134.84	130.53	265.37	265.37	10.52	-13.56	-2.8			8.87		https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+combined	Panglao 2026	Alexey Molchanov	plate	129	129	118	126	147	155	273	8	0.13	3	3.25	white	129	129.6	133.61	263.21	263.21	6.23	-11.52	-3.59			8.75		https://www.youtube.com/watch?v=PacXvUPZsqc&t=7500s
+club	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	3	3	white	109	117.68	114.95	232.63	232.63	6.99	12.7	9.73			10.31		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+shop	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	3	3	white	109	113.75	95.78	209.52	209.52	3.41	-6.1	-1.17			25.41		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+ballast	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	3	4	white	109	99.34	103.23	202.57	202.57	-9.69	1.21	-4.45			25.29		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+reference	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	1.5	4	white	109	96.73	107.22	203.94	203.94	-12.07	5.12	-3.8			29.45		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+current	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	3	3	white	109	113.75	95.78	209.52	209.52	3.41	-6.1	-1.17			25.41		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+glide	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	3	3	white	109	113.75	104.98	218.72	218.72	3.41	2.92	3.17			26.36		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+combined	Vertical Blue 2023	Alenka Artnik	plate	109	109	107	113	99	105	212	0	0	3	3.25	white	109	109.59	107.44	217.03	217.03	-0.37	5.33	2.37			26.38		https://www.youtube.com/watch?v=XHiHfdnbwhc&t=200s
+club	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	3	3	white	111	119.58	117.5	237.08	237.08	3.98	10.85	7.28			8.57		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+shop	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	3	3	white	111	115.6	97.85	213.44	213.44	0.52	-7.69	-3.42			23.93		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+ballast	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	3	4	white	111	100.96	105.6	206.56	206.56	-12.21	-0.38	-6.54			23.78		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+reference	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	1.5	4	white	111	98.32	109.75	208.08	208.08	-14.5	3.54	-5.85			28.02		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+current	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	3	3	white	111	115.6	97.85	213.44	213.44	0.52	-7.69	-3.42			23.93		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+glide	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	3	3	white	111	115.6	107.07	222.67	222.67	0.52	1.01	0.75			24.94		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+combined	Vertical Blue 2023	Alenka Artnik	plate	111	111	110	120	101	111	221	0	0	3	3.25	white	111	111.38	109.82	221.2	221.2	-3.15	3.6	0.09			24.92		https://www.youtube.com/watch?v=uJlcVT6RN1U&t=190s
+club	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	23	0.06	3	3	white	95	105.46	99.07	204.53	204.53	9.86	28.66	18.23			21.38		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+shop	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	23	0.06	3	3	white	95	101.59	83.08	184.68	184.68	5.83	7.9	6.75			34.62		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+ballast	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	23	0.06	3	4	white	95	88.57	89.57	178.14	178.14	-7.74	16.33	2.97			34.74		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+reference	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	23	0.06	1.5	4	white	95	86.11	92.31	178.42	178.42	-10.3	19.88	3.13			38.14		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+current	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	0	0	3	3	white	95	100.65	82.21	182.86	182.86	4.84	6.76	5.7			35.61		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+glide	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	23	0.06	3	3	white	95	101.59	90.81	192.4	192.4	5.83	17.93	11.21			35.25		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s
+combined	Limassol 2023	Marianna Gillespie	plate	95	95	94	98	75	79	173	23	0.06	3	3.25	white	95	97.75	92.75	190.5	190.5	1.82	20.45	10.12			35.33		https://www.youtube.com/watch?v=drn8JeO9J2Q&t=148s

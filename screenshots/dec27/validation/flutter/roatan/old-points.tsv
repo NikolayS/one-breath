@@ -1,0 +1,1667 @@
+meet	athlete	m	leg	time_s	depth_m	profile	sim_m	error_m	card
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	club	23.82	-1.18	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	club	29.45	-3.55	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	club	36.20	-8.80	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	club	60.48	0.48	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	club	31.61	-6.39	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	club	11.04	-13.96	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	shop	25.67	0.67	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	shop	31.87	-1.13	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	shop	39.20	-5.80	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	shop	53.87	-6.13	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	shop	19.00	-19.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	shop	0.00	-25.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	ballast	27.96	2.96	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	ballast	37.08	4.08	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	ballast	47.18	2.18	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	ballast	40.73	-19.27	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	ballast	6.37	-31.63	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	ballast	0.00	-25.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	reference	28.62	3.62	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	reference	38.45	5.45	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	reference	49.12	4.12	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	reference	39.29	-20.71	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	reference	5.84	-32.16	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	reference	0.00	-25.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	current	25.90	0.90	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	current	32.47	-0.53	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	current	40.17	-4.83	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	current	51.53	-8.47	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	current	16.00	-22.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	current	0.00	-25.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	glide	25.67	0.67	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	glide	31.87	-1.13	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	glide	39.20	-5.80	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	glide	54.63	-5.37	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	glide	23.31	-14.69	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	glide	0.00	-25.00	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	24	25	combined	26.15	1.15	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	34	33	combined	33.18	0.18	white
+Roatán 2023	Ana Marcela Avila Lopez	65	down	44	45	combined	41.32	-3.68	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	84	60	combined	50.78	-9.22	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	114	38	combined	19.71	-18.29	white
+Roatán 2023	Ana Marcela Avila Lopez	65	up	134	25	combined	0.00	-25.00	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	club	14.89	-1.11	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	club	23.82	-0.18	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	club	21.64	-5.36	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	club	10.64	-8.36	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	shop	17.40	1.40	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	shop	25.67	1.67	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	shop	15.60	-11.40	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	shop	2.46	-16.54	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	ballast	18.31	2.31	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	ballast	27.96	3.96	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	ballast	10.29	-16.71	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	ballast	0.00	-19.00	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	reference	18.50	2.50	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	reference	28.62	4.62	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	reference	9.89	-17.11	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	reference	0.00	-19.00	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	current	17.60	1.60	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	current	25.91	1.91	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	current	14.49	-12.51	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	current	1.17	-17.83	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	glide	17.40	1.40	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	glide	25.67	1.67	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	glide	16.38	-10.62	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	glide	3.62	-15.38	white
+Roatán 2023	Janine Cianciolo	30	down	14	16	combined	17.63	1.63	white
+Roatán 2023	Janine Cianciolo	30	down	24	24	combined	26.15	2.15	white
+Roatán 2023	Janine Cianciolo	30	up	44	27	combined	14.83	-12.17	white
+Roatán 2023	Janine Cianciolo	30	up	54	19	combined	2.19	-16.81	white
+Roatán 2023	Hou I-Ming	76	down	18	26	club	19.60	-6.40	white
+Roatán 2023	Hou I-Ming	76	down	28	39	club	25.96	-13.04	white
+Roatán 2023	Hou I-Ming	76	down	38	49	club	32.02	-16.98	white
+Roatán 2023	Hou I-Ming	76	down	48	57	club	39.17	-17.83	white
+Roatán 2023	Hou I-Ming	76	up	88	65	club	74.34	9.34	white
+Roatán 2023	Hou I-Ming	76	up	108	42	club	59.72	17.72	white
+Roatán 2023	Hou I-Ming	76	up	128	22	club	41.22	19.22	white
+Roatán 2023	Hou I-Ming	76	down	18	26	shop	21.99	-4.01	white
+Roatán 2023	Hou I-Ming	76	down	28	39	shop	28.01	-10.99	white
+Roatán 2023	Hou I-Ming	76	down	38	49	shop	34.68	-14.32	white
+Roatán 2023	Hou I-Ming	76	down	48	57	shop	42.40	-14.60	white
+Roatán 2023	Hou I-Ming	76	up	88	65	shop	74.02	9.02	white
+Roatán 2023	Hou I-Ming	76	up	108	42	shop	50.66	8.66	white
+Roatán 2023	Hou I-Ming	76	up	128	22	shop	27.84	5.84	white
+Roatán 2023	Hou I-Ming	76	down	18	26	ballast	22.93	-3.07	white
+Roatán 2023	Hou I-Ming	76	down	28	39	ballast	31.47	-7.53	white
+Roatán 2023	Hou I-Ming	76	down	38	49	ballast	41.03	-7.97	white
+Roatán 2023	Hou I-Ming	76	down	48	57	ballast	51.41	-5.59	white
+Roatán 2023	Hou I-Ming	76	up	88	65	ballast	58.11	-6.89	white
+Roatán 2023	Hou I-Ming	76	up	108	42	ballast	37.05	-4.95	white
+Roatán 2023	Hou I-Ming	76	up	128	22	ballast	14.75	-7.25	white
+Roatán 2023	Hou I-Ming	76	down	18	26	reference	23.16	-2.84	white
+Roatán 2023	Hou I-Ming	76	down	28	39	reference	32.43	-6.57	white
+Roatán 2023	Hou I-Ming	76	down	38	49	reference	42.64	-6.36	white
+Roatán 2023	Hou I-Ming	76	down	48	57	reference	53.55	-3.45	white
+Roatán 2023	Hou I-Ming	76	up	88	65	reference	56.24	-8.76	white
+Roatán 2023	Hou I-Ming	76	up	108	42	reference	35.94	-6.06	white
+Roatán 2023	Hou I-Ming	76	up	128	22	reference	14.19	-7.81	white
+Roatán 2023	Hou I-Ming	76	down	18	26	current	22.10	-3.90	white
+Roatán 2023	Hou I-Ming	76	down	28	39	current	28.39	-10.61	white
+Roatán 2023	Hou I-Ming	76	down	38	49	current	35.43	-13.57	white
+Roatán 2023	Hou I-Ming	76	down	48	57	current	43.50	-13.50	white
+Roatán 2023	Hou I-Ming	76	up	88	65	current	71.12	6.12	white
+Roatán 2023	Hou I-Ming	76	up	108	42	current	47.88	5.88	white
+Roatán 2023	Hou I-Ming	76	up	128	22	current	24.64	2.64	white
+Roatán 2023	Hou I-Ming	76	down	18	26	glide	21.99	-4.01	white
+Roatán 2023	Hou I-Ming	76	down	28	39	glide	28.01	-10.99	white
+Roatán 2023	Hou I-Ming	76	down	38	49	glide	34.68	-14.32	white
+Roatán 2023	Hou I-Ming	76	down	48	57	glide	42.40	-14.60	white
+Roatán 2023	Hou I-Ming	76	up	88	65	glide	74.02	9.02	white
+Roatán 2023	Hou I-Ming	76	up	108	42	glide	53.24	11.24	white
+Roatán 2023	Hou I-Ming	76	up	128	22	glide	32.70	10.70	white
+Roatán 2023	Hou I-Ming	76	down	18	26	combined	22.14	-3.86	white
+Roatán 2023	Hou I-Ming	76	down	28	39	combined	28.81	-10.19	white
+Roatán 2023	Hou I-Ming	76	down	38	49	combined	36.32	-12.68	white
+Roatán 2023	Hou I-Ming	76	down	48	57	combined	44.82	-12.18	white
+Roatán 2023	Hou I-Ming	76	up	88	65	combined	68.77	3.77	white
+Roatán 2023	Hou I-Ming	76	up	108	42	combined	49.24	7.24	white
+Roatán 2023	Hou I-Ming	76	up	128	22	combined	28.93	6.93	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	club	17.24	-3.76	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	club	24.89	-7.11	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	club	30.71	-12.29	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	club	37.67	-15.33	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	club	63.03	3.03	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	club	50.84	7.84	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	club	31.80	4.80	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	shop	20.08	-0.92	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	shop	26.82	-5.18	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	shop	33.25	-9.75	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	shop	40.78	-12.22	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	shop	65.70	5.70	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	shop	42.32	-0.68	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	shop	18.94	-8.06	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	ballast	20.96	-0.04	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	ballast	29.69	-2.31	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	ballast	39.04	-3.96	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	ballast	49.28	-3.72	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	ballast	51.28	-8.72	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	ballast	29.63	-13.37	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	ballast	6.18	-20.82	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	reference	21.13	0.13	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	reference	30.50	-1.50	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	reference	40.53	-2.47	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	reference	51.32	-1.68	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	reference	49.49	-10.51	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	reference	28.55	-14.45	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	reference	5.75	-21.25	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	current	20.25	-0.75	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	current	27.13	-4.87	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	current	33.93	-9.07	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	current	41.82	-11.18	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	current	63.70	3.70	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	current	39.78	-3.22	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	current	15.86	-11.14	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	glide	20.08	-0.92	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	glide	26.82	-5.18	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	glide	33.25	-9.75	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	glide	40.78	-12.22	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	glide	65.70	5.70	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	glide	44.53	1.53	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	glide	23.34	-3.66	white
+Roatán 2023	Marcela Velez Osorio	66	down	16	21	combined	20.28	-0.72	white
+Roatán 2023	Marcela Velez Osorio	66	down	26	32	combined	27.46	-4.54	white
+Roatán 2023	Marcela Velez Osorio	66	down	36	43	combined	34.73	-8.27	white
+Roatán 2023	Marcela Velez Osorio	66	down	46	53	combined	43.05	-9.95	white
+Roatán 2023	Marcela Velez Osorio	66	up	76	60	combined	61.01	1.01	white
+Roatán 2023	Marcela Velez Osorio	66	up	96	43	combined	40.85	-2.15	white
+Roatán 2023	Marcela Velez Osorio	66	up	116	27	combined	19.76	-7.24	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	club	13.74	-2.26	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	club	23.28	-5.72	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	club	28.83	-14.17	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	club	35.47	-16.53	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	club	43.08	-16.92	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	club	80.45	10.45	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	club	61.77	11.77	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	club	52.67	10.67	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	club	43.50	10.50	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	shop	16.04	0.04	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	shop	25.10	-3.90	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	shop	31.19	-11.81	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	shop	38.43	-13.57	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	shop	46.57	-13.43	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	shop	73.40	3.40	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	shop	51.07	1.07	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	shop	39.84	-2.16	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	shop	28.43	-4.57	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	ballast	16.88	0.88	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	ballast	27.11	-1.89	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	ballast	36.12	-6.88	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	ballast	46.14	-5.86	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	ballast	56.83	-3.17	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	ballast	57.98	-12.02	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	ballast	37.12	-12.88	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	ballast	26.26	-15.74	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	ballast	15.01	-17.99	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	reference	17.06	1.06	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	reference	27.70	-1.30	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	reference	37.42	-5.58	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	reference	48.03	-3.97	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	reference	59.20	-0.80	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	reference	56.31	-13.69	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	reference	36.14	-13.86	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	reference	25.57	-16.43	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	reference	14.54	-18.46	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	current	16.23	0.23	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	current	25.31	-3.69	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	current	31.76	-11.24	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	current	39.35	-12.65	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	current	47.83	-12.17	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	current	70.69	0.69	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	current	48.01	-1.99	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	current	36.57	-5.43	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	current	24.91	-8.09	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	glide	16.04	0.04	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	glide	25.10	-3.90	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	glide	31.19	-11.81	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	glide	38.43	-13.57	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	glide	46.57	-13.43	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	glide	74.15	4.15	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	glide	54.62	4.62	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	glide	44.58	2.58	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	glide	34.25	1.25	white
+Roatán 2023	Jarmila Slovenčíková	84	down	13	16	combined	16.26	0.26	white
+Roatán 2023	Jarmila Slovenčíková	84	down	23	29	combined	25.50	-3.50	white
+Roatán 2023	Jarmila Slovenčíková	84	down	33	43	combined	32.42	-10.58	white
+Roatán 2023	Jarmila Slovenčíková	84	down	43	52	combined	40.46	-11.54	white
+Roatán 2023	Jarmila Slovenčíková	84	down	53	60	combined	49.35	-10.65	white
+Roatán 2023	Jarmila Slovenčíková	84	up	103	70	combined	69.71	-0.29	white
+Roatán 2023	Jarmila Slovenčíková	84	up	123	50	combined	50.58	0.58	white
+Roatán 2023	Jarmila Slovenčíková	84	up	133	42	combined	40.65	-1.35	white
+Roatán 2023	Jarmila Slovenčíková	84	up	143	33	combined	30.37	-2.63	white
+Roatán 2023	Ori Cohen	85	down	14	16	club	14.89	-1.11	white
+Roatán 2023	Ori Cohen	85	down	20	20	club	21.42	1.42	white
+Roatán 2023	Ori Cohen	85	down	28	27	club	25.97	-1.03	white
+Roatán 2023	Ori Cohen	85	down	38	34	club	32.01	-1.99	white
+Roatán 2023	Ori Cohen	85	down	50	44	club	40.71	-3.29	white
+Roatán 2023	Ori Cohen	85	down	70	59	club	57.57	-1.43	white
+Roatán 2023	Ori Cohen	85	down	90	78	club	76.26	-1.74	white
+Roatán 2023	Ori Cohen	85	up	110	82	club	75.57	-6.43	white
+Roatán 2023	Ori Cohen	85	up	120	75	club	66.44	-8.56	white
+Roatán 2023	Ori Cohen	85	up	144	55	club	44.59	-10.41	white
+Roatán 2023	Ori Cohen	85	up	160	41	club	29.55	-11.45	white
+Roatán 2023	Ori Cohen	85	up	176	27	club	13.40	-13.60	white
+Roatán 2023	Ori Cohen	85	down	14	16	shop	17.41	1.41	white
+Roatán 2023	Ori Cohen	85	down	20	20	shop	23.35	3.35	white
+Roatán 2023	Ori Cohen	85	down	28	27	shop	28.01	1.01	white
+Roatán 2023	Ori Cohen	85	down	38	34	shop	34.68	0.68	white
+Roatán 2023	Ori Cohen	85	down	50	44	shop	44.05	0.05	white
+Roatán 2023	Ori Cohen	85	down	70	59	shop	61.87	2.87	white
+Roatán 2023	Ori Cohen	85	down	90	78	shop	81.40	3.40	white
+Roatán 2023	Ori Cohen	85	up	110	82	shop	67.65	-14.35	white
+Roatán 2023	Ori Cohen	85	up	120	75	shop	56.54	-18.46	white
+Roatán 2023	Ori Cohen	85	up	144	55	shop	29.50	-25.50	white
+Roatán 2023	Ori Cohen	85	up	160	41	shop	10.31	-30.69	white
+Roatán 2023	Ori Cohen	85	up	176	27	shop	0.00	-27.00	white
+Roatán 2023	Ori Cohen	85	down	14	16	ballast	18.31	2.31	white
+Roatán 2023	Ori Cohen	85	down	20	20	ballast	24.63	4.63	white
+Roatán 2023	Ori Cohen	85	down	28	27	ballast	31.47	4.47	white
+Roatán 2023	Ori Cohen	85	down	38	34	ballast	41.03	7.03	white
+Roatán 2023	Ori Cohen	85	down	50	44	ballast	53.57	9.57	white
+Roatán 2023	Ori Cohen	85	down	70	59	ballast	76.07	17.07	white
+Roatán 2023	Ori Cohen	85	down	90	78	ballast	73.17	-4.83	white
+Roatán 2023	Ori Cohen	85	up	110	82	ballast	52.72	-29.28	white
+Roatán 2023	Ori Cohen	85	up	120	75	ballast	42.32	-32.68	white
+Roatán 2023	Ori Cohen	85	up	144	55	ballast	16.05	-38.95	white
+Roatán 2023	Ori Cohen	85	up	160	41	ballast	0.00	-41.00	white
+Roatán 2023	Ori Cohen	85	up	176	27	ballast	0.00	-27.00	white
+Roatán 2023	Ori Cohen	85	down	14	16	reference	18.50	2.50	white
+Roatán 2023	Ori Cohen	85	down	20	20	reference	24.98	4.98	white
+Roatán 2023	Ori Cohen	85	down	28	27	reference	32.43	5.43	white
+Roatán 2023	Ori Cohen	85	down	38	34	reference	42.64	8.64	white
+Roatán 2023	Ori Cohen	85	down	50	44	reference	55.80	11.80	white
+Roatán 2023	Ori Cohen	85	down	70	59	reference	79.08	20.08	white
+Roatán 2023	Ori Cohen	85	down	90	78	reference	70.97	-7.03	white
+Roatán 2023	Ori Cohen	85	up	110	82	reference	51.22	-30.78	white
+Roatán 2023	Ori Cohen	85	up	120	75	reference	41.17	-33.83	white
+Roatán 2023	Ori Cohen	85	up	144	55	reference	15.57	-39.43	white
+Roatán 2023	Ori Cohen	85	up	160	41	reference	0.00	-41.00	white
+Roatán 2023	Ori Cohen	85	up	176	27	reference	0.00	-27.00	white
+Roatán 2023	Ori Cohen	85	down	14	16	current	17.61	1.61	white
+Roatán 2023	Ori Cohen	85	down	20	20	current	23.49	3.49	white
+Roatán 2023	Ori Cohen	85	down	28	27	current	28.39	1.39	white
+Roatán 2023	Ori Cohen	85	down	38	34	current	35.43	1.43	white
+Roatán 2023	Ori Cohen	85	down	50	44	current	45.21	1.21	white
+Roatán 2023	Ori Cohen	85	down	70	59	current	63.63	4.63	white
+Roatán 2023	Ori Cohen	85	down	90	78	current	83.69	5.69	white
+Roatán 2023	Ori Cohen	85	up	110	82	current	64.86	-17.14	white
+Roatán 2023	Ori Cohen	85	up	120	75	current	53.56	-21.44	white
+Roatán 2023	Ori Cohen	85	up	144	55	current	25.98	-29.02	white
+Roatán 2023	Ori Cohen	85	up	160	41	current	5.86	-35.14	white
+Roatán 2023	Ori Cohen	85	up	176	27	current	0.00	-27.00	white
+Roatán 2023	Ori Cohen	85	down	14	16	glide	17.41	1.41	white
+Roatán 2023	Ori Cohen	85	down	20	20	glide	23.35	3.35	white
+Roatán 2023	Ori Cohen	85	down	28	27	glide	28.01	1.01	white
+Roatán 2023	Ori Cohen	85	down	38	34	glide	34.68	0.68	white
+Roatán 2023	Ori Cohen	85	down	50	44	glide	44.05	0.05	white
+Roatán 2023	Ori Cohen	85	down	70	59	glide	61.87	2.87	white
+Roatán 2023	Ori Cohen	85	down	90	78	glide	81.40	3.40	white
+Roatán 2023	Ori Cohen	85	up	110	82	glide	69.40	-12.60	white
+Roatán 2023	Ori Cohen	85	up	120	75	glide	59.53	-15.47	white
+Roatán 2023	Ori Cohen	85	up	144	55	glide	35.36	-19.64	white
+Roatán 2023	Ori Cohen	85	up	160	41	glide	18.07	-22.93	white
+Roatán 2023	Ori Cohen	85	up	176	27	glide	0.00	-27.00	white
+Roatán 2023	Ori Cohen	85	down	14	16	combined	17.64	1.64	white
+Roatán 2023	Ori Cohen	85	down	20	20	combined	23.58	3.58	white
+Roatán 2023	Ori Cohen	85	down	28	27	combined	28.82	1.82	white
+Roatán 2023	Ori Cohen	85	down	38	34	combined	36.32	2.32	white
+Roatán 2023	Ori Cohen	85	down	50	44	combined	46.61	2.61	white
+Roatán 2023	Ori Cohen	85	down	70	59	combined	65.77	6.77	white
+Roatán 2023	Ori Cohen	85	down	90	78	combined	84.87	6.87	white
+Roatán 2023	Ori Cohen	85	up	110	82	combined	65.03	-16.97	white
+Roatán 2023	Ori Cohen	85	up	120	75	combined	55.36	-19.64	white
+Roatán 2023	Ori Cohen	85	up	144	55	combined	31.46	-23.54	white
+Roatán 2023	Ori Cohen	85	up	160	41	combined	14.16	-26.84	white
+Roatán 2023	Ori Cohen	85	up	176	27	combined	0.00	-27.00	white
+Roatán 2023	Simona Auteri	86	down	20	22	club	21.42	-0.58	white
+Roatán 2023	Simona Auteri	86	down	30	33	club	27.08	-5.92	white
+Roatán 2023	Simona Auteri	86	down	40	44	club	33.37	-10.63	white
+Roatán 2023	Simona Auteri	86	down	50	51	club	40.71	-10.29	white
+Roatán 2023	Simona Auteri	86	up	110	75	club	77.52	2.52	white
+Roatán 2023	Simona Auteri	86	up	130	57	club	59.35	2.35	white
+Roatán 2023	Simona Auteri	86	up	140	45	club	50.26	5.26	white
+Roatán 2023	Simona Auteri	86	up	170	21	club	21.92	0.92	white
+Roatán 2023	Simona Auteri	86	down	20	22	shop	23.35	1.35	white
+Roatán 2023	Simona Auteri	86	down	30	33	shop	29.25	-3.75	white
+Roatán 2023	Simona Auteri	86	down	40	44	shop	36.15	-7.85	white
+Roatán 2023	Simona Auteri	86	down	50	51	shop	44.05	-6.95	white
+Roatán 2023	Simona Auteri	86	up	110	75	shop	69.83	-5.17	white
+Roatán 2023	Simona Auteri	86	up	130	57	shop	47.49	-9.51	white
+Roatán 2023	Simona Auteri	86	up	140	45	shop	36.27	-8.73	white
+Roatán 2023	Simona Auteri	86	up	170	21	shop	0.00	-21.00	white
+Roatán 2023	Simona Auteri	86	down	20	22	ballast	24.62	2.62	white
+Roatán 2023	Simona Auteri	86	down	30	33	ballast	33.29	0.29	white
+Roatán 2023	Simona Auteri	86	down	40	44	ballast	43.04	-0.96	white
+Roatán 2023	Simona Auteri	86	down	50	51	ballast	53.56	2.56	white
+Roatán 2023	Simona Auteri	86	up	110	75	ballast	54.60	-20.40	white
+Roatán 2023	Simona Auteri	86	up	130	57	ballast	33.69	-23.31	white
+Roatán 2023	Simona Auteri	86	up	140	45	ballast	22.75	-22.25	white
+Roatán 2023	Simona Auteri	86	up	170	21	ballast	0.00	-21.00	white
+Roatán 2023	Simona Auteri	86	down	20	22	reference	24.98	2.98	white
+Roatán 2023	Simona Auteri	86	down	30	33	reference	34.40	1.40	white
+Roatán 2023	Simona Auteri	86	down	40	44	reference	44.77	0.77	white
+Roatán 2023	Simona Auteri	86	down	50	51	reference	55.80	4.80	white
+Roatán 2023	Simona Auteri	86	up	110	75	reference	53.13	-21.87	white
+Roatán 2023	Simona Auteri	86	up	130	57	reference	32.81	-24.19	white
+Roatán 2023	Simona Auteri	86	up	140	45	reference	22.15	-22.85	white
+Roatán 2023	Simona Auteri	86	up	170	21	reference	0.00	-21.00	white
+Roatán 2023	Simona Auteri	86	down	20	22	current	23.49	1.49	white
+Roatán 2023	Simona Auteri	86	down	30	33	current	29.70	-3.30	white
+Roatán 2023	Simona Auteri	86	down	40	44	current	36.97	-7.03	white
+Roatán 2023	Simona Auteri	86	down	50	51	current	45.21	-5.79	white
+Roatán 2023	Simona Auteri	86	up	110	75	current	67.00	-8.00	white
+Roatán 2023	Simona Auteri	86	up	130	57	current	44.32	-12.68	white
+Roatán 2023	Simona Auteri	86	up	140	45	current	32.87	-12.13	white
+Roatán 2023	Simona Auteri	86	up	170	21	current	0.00	-21.00	white
+Roatán 2023	Simona Auteri	86	down	20	22	glide	23.35	1.35	white
+Roatán 2023	Simona Auteri	86	down	30	33	glide	29.25	-3.75	white
+Roatán 2023	Simona Auteri	86	down	40	44	glide	36.15	-7.85	white
+Roatán 2023	Simona Auteri	86	down	50	51	glide	44.05	-6.95	white
+Roatán 2023	Simona Auteri	86	up	110	75	glide	71.31	-3.69	white
+Roatán 2023	Simona Auteri	86	up	130	57	glide	51.72	-5.28	white
+Roatán 2023	Simona Auteri	86	up	140	45	glide	41.61	-3.39	white
+Roatán 2023	Simona Auteri	86	up	170	21	glide	8.43	-12.57	white
+Roatán 2023	Simona Auteri	86	down	20	22	combined	23.57	1.57	white
+Roatán 2023	Simona Auteri	86	down	30	33	combined	30.22	-2.78	white
+Roatán 2023	Simona Auteri	86	down	40	44	combined	37.95	-6.05	white
+Roatán 2023	Simona Auteri	86	down	50	51	combined	46.61	-4.39	white
+Roatán 2023	Simona Auteri	86	up	110	75	combined	66.96	-8.04	white
+Roatán 2023	Simona Auteri	86	up	130	57	combined	47.72	-9.28	white
+Roatán 2023	Simona Auteri	86	up	140	45	combined	37.69	-7.31	white
+Roatán 2023	Simona Auteri	86	up	170	21	combined	4.02	-16.98	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	club	8.19	-7.81	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	club	19.59	-2.41	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	club	25.97	-1.03	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	club	32.01	-1.99	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	club	39.17	-2.83	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	club	64.88	-9.12	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	club	87.64	4.64	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	club	68.90	5.90	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	club	50.91	5.91	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	club	32.42	2.42	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	club	22.74	-2.26	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	shop	9.42	-6.58	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	shop	21.99	-0.01	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	shop	28.01	1.01	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	shop	34.68	0.68	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	shop	42.40	0.40	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	shop	69.52	-4.48	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	shop	80.49	-2.51	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	shop	58.26	-4.74	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	shop	35.96	-9.04	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	shop	12.46	-17.54	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	shop	0.00	-25.00	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	ballast	9.89	-6.11	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	ballast	22.93	0.93	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	ballast	31.47	4.47	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	ballast	41.03	7.03	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	ballast	51.42	9.42	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	ballast	85.44	11.44	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	ballast	64.29	-18.71	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	ballast	43.80	-19.20	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	ballast	22.30	-22.70	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	ballast	0.00	-30.00	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	ballast	0.00	-25.00	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	reference	10.01	-5.99	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	reference	23.16	1.16	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	reference	32.43	5.43	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	reference	42.64	8.64	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	reference	53.55	11.55	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	reference	88.69	14.69	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	reference	62.52	-20.48	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	reference	42.72	-20.28	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	reference	21.78	-23.22	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	reference	0.00	-30.00	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	reference	0.00	-25.00	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	current	9.52	-6.48	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	current	22.12	0.12	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	current	28.39	1.39	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	current	35.43	1.43	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	current	43.49	1.49	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	current	71.50	-2.50	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	current	77.65	-5.35	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	current	55.13	-7.87	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	current	32.38	-12.62	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	current	8.04	-21.96	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	current	0.00	-25.00	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	glide	9.42	-6.58	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	glide	21.99	-0.01	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	glide	28.01	1.01	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	glide	34.68	0.68	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	glide	42.40	0.40	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	glide	69.52	-4.48	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	glide	81.18	-1.82	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	glide	61.66	-1.34	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	glide	41.85	-3.15	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	glide	20.66	-9.34	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	glide	8.75	-16.25	white
+Roatán 2023	Emmanouil Giankos	90	down	8	16	combined	9.54	-6.46	white
+Roatán 2023	Emmanouil Giankos	90	down	18	22	combined	22.15	0.15	white
+Roatán 2023	Emmanouil Giankos	90	down	28	27	combined	28.81	1.81	white
+Roatán 2023	Emmanouil Giankos	90	down	38	34	combined	36.31	2.31	white
+Roatán 2023	Emmanouil Giankos	90	down	48	42	combined	44.82	2.82	white
+Roatán 2023	Emmanouil Giankos	90	down	78	74	combined	73.91	-0.09	white
+Roatán 2023	Emmanouil Giankos	90	up	108	83	combined	76.43	-6.57	white
+Roatán 2023	Emmanouil Giankos	90	up	128	63	combined	57.51	-5.49	white
+Roatán 2023	Emmanouil Giankos	90	up	148	45	combined	37.94	-7.06	white
+Roatán 2023	Emmanouil Giankos	90	up	168	30	combined	16.69	-13.31	white
+Roatán 2023	Emmanouil Giankos	90	up	178	25	combined	4.25	-20.75	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	club	23.82	0.82	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	club	29.45	-1.55	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	club	43.89	-2.11	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	club	52.27	-2.73	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	club	61.20	-2.80	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	club	70.52	-2.48	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	club	80.15	-1.85	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	club	74.42	-3.58	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	club	56.48	2.48	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	club	47.44	2.44	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	club	28.78	1.78	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	club	18.93	-1.07	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	shop	25.67	2.67	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	shop	31.87	0.87	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	shop	47.43	1.43	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	shop	56.30	1.30	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	shop	65.67	1.67	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	shop	75.40	2.40	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	shop	85.44	3.44	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	shop	64.79	-13.21	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	shop	42.60	-11.40	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	shop	31.30	-13.70	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	shop	7.11	-19.89	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	shop	0.00	-20.00	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	ballast	27.96	4.96	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	ballast	37.08	6.08	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	ballast	57.93	11.93	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	ballast	69.16	14.16	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	ballast	80.73	16.73	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	ballast	90.90	17.90	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	ballast	80.37	-1.63	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	ballast	49.86	-28.14	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	ballast	28.81	-25.19	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	ballast	17.68	-27.32	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	ballast	0.00	-27.00	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	ballast	0.00	-20.00	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	reference	28.62	5.62	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	reference	38.45	7.45	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	reference	60.34	14.34	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	reference	71.96	16.96	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	reference	83.87	19.87	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	reference	88.56	15.56	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	reference	77.99	-4.01	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	reference	48.64	-29.36	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	reference	28.16	-25.84	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	reference	17.28	-27.72	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	reference	0.00	-27.00	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	reference	0.00	-20.00	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	current	25.91	2.91	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	current	32.47	1.47	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	current	48.72	2.72	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	current	57.89	2.89	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	current	67.54	3.54	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	current	77.54	4.54	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	current	87.83	5.83	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	current	61.74	-16.26	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	current	39.15	-14.85	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	current	27.63	-17.37	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	current	2.39	-24.61	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	current	0.00	-20.00	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	glide	25.67	2.67	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	glide	31.87	0.87	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	glide	47.43	1.43	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	glide	56.30	1.30	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	glide	65.67	1.67	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	glide	75.40	2.40	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	glide	85.44	3.44	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	glide	67.55	-10.45	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	glide	47.93	-6.07	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	glide	37.80	-7.20	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	glide	16.15	-10.85	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	glide	3.39	-16.61	white
+Roatán 2023	Şahika Ercümen	91	down	24	23	combined	26.15	3.15	white
+Roatán 2023	Şahika Ercümen	91	down	34	31	combined	33.18	2.18	white
+Roatán 2023	Şahika Ercümen	91	down	54	46	combined	50.27	4.27	white
+Roatán 2023	Şahika Ercümen	91	down	64	55	combined	59.82	4.82	white
+Roatán 2023	Şahika Ercümen	91	down	74	64	combined	69.82	5.82	white
+Roatán 2023	Şahika Ercümen	91	down	84	73	combined	80.15	7.15	white
+Roatán 2023	Şahika Ercümen	91	down	94	82	combined	90.66	8.66	white
+Roatán 2023	Şahika Ercümen	91	up	124	78	combined	63.27	-14.73	white
+Roatán 2023	Şahika Ercümen	91	up	144	54	combined	43.99	-10.01	white
+Roatán 2023	Şahika Ercümen	91	up	154	45	combined	33.92	-11.08	white
+Roatán 2023	Şahika Ercümen	91	up	174	27	combined	12.07	-14.93	white
+Roatán 2023	Şahika Ercümen	91	up	184	20	combined	0.00	-20.00	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	club	13.74	-2.26	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	club	23.28	-0.72	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	club	28.84	-2.16	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	club	35.47	-5.53	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	club	43.08	-7.92	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	club	69.57	-8.43	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	club	82.55	-2.45	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	club	73.40	-0.60	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	club	64.42	1.42	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	club	55.42	1.42	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	club	46.36	2.36	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	club	27.63	3.63	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	shop	16.04	0.04	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	shop	25.10	1.10	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	shop	31.19	0.19	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	shop	38.43	-2.57	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	shop	46.57	-4.43	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	shop	74.41	-3.59	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	shop	74.87	-10.13	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	shop	63.79	-10.21	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	shop	52.74	-10.26	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	shop	41.58	-12.42	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	shop	30.24	-13.76	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	shop	5.86	-18.14	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	ballast	16.88	0.88	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	ballast	27.12	3.12	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	ballast	36.12	5.12	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	ballast	46.13	5.13	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	ballast	56.84	5.84	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	ballast	89.92	11.92	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	ballast	59.19	-25.81	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	ballast	48.97	-25.03	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	ballast	38.57	-24.43	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	ballast	27.83	-26.17	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	ballast	16.64	-27.36	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	ballast	0.00	-24.00	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	reference	17.06	1.06	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	reference	27.70	3.70	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	reference	37.43	6.43	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	reference	48.03	7.03	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	reference	59.20	8.20	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	reference	87.78	9.78	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	reference	57.62	-27.38	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	reference	47.73	-26.27	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	reference	37.63	-25.37	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	reference	27.18	-26.82	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	reference	16.25	-27.75	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	reference	0.00	-24.00	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	current	16.23	0.23	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	current	25.31	1.31	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	current	31.76	0.76	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	current	39.36	-1.64	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	current	47.83	-3.17	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	current	76.52	-1.48	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	current	72.01	-12.99	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	current	60.76	-13.24	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	current	49.48	-13.52	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	current	38.13	-15.87	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	current	26.57	-17.43	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	current	1.67	-22.33	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	glide	16.04	0.04	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	glide	25.10	1.10	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	glide	31.19	0.19	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	glide	38.43	-2.57	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	glide	46.57	-4.43	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	glide	74.41	-3.59	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	glide	76.25	-8.75	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	glide	66.55	-7.45	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	glide	56.77	-6.23	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	glide	46.88	-7.12	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	glide	36.74	-7.26	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	glide	14.91	-9.09	white
+Roatán 2023	Kateryna Sadurska	90	down	13	16	combined	16.26	0.26	white
+Roatán 2023	Kateryna Sadurska	90	down	23	24	combined	25.51	1.51	white
+Roatán 2023	Kateryna Sadurska	90	down	33	31	combined	32.42	1.42	white
+Roatán 2023	Kateryna Sadurska	90	down	43	41	combined	40.46	-0.54	white
+Roatán 2023	Kateryna Sadurska	90	down	53	51	combined	49.35	-1.65	white
+Roatán 2023	Kateryna Sadurska	90	down	83	78	combined	79.10	1.10	white
+Roatán 2023	Kateryna Sadurska	90	up	113	85	combined	71.73	-13.27	white
+Roatán 2023	Kateryna Sadurska	90	up	123	74	combined	62.27	-11.73	white
+Roatán 2023	Kateryna Sadurska	90	up	133	63	combined	52.72	-10.28	white
+Roatán 2023	Kateryna Sadurska	90	up	143	54	combined	42.95	-11.05	white
+Roatán 2023	Kateryna Sadurska	90	up	153	44	combined	32.83	-11.17	white
+Roatán 2023	Kateryna Sadurska	90	up	173	24	combined	10.76	-13.24	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	club	14.89	-1.11	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	club	23.82	-2.18	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	club	36.20	-10.80	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	club	52.28	-16.72	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	club	61.20	-19.80	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	club	89.83	14.83	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	club	63.53	18.53	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	club	54.54	19.54	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	club	45.43	22.43	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	shop	17.41	1.41	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	shop	25.67	-0.33	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	shop	39.21	-7.79	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	shop	56.30	-12.70	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	shop	65.67	-15.33	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	shop	85.22	10.22	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	shop	51.60	6.60	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	shop	40.45	5.45	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	shop	29.13	6.13	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	ballast	18.32	2.32	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	ballast	27.96	1.96	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	ballast	47.18	0.18	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	ballast	69.16	0.16	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	ballast	80.73	-0.27	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	ballast	68.32	-6.68	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	ballast	37.48	-7.52	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	ballast	26.72	-8.28	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	ballast	15.51	-7.49	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	reference	18.50	2.50	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	reference	28.63	2.63	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	reference	49.12	2.12	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	reference	71.96	2.96	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	reference	83.86	2.86	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	reference	66.42	-8.58	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	reference	36.59	-8.41	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	reference	26.10	-8.90	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	reference	15.11	-7.89	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	current	17.60	1.60	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	current	25.91	-0.09	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	current	40.17	-6.83	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	current	57.89	-11.11	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	current	67.53	-13.47	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	current	82.29	7.29	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	current	48.35	3.35	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	current	36.97	1.97	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	current	25.39	2.39	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	glide	17.41	1.41	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	glide	25.67	-0.33	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	glide	39.21	-7.79	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	glide	56.30	-12.70	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	glide	65.67	-15.33	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	glide	85.27	10.27	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	glide	55.87	10.87	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	glide	45.87	10.87	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	glide	35.62	12.62	white
+Roatán 2023	Alejandro Llinas	90	down	14	16	combined	17.64	1.64	white
+Roatán 2023	Alejandro Llinas	90	down	24	26	combined	26.15	0.15	white
+Roatán 2023	Alejandro Llinas	90	down	44	47	combined	41.32	-5.68	white
+Roatán 2023	Alejandro Llinas	90	down	64	69	combined	59.83	-9.17	white
+Roatán 2023	Alejandro Llinas	90	down	74	81	combined	69.82	-11.18	white
+Roatán 2023	Alejandro Llinas	90	up	104	75	combined	80.22	5.22	white
+Roatán 2023	Alejandro Llinas	90	up	134	45	combined	51.77	6.77	white
+Roatán 2023	Alejandro Llinas	90	up	144	35	combined	41.90	6.90	white
+Roatán 2023	Alejandro Llinas	90	up	154	23	combined	31.75	8.75	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	club	12.60	-3.40	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	club	22.71	-1.29	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	club	28.24	-6.76	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	club	34.76	-13.24	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	club	59.37	-17.63	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	club	80.03	10.03	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	club	71.10	11.10	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	club	62.16	11.16	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	club	53.20	11.20	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	club	34.86	12.86	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	shop	14.69	-1.31	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	shop	24.54	0.54	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	shop	30.53	-4.47	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	shop	37.66	-10.34	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	shop	63.76	-13.24	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	shop	71.18	1.18	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	shop	60.18	0.18	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	shop	49.12	-1.88	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	shop	37.94	-4.06	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	shop	14.76	-7.24	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	ballast	15.46	-0.54	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	ballast	26.28	2.28	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	ballast	35.17	0.17	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	ballast	45.10	-2.90	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	ballast	78.39	1.39	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	ballast	55.75	-14.25	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	ballast	45.53	-14.47	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	ballast	35.06	-15.94	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	ballast	24.21	-17.79	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	ballast	1.37	-20.63	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	reference	15.62	-0.38	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	reference	26.78	2.78	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	reference	36.41	1.41	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	reference	46.93	-1.07	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	reference	81.46	4.46	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	reference	54.40	-15.60	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	reference	44.44	-15.56	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	reference	34.24	-16.76	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	reference	23.72	-18.28	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	reference	1.02	-20.98	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	current	14.86	-1.14	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	current	24.71	0.71	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	current	31.06	-3.94	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	current	38.55	-9.45	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	current	65.57	-11.43	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	current	68.18	-1.82	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	current	56.95	-3.05	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	current	45.70	-5.30	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	current	34.32	-7.68	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	current	10.30	-11.70	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	glide	14.69	-1.31	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	glide	24.54	0.54	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	glide	30.53	-4.47	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	glide	37.66	-10.34	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	glide	63.76	-13.24	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	glide	73.49	3.49	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	glide	63.83	3.83	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	glide	54.02	3.02	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	glide	43.99	1.99	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	glide	23.02	1.02	white
+Roatán 2023	Stefano Maghelli	93	down	12	16	combined	14.89	-1.11	white
+Roatán 2023	Stefano Maghelli	93	down	22	24	combined	24.87	0.87	white
+Roatán 2023	Stefano Maghelli	93	down	32	35	combined	31.68	-3.32	white
+Roatán 2023	Stefano Maghelli	93	down	42	48	combined	39.62	-8.38	white
+Roatán 2023	Stefano Maghelli	93	down	72	77	combined	67.79	-9.21	white
+Roatán 2023	Stefano Maghelli	93	up	122	70	combined	69.04	-0.96	white
+Roatán 2023	Stefano Maghelli	93	up	132	60	combined	59.57	-0.43	white
+Roatán 2023	Stefano Maghelli	93	up	142	51	combined	49.92	-1.08	white
+Roatán 2023	Stefano Maghelli	93	up	152	42	combined	40.05	-1.95	white
+Roatán 2023	Stefano Maghelli	93	up	172	22	combined	19.17	-2.83	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	club	21.42	-0.58	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	club	27.08	-4.92	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	club	33.37	-10.63	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	club	48.85	-16.15	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	club	57.57	-20.43	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	club	96.08	3.08	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	club	88.06	16.06	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	club	79.24	18.24	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	club	70.44	21.44	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	club	61.64	24.64	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	shop	23.36	1.36	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	shop	29.25	-2.75	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	shop	36.15	-7.85	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	shop	52.68	-12.32	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	shop	61.87	-16.13	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	shop	100.93	7.93	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	shop	79.02	7.02	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	shop	68.10	7.10	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	shop	57.17	8.17	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	shop	46.19	9.19	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	ballast	24.62	2.62	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	ballast	33.30	1.30	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	ballast	43.05	-0.95	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	ballast	64.62	-0.38	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	ballast	76.07	-1.93	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	ballast	82.76	-10.24	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	ballast	62.87	-9.13	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	ballast	52.85	-8.15	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	ballast	42.62	-6.38	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	ballast	32.11	-4.89	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	reference	24.98	2.98	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	reference	34.40	2.40	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	reference	44.78	0.78	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	reference	67.27	2.27	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	reference	79.07	1.07	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	reference	80.62	-12.38	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	reference	61.40	-10.60	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	reference	51.68	-9.32	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	reference	41.77	-7.23	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	reference	31.53	-5.47	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	current	23.49	1.49	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	current	29.70	-2.30	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	current	36.97	-7.03	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	current	54.16	-10.84	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	current	63.63	-14.37	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	current	98.97	5.97	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	current	75.88	3.88	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	current	64.74	3.74	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	current	53.63	4.63	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	current	42.45	5.45	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	glide	23.36	1.36	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	glide	29.25	-2.75	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	glide	36.15	-7.85	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	glide	52.68	-12.32	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	glide	61.87	-16.13	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	glide	100.93	7.93	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	glide	81.39	9.39	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	glide	71.83	10.83	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	glide	62.19	13.19	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	glide	52.40	15.40	white
+Roatán 2023	Andrey Matveenko	101	down	20	22	combined	23.57	1.57	white
+Roatán 2023	Andrey Matveenko	101	down	30	32	combined	30.22	-1.78	white
+Roatán 2023	Andrey Matveenko	101	down	40	44	combined	37.95	-6.05	white
+Roatán 2023	Andrey Matveenko	101	down	60	65	combined	55.94	-9.06	white
+Roatán 2023	Andrey Matveenko	101	down	70	78	combined	65.78	-12.22	white
+Roatán 2023	Andrey Matveenko	101	up	110	93	combined	95.53	2.53	white
+Roatán 2023	Andrey Matveenko	101	up	130	72	combined	76.73	4.73	white
+Roatán 2023	Andrey Matveenko	101	up	140	61	combined	67.40	6.40	white
+Roatán 2023	Andrey Matveenko	101	up	150	49	combined	57.97	8.97	white
+Roatán 2023	Andrey Matveenko	101	up	160	37	combined	48.42	11.42	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	club	23.28	4.28	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	club	28.84	2.84	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	club	35.48	0.48	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	club	43.09	-0.91	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	club	51.41	-2.59	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	club	69.57	-1.43	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	club	79.18	-1.82	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	club	89.04	-0.96	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	club	82.26	-7.74	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	club	64.76	-8.24	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	club	55.94	-8.06	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	club	37.86	-10.14	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	club	28.49	-11.51	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	club	18.67	-12.33	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	shop	25.11	6.11	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	shop	31.19	5.19	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	shop	38.42	3.42	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	shop	46.57	2.57	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	shop	55.39	1.39	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	shop	74.42	3.42	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	shop	84.43	3.43	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	shop	94.69	4.69	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	shop	71.03	-18.97	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	shop	49.22	-23.78	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	shop	38.14	-25.86	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	shop	15.07	-32.93	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	shop	2.15	-37.85	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	shop	0.00	-31.00	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	ballast	27.11	8.11	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	ballast	36.12	10.12	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	ballast	46.13	11.13	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	ballast	56.83	12.83	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	ballast	68.02	14.02	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	ballast	91.37	20.37	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	ballast	103.38	22.38	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	ballast	95.37	5.37	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	ballast	55.56	-34.44	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	ballast	35.01	-37.99	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	ballast	24.23	-39.77	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	ballast	0.65	-47.35	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	ballast	0.00	-40.00	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	ballast	0.00	-31.00	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	reference	27.70	8.70	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	reference	37.42	11.42	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	reference	48.03	13.03	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	reference	59.20	15.20	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	reference	70.78	16.78	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	reference	94.77	23.77	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	reference	103.51	22.51	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	reference	92.70	2.70	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	reference	54.34	-35.66	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	reference	34.45	-38.55	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	reference	23.91	-40.09	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	reference	1.70	-46.30	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	reference	0.00	-40.00	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	reference	0.00	-31.00	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	current	25.31	6.31	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	current	31.76	5.76	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	current	39.35	4.35	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	current	47.83	3.83	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	current	56.95	2.95	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	current	76.52	5.52	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	current	86.79	5.79	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	current	97.29	7.29	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	current	67.65	-22.35	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	current	45.43	-27.57	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	current	34.12	-29.88	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	current	10.21	-37.79	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	current	0.00	-40.00	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	current	0.00	-31.00	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	glide	25.11	6.11	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	glide	31.19	5.19	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	glide	38.42	3.42	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	glide	46.57	2.57	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	glide	55.39	1.39	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	glide	74.42	3.42	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	glide	84.43	3.43	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	glide	94.69	4.69	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	glide	74.80	-15.20	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	glide	55.50	-17.50	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	glide	45.62	-18.38	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	glide	24.85	-23.15	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	glide	13.46	-26.54	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	glide	1.32	-29.68	white
+Roatán 2023	Pepe Salcedo	104	down	23	19	combined	25.50	6.50	white
+Roatán 2023	Pepe Salcedo	104	down	33	26	combined	32.42	6.42	white
+Roatán 2023	Pepe Salcedo	104	down	43	35	combined	40.47	5.47	white
+Roatán 2023	Pepe Salcedo	104	down	53	44	combined	49.35	5.35	white
+Roatán 2023	Pepe Salcedo	104	down	63	54	combined	58.85	4.85	white
+Roatán 2023	Pepe Salcedo	104	down	83	71	combined	79.11	8.11	white
+Roatán 2023	Pepe Salcedo	104	down	93	81	combined	89.68	8.68	white
+Roatán 2023	Pepe Salcedo	104	down	103	90	combined	100.48	10.48	white
+Roatán 2023	Pepe Salcedo	104	up	143	90	combined	70.36	-19.64	white
+Roatán 2023	Pepe Salcedo	104	up	163	73	combined	51.50	-21.50	white
+Roatán 2023	Pepe Salcedo	104	up	173	64	combined	41.71	-22.29	white
+Roatán 2023	Pepe Salcedo	104	up	193	48	combined	20.97	-27.03	white
+Roatán 2023	Pepe Salcedo	104	up	203	40	combined	9.31	-30.69	white
+Roatán 2023	Pepe Salcedo	104	up	213	31	combined	0.00	-31.00	white
+Roatán 2023	Davide Carrera	106	down	23	25	club	23.27	-1.73	white
+Roatán 2023	Davide Carrera	106	down	43	50	club	35.47	-14.53	white
+Roatán 2023	Davide Carrera	106	down	53	61	club	43.08	-17.92	white
+Roatán 2023	Davide Carrera	106	down	63	74	club	51.42	-22.58	white
+Roatán 2023	Davide Carrera	106	up	103	101	club	89.05	-11.95	white
+Roatán 2023	Davide Carrera	106	up	123	75	club	104.56	29.56	white
+Roatán 2023	Davide Carrera	106	up	133	60	club	94.80	34.80	white
+Roatán 2023	Davide Carrera	106	up	143	44	club	86.02	42.02	white
+Roatán 2023	Davide Carrera	106	down	23	25	shop	25.11	0.11	white
+Roatán 2023	Davide Carrera	106	down	43	50	shop	38.43	-11.57	white
+Roatán 2023	Davide Carrera	106	down	53	61	shop	46.57	-14.43	white
+Roatán 2023	Davide Carrera	106	down	63	74	shop	55.39	-18.61	white
+Roatán 2023	Davide Carrera	106	up	103	101	shop	94.69	-6.31	white
+Roatán 2023	Davide Carrera	106	up	123	75	shop	97.02	22.02	white
+Roatán 2023	Davide Carrera	106	up	133	60	shop	86.04	26.04	white
+Roatán 2023	Davide Carrera	106	up	143	44	shop	75.15	31.15	white
+Roatán 2023	Davide Carrera	106	down	23	25	ballast	27.12	2.12	white
+Roatán 2023	Davide Carrera	106	down	43	50	ballast	46.13	-3.87	white
+Roatán 2023	Davide Carrera	106	down	53	61	ballast	56.84	-4.16	white
+Roatán 2023	Davide Carrera	106	down	63	74	ballast	68.02	-5.98	white
+Roatán 2023	Davide Carrera	106	up	103	101	ballast	99.14	-1.86	white
+Roatán 2023	Davide Carrera	106	up	123	75	ballast	79.10	4.10	white
+Roatán 2023	Davide Carrera	106	up	133	60	ballast	69.22	9.22	white
+Roatán 2023	Davide Carrera	106	up	143	44	ballast	59.33	15.33	white
+Roatán 2023	Davide Carrera	106	down	23	25	reference	27.70	2.70	white
+Roatán 2023	Davide Carrera	106	down	43	50	reference	48.02	-1.98	white
+Roatán 2023	Davide Carrera	106	down	53	61	reference	59.21	-1.79	white
+Roatán 2023	Davide Carrera	106	down	63	74	reference	70.79	-3.21	white
+Roatán 2023	Davide Carrera	106	up	103	101	reference	96.34	-4.66	white
+Roatán 2023	Davide Carrera	106	up	123	75	reference	77.21	2.21	white
+Roatán 2023	Davide Carrera	106	up	133	60	reference	67.68	7.68	white
+Roatán 2023	Davide Carrera	106	up	143	44	reference	58.08	14.08	white
+Roatán 2023	Davide Carrera	106	down	23	25	current	25.31	0.31	white
+Roatán 2023	Davide Carrera	106	down	43	50	current	39.35	-10.65	white
+Roatán 2023	Davide Carrera	106	down	53	61	current	47.83	-13.17	white
+Roatán 2023	Davide Carrera	106	down	63	74	current	56.95	-17.05	white
+Roatán 2023	Davide Carrera	106	up	103	101	current	97.28	-3.72	white
+Roatán 2023	Davide Carrera	106	up	123	75	current	93.90	18.90	white
+Roatán 2023	Davide Carrera	106	up	133	60	current	82.82	22.82	white
+Roatán 2023	Davide Carrera	106	up	143	44	current	71.79	27.79	white
+Roatán 2023	Davide Carrera	106	down	23	25	glide	25.11	0.11	white
+Roatán 2023	Davide Carrera	106	down	43	50	glide	38.43	-11.57	white
+Roatán 2023	Davide Carrera	106	down	53	61	glide	46.57	-14.43	white
+Roatán 2023	Davide Carrera	106	down	63	74	glide	55.39	-18.61	white
+Roatán 2023	Davide Carrera	106	up	103	101	glide	94.69	-6.31	white
+Roatán 2023	Davide Carrera	106	up	123	75	glide	97.69	22.69	white
+Roatán 2023	Davide Carrera	106	up	133	60	glide	88.12	28.12	white
+Roatán 2023	Davide Carrera	106	up	143	44	glide	78.62	34.62	white
+Roatán 2023	Davide Carrera	106	down	23	25	combined	25.50	0.50	white
+Roatán 2023	Davide Carrera	106	down	43	50	combined	40.46	-9.54	white
+Roatán 2023	Davide Carrera	106	down	53	61	combined	49.35	-11.65	white
+Roatán 2023	Davide Carrera	106	down	63	74	combined	58.85	-15.15	white
+Roatán 2023	Davide Carrera	106	up	103	101	combined	100.47	-0.53	white
+Roatán 2023	Davide Carrera	106	up	123	75	combined	92.46	17.46	white
+Roatán 2023	Davide Carrera	106	up	133	60	combined	83.34	23.34	white
+Roatán 2023	Davide Carrera	106	up	143	44	combined	74.17	30.17	white
+Roatán 2023	Abdelatif Alouach	119	down	17	23	club	18.42	-4.58	red
+Roatán 2023	Abdelatif Alouach	119	down	27	35	club	25.42	-9.58	red
+Roatán 2023	Abdelatif Alouach	119	down	47	57	club	38.41	-18.59	red
+Roatán 2023	Abdelatif Alouach	119	down	67	77	club	54.90	-22.10	red
+Roatán 2023	Abdelatif Alouach	119	down	87	92	club	73.38	-18.62	red
+Roatán 2023	Abdelatif Alouach	119	up	127	108	club	113.52	5.52	red
+Roatán 2023	Abdelatif Alouach	119	up	137	100	club	115.95	15.95	red
+Roatán 2023	Abdelatif Alouach	119	up	147	92	club	106.62	14.62	red
+Roatán 2023	Abdelatif Alouach	119	up	167	78	club	89.50	11.50	red
+Roatán 2023	Abdelatif Alouach	119	up	177	70	club	80.97	10.97	red
+Roatán 2023	Abdelatif Alouach	119	up	197	55	club	63.81	8.81	red
+Roatán 2023	Abdelatif Alouach	119	up	217	38	club	46.25	8.25	red
+Roatán 2023	Abdelatif Alouach	119	up	227	29	club	37.18	8.18	red
+Roatán 2023	Abdelatif Alouach	119	down	17	23	shop	21.15	-1.85	white
+Roatán 2023	Abdelatif Alouach	119	down	27	35	shop	27.41	-7.59	white
+Roatán 2023	Abdelatif Alouach	119	down	47	57	shop	41.59	-15.41	white
+Roatán 2023	Abdelatif Alouach	119	down	67	77	shop	59.06	-17.94	white
+Roatán 2023	Abdelatif Alouach	119	down	87	92	shop	78.39	-13.61	white
+Roatán 2023	Abdelatif Alouach	119	up	127	108	shop	118.93	10.93	white
+Roatán 2023	Abdelatif Alouach	119	up	137	100	shop	108.10	8.10	white
+Roatán 2023	Abdelatif Alouach	119	up	147	92	shop	97.29	5.29	white
+Roatán 2023	Abdelatif Alouach	119	up	167	78	shop	75.91	-2.09	white
+Roatán 2023	Abdelatif Alouach	119	up	177	70	shop	65.21	-4.79	white
+Roatán 2023	Abdelatif Alouach	119	up	197	55	shop	43.54	-11.46	white
+Roatán 2023	Abdelatif Alouach	119	up	217	38	shop	21.04	-16.96	white
+Roatán 2023	Abdelatif Alouach	119	up	227	29	shop	8.72	-20.28	white
+Roatán 2023	Abdelatif Alouach	119	down	17	23	ballast	22.02	-0.98	white
+Roatán 2023	Abdelatif Alouach	119	down	27	35	ballast	30.57	-4.43	white
+Roatán 2023	Abdelatif Alouach	119	down	47	57	ballast	50.35	-6.65	white
+Roatán 2023	Abdelatif Alouach	119	down	67	77	ballast	72.60	-4.40	white
+Roatán 2023	Abdelatif Alouach	119	down	87	92	ballast	96.16	4.16	white
+Roatán 2023	Abdelatif Alouach	119	up	127	108	ballast	98.86	-9.14	white
+Roatán 2023	Abdelatif Alouach	119	up	137	100	ballast	89.15	-10.85	white
+Roatán 2023	Abdelatif Alouach	119	up	147	92	ballast	79.48	-12.52	white
+Roatán 2023	Abdelatif Alouach	119	up	167	78	ballast	60.08	-17.92	white
+Roatán 2023	Abdelatif Alouach	119	up	177	70	ballast	50.15	-19.85	white
+Roatán 2023	Abdelatif Alouach	119	up	197	55	ballast	29.53	-25.47	white
+Roatán 2023	Abdelatif Alouach	119	up	217	38	ballast	6.70	-31.30	white
+Roatán 2023	Abdelatif Alouach	119	up	227	29	ballast	0.00	-29.00	white
+Roatán 2023	Abdelatif Alouach	119	down	17	23	reference	22.20	-0.80	white
+Roatán 2023	Abdelatif Alouach	119	down	27	35	reference	31.46	-3.54	white
+Roatán 2023	Abdelatif Alouach	119	down	47	57	reference	52.44	-4.56	white
+Roatán 2023	Abdelatif Alouach	119	down	67	77	reference	75.50	-1.50	white
+Roatán 2023	Abdelatif Alouach	119	down	87	92	reference	99.66	7.66	white
+Roatán 2023	Abdelatif Alouach	119	up	127	108	reference	96.60	-11.40	white
+Roatán 2023	Abdelatif Alouach	119	up	137	100	reference	87.28	-12.72	white
+Roatán 2023	Abdelatif Alouach	119	up	147	92	reference	77.92	-14.08	white
+Roatán 2023	Abdelatif Alouach	119	up	167	78	reference	59.03	-18.97	white
+Roatán 2023	Abdelatif Alouach	119	up	177	70	reference	49.42	-20.58	white
+Roatán 2023	Abdelatif Alouach	119	up	197	55	reference	29.25	-25.75	white
+Roatán 2023	Abdelatif Alouach	119	up	217	38	reference	7.07	-30.93	white
+Roatán 2023	Abdelatif Alouach	119	up	227	29	reference	0.00	-29.00	white
+Roatán 2023	Abdelatif Alouach	119	down	17	23	current	21.29	-1.71	white
+Roatán 2023	Abdelatif Alouach	119	down	27	35	current	27.75	-7.25	white
+Roatán 2023	Abdelatif Alouach	119	down	47	57	current	42.65	-14.35	white
+Roatán 2023	Abdelatif Alouach	119	down	67	77	current	60.74	-16.26	white
+Roatán 2023	Abdelatif Alouach	119	down	87	92	current	80.60	-11.40	white
+Roatán 2023	Abdelatif Alouach	119	up	127	108	current	116.57	8.57	white
+Roatán 2023	Abdelatif Alouach	119	up	137	100	current	104.82	4.82	white
+Roatán 2023	Abdelatif Alouach	119	up	147	92	current	93.88	1.88	white
+Roatán 2023	Abdelatif Alouach	119	up	167	78	current	72.13	-5.87	white
+Roatán 2023	Abdelatif Alouach	119	up	177	70	current	61.22	-8.78	white
+Roatán 2023	Abdelatif Alouach	119	up	197	55	current	39.07	-15.93	white
+Roatán 2023	Abdelatif Alouach	119	up	217	38	current	15.87	-22.13	white
+Roatán 2023	Abdelatif Alouach	119	up	227	29	current	2.83	-26.17	white
+Roatán 2023	Abdelatif Alouach	119	down	17	23	glide	21.15	-1.85	white
+Roatán 2023	Abdelatif Alouach	119	down	27	35	glide	27.41	-7.59	white
+Roatán 2023	Abdelatif Alouach	119	down	47	57	glide	41.59	-15.41	white
+Roatán 2023	Abdelatif Alouach	119	down	67	77	glide	59.06	-17.94	white
+Roatán 2023	Abdelatif Alouach	119	down	87	92	glide	78.39	-13.61	white
+Roatán 2023	Abdelatif Alouach	119	up	127	108	glide	118.93	10.93	white
+Roatán 2023	Abdelatif Alouach	119	up	137	100	glide	109.04	9.04	white
+Roatán 2023	Abdelatif Alouach	119	up	147	92	glide	99.73	7.73	white
+Roatán 2023	Abdelatif Alouach	119	up	167	78	glide	81.08	3.08	white
+Roatán 2023	Abdelatif Alouach	119	up	177	70	glide	71.66	1.66	white
+Roatán 2023	Abdelatif Alouach	119	up	197	55	glide	52.41	-2.59	white
+Roatán 2023	Abdelatif Alouach	119	up	217	38	glide	32.18	-5.82	white
+Roatán 2023	Abdelatif Alouach	119	up	227	29	glide	21.41	-7.59	white
+Roatán 2023	Abdelatif Alouach	119	down	17	23	combined	21.32	-1.68	white
+Roatán 2023	Abdelatif Alouach	119	down	27	35	combined	28.13	-6.87	white
+Roatán 2023	Abdelatif Alouach	119	down	47	57	combined	43.93	-13.07	white
+Roatán 2023	Abdelatif Alouach	119	down	67	77	combined	62.78	-14.22	white
+Roatán 2023	Abdelatif Alouach	119	down	87	92	combined	83.31	-8.69	white
+Roatán 2023	Abdelatif Alouach	119	up	127	108	combined	112.81	4.81	white
+Roatán 2023	Abdelatif Alouach	119	up	137	100	combined	103.56	3.56	white
+Roatán 2023	Abdelatif Alouach	119	up	147	92	combined	94.64	2.64	white
+Roatán 2023	Abdelatif Alouach	119	up	167	78	combined	76.64	-1.36	white
+Roatán 2023	Abdelatif Alouach	119	up	177	70	combined	67.42	-2.58	white
+Roatán 2023	Abdelatif Alouach	119	up	197	55	combined	48.41	-6.59	white
+Roatán 2023	Abdelatif Alouach	119	up	217	38	combined	28.41	-9.59	white
+Roatán 2023	Abdelatif Alouach	119	up	227	29	combined	17.59	-11.41	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	club	20.60	2.60	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	club	26.52	-0.48	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	club	32.69	-4.31	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	club	39.94	-5.06	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	club	65.81	-11.19	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	club	75.30	-11.70	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	club	88.92	-0.08	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	club	80.11	0.11	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	club	71.34	0.34	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	club	53.63	0.63	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	club	44.64	-0.36	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	club	15.91	-4.09	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	shop	22.71	4.71	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	shop	28.62	1.62	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	shop	35.40	-1.60	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	shop	43.22	-1.78	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	shop	70.49	-6.51	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	shop	80.39	-6.61	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	shop	80.11	-8.89	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	shop	69.20	-10.80	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	shop	58.26	-12.74	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	shop	36.16	-16.84	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	shop	24.80	-20.20	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	shop	0.00	-20.00	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	ballast	23.79	5.79	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	ballast	32.38	5.38	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	ballast	42.03	5.03	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	ballast	52.49	7.49	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	ballast	86.62	9.62	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	ballast	98.56	11.56	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	ballast	63.86	-25.14	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	ballast	53.85	-26.15	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	ballast	43.66	-27.34	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	ballast	22.32	-30.68	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	ballast	10.84	-34.16	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	ballast	0.00	-20.00	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	reference	24.08	6.08	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	reference	33.41	6.41	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	reference	43.71	6.71	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	reference	54.67	9.67	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	reference	89.90	12.90	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	reference	100.95	13.95	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	reference	62.38	-26.62	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	reference	52.66	-27.34	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	reference	42.76	-28.24	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	reference	21.97	-31.03	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	reference	10.75	-34.25	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	reference	0.00	-20.00	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	current	22.83	4.83	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	current	29.04	2.04	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	current	36.19	-0.81	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	current	44.35	-0.65	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	current	72.49	-4.51	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	current	82.65	-4.35	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	current	76.95	-12.05	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	current	65.89	-14.11	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	current	54.77	-16.23	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	current	32.18	-20.82	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	current	20.54	-24.46	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	current	0.00	-20.00	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	glide	22.71	4.71	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	glide	28.62	1.62	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	glide	35.40	-1.60	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	glide	43.22	-1.78	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	glide	70.49	-6.51	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	glide	80.39	-6.61	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	glide	82.31	-6.69	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	glide	72.79	-7.21	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	glide	63.20	-7.80	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	glide	43.43	-9.57	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	glide	33.16	-11.84	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	glide	0.00	-20.00	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	19	18	combined	22.89	4.89	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	29	27	combined	29.51	2.51	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	39	37	combined	37.13	0.13	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	49	45	combined	45.71	0.71	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	79	77	combined	74.94	-2.06	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	down	89	87	combined	85.42	-1.58	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	129	89	combined	77.71	-11.29	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	139	80	combined	68.45	-11.55	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	149	71	combined	58.98	-12.02	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	169	53	combined	39.45	-13.55	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	179	45	combined	29.27	-15.73	white
+Roatán 2023	Pedro Fernando Tapia Salinas	101	up	209	20	combined	0.00	-20.00	white
+Roatán 2023	Vivien Richard	90	down	19	18	club	20.60	2.60	white
+Roatán 2023	Vivien Richard	90	down	29	27	club	26.52	-0.48	white
+Roatán 2023	Vivien Richard	90	down	39	37	club	32.69	-4.31	white
+Roatán 2023	Vivien Richard	90	down	49	46	club	39.94	-6.06	white
+Roatán 2023	Vivien Richard	90	down	69	67	club	56.68	-10.32	white
+Roatán 2023	Vivien Richard	90	down	79	78	club	65.81	-12.19	white
+Roatán 2023	Vivien Richard	90	up	109	81	club	86.52	5.52	white
+Roatán 2023	Vivien Richard	90	up	119	70	club	76.99	6.99	white
+Roatán 2023	Vivien Richard	90	up	139	51	club	59.03	8.03	white
+Roatán 2023	Vivien Richard	90	up	149	41	club	50.00	9.00	white
+Roatán 2023	Vivien Richard	90	up	159	31	club	40.84	9.84	white
+Roatán 2023	Vivien Richard	90	up	169	20	club	31.47	11.47	white
+Roatán 2023	Vivien Richard	90	down	19	18	shop	22.71	4.71	white
+Roatán 2023	Vivien Richard	90	down	29	27	shop	28.62	1.62	white
+Roatán 2023	Vivien Richard	90	down	39	37	shop	35.41	-1.59	white
+Roatán 2023	Vivien Richard	90	down	49	46	shop	43.22	-2.78	white
+Roatán 2023	Vivien Richard	90	down	69	67	shop	60.93	-6.07	white
+Roatán 2023	Vivien Richard	90	down	79	78	shop	70.49	-7.51	white
+Roatán 2023	Vivien Richard	90	up	109	81	shop	79.34	-1.66	white
+Roatán 2023	Vivien Richard	90	up	119	70	shop	68.21	-1.79	white
+Roatán 2023	Vivien Richard	90	up	139	51	shop	46.06	-4.94	white
+Roatán 2023	Vivien Richard	90	up	149	41	shop	34.81	-6.19	white
+Roatán 2023	Vivien Richard	90	up	159	31	shop	23.34	-7.66	white
+Roatán 2023	Vivien Richard	90	up	169	20	shop	11.20	-8.80	white
+Roatán 2023	Vivien Richard	90	down	19	18	ballast	23.79	5.79	white
+Roatán 2023	Vivien Richard	90	down	29	27	ballast	32.38	5.38	white
+Roatán 2023	Vivien Richard	90	down	39	37	ballast	42.03	5.03	white
+Roatán 2023	Vivien Richard	90	down	49	46	ballast	52.49	6.49	white
+Roatán 2023	Vivien Richard	90	down	69	67	ballast	74.91	7.91	white
+Roatán 2023	Vivien Richard	90	down	79	78	ballast	86.62	8.62	white
+Roatán 2023	Vivien Richard	90	up	109	81	ballast	63.27	-17.73	white
+Roatán 2023	Vivien Richard	90	up	119	70	ballast	53.07	-16.93	white
+Roatán 2023	Vivien Richard	90	up	139	51	ballast	32.17	-18.83	white
+Roatán 2023	Vivien Richard	90	up	149	41	ballast	21.19	-19.81	white
+Roatán 2023	Vivien Richard	90	up	159	31	ballast	9.56	-21.44	white
+Roatán 2023	Vivien Richard	90	up	169	20	ballast	0.00	-20.00	white
+Roatán 2023	Vivien Richard	90	down	19	18	reference	24.08	6.08	white
+Roatán 2023	Vivien Richard	90	down	29	27	reference	33.41	6.41	white
+Roatán 2023	Vivien Richard	90	down	39	37	reference	43.71	6.71	white
+Roatán 2023	Vivien Richard	90	down	49	46	reference	54.67	8.67	white
+Roatán 2023	Vivien Richard	90	down	69	67	reference	77.88	10.88	white
+Roatán 2023	Vivien Richard	90	down	79	78	reference	89.65	11.65	white
+Roatán 2023	Vivien Richard	90	up	109	81	reference	61.54	-19.46	white
+Roatán 2023	Vivien Richard	90	up	119	70	reference	51.70	-18.30	white
+Roatán 2023	Vivien Richard	90	up	139	51	reference	31.41	-19.59	white
+Roatán 2023	Vivien Richard	90	up	149	41	reference	20.69	-20.31	white
+Roatán 2023	Vivien Richard	90	up	159	31	reference	9.31	-21.69	white
+Roatán 2023	Vivien Richard	90	up	169	20	reference	0.00	-20.00	white
+Roatán 2023	Vivien Richard	90	down	19	18	current	22.83	4.83	white
+Roatán 2023	Vivien Richard	90	down	29	27	current	29.04	2.04	white
+Roatán 2023	Vivien Richard	90	down	39	37	current	36.20	-0.80	white
+Roatán 2023	Vivien Richard	90	down	49	46	current	44.35	-1.65	white
+Roatán 2023	Vivien Richard	90	down	69	67	current	62.67	-4.33	white
+Roatán 2023	Vivien Richard	90	down	79	78	current	72.49	-5.51	white
+Roatán 2023	Vivien Richard	90	up	109	81	current	76.53	-4.47	white
+Roatán 2023	Vivien Richard	90	up	119	70	current	65.26	-4.74	white
+Roatán 2023	Vivien Richard	90	up	139	51	current	42.68	-8.32	white
+Roatán 2023	Vivien Richard	90	up	149	41	current	31.23	-9.77	white
+Roatán 2023	Vivien Richard	90	up	159	31	current	19.46	-11.54	white
+Roatán 2023	Vivien Richard	90	up	169	20	current	6.67	-13.33	white
+Roatán 2023	Vivien Richard	90	down	19	18	glide	22.71	4.71	white
+Roatán 2023	Vivien Richard	90	down	29	27	glide	28.62	1.62	white
+Roatán 2023	Vivien Richard	90	down	39	37	glide	35.41	-1.59	white
+Roatán 2023	Vivien Richard	90	down	49	46	glide	43.22	-2.78	white
+Roatán 2023	Vivien Richard	90	down	69	67	glide	60.93	-6.07	white
+Roatán 2023	Vivien Richard	90	down	79	78	glide	70.49	-7.51	white
+Roatán 2023	Vivien Richard	90	up	109	81	glide	80.12	-0.88	white
+Roatán 2023	Vivien Richard	90	up	119	70	glide	70.50	0.50	white
+Roatán 2023	Vivien Richard	90	up	139	51	glide	50.90	-0.10	white
+Roatán 2023	Vivien Richard	90	up	149	41	glide	40.78	-0.22	white
+Roatán 2023	Vivien Richard	90	up	159	31	glide	30.39	-0.61	white
+Roatán 2023	Vivien Richard	90	up	169	20	glide	19.50	-0.50	white
+Roatán 2023	Vivien Richard	90	down	19	18	combined	22.90	4.90	white
+Roatán 2023	Vivien Richard	90	down	29	27	combined	29.51	2.51	white
+Roatán 2023	Vivien Richard	90	down	39	37	combined	37.13	0.13	white
+Roatán 2023	Vivien Richard	90	down	49	46	combined	45.71	-0.29	white
+Roatán 2023	Vivien Richard	90	down	69	67	combined	64.78	-2.22	white
+Roatán 2023	Vivien Richard	90	down	79	78	combined	74.94	-3.06	white
+Roatán 2023	Vivien Richard	90	up	109	81	combined	75.53	-5.47	white
+Roatán 2023	Vivien Richard	90	up	119	70	combined	66.13	-3.87	white
+Roatán 2023	Vivien Richard	90	up	139	51	combined	46.87	-4.13	white
+Roatán 2023	Vivien Richard	90	up	149	41	combined	36.87	-4.13	white
+Roatán 2023	Vivien Richard	90	up	159	31	combined	26.52	-4.48	white
+Roatán 2023	Vivien Richard	90	up	169	20	combined	15.54	-4.46	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	club	22.71	-0.29	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	club	28.24	-3.76	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	club	34.76	-7.24	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	club	42.29	-8.71	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	club	68.62	-10.38	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	club	85.50	3.50	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	club	76.21	5.21	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	club	67.25	7.25	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	club	58.28	9.28	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	club	40.09	16.09	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	shop	24.53	1.53	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	shop	30.54	-1.46	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	shop	37.66	-4.34	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	shop	45.72	-5.28	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	shop	73.43	-5.57	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	shop	78.07	-3.93	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	shop	66.98	-4.02	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	shop	55.96	-4.04	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	shop	44.85	-4.15	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	shop	22.07	-1.93	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	ballast	26.28	3.28	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	ballast	35.17	3.17	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	ballast	45.10	3.10	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	ballast	55.74	4.74	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	ballast	90.14	11.14	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	ballast	62.10	-19.90	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	ballast	51.91	-19.09	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	ballast	41.61	-18.39	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	ballast	30.98	-18.02	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	ballast	8.19	-15.81	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	reference	26.78	3.78	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	reference	36.41	4.41	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	reference	46.93	4.93	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	reference	58.06	7.06	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	reference	90.64	11.64	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	reference	60.47	-21.53	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	reference	50.62	-20.38	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	reference	40.59	-19.41	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	reference	30.27	-18.73	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	reference	8.04	-15.96	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	current	24.71	1.71	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	current	31.07	-0.93	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	current	38.55	-3.45	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	current	46.95	-4.05	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	current	75.51	-3.49	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	current	75.23	-6.77	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	current	63.99	-7.01	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	current	52.74	-7.26	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	current	41.42	-7.58	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	current	18.10	-5.90	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	glide	24.53	1.53	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	glide	30.54	-1.46	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	glide	37.66	-4.34	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	glide	45.72	-5.28	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	glide	73.43	-5.57	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	glide	79.15	-2.85	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	glide	69.49	-1.51	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	glide	59.83	-0.17	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	glide	49.98	0.98	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	glide	29.39	5.39	white
+Roatán 2023	Mathieu Maraio	91	down	22	23	combined	24.87	1.87	white
+Roatán 2023	Mathieu Maraio	91	down	32	32	combined	31.68	-0.32	white
+Roatán 2023	Mathieu Maraio	91	down	42	42	combined	39.61	-2.39	white
+Roatán 2023	Mathieu Maraio	91	down	52	51	combined	48.43	-2.57	white
+Roatán 2023	Mathieu Maraio	91	down	82	79	combined	78.06	-0.94	white
+Roatán 2023	Mathieu Maraio	91	up	112	82	combined	74.57	-7.43	white
+Roatán 2023	Mathieu Maraio	91	up	122	71	combined	65.20	-5.80	white
+Roatán 2023	Mathieu Maraio	91	up	132	60	combined	55.68	-4.32	white
+Roatán 2023	Mathieu Maraio	91	up	142	49	combined	45.94	-3.06	white
+Roatán 2023	Mathieu Maraio	91	up	162	24	combined	25.54	1.54	white
+Roatán 2023	Pavel Soukup	86	down	22	19	club	22.71	3.71	white
+Roatán 2023	Pavel Soukup	86	down	32	31	club	28.24	-2.76	white
+Roatán 2023	Pavel Soukup	86	down	42	43	club	34.76	-8.24	white
+Roatán 2023	Pavel Soukup	86	down	52	57	club	42.29	-14.71	white
+Roatán 2023	Pavel Soukup	86	down	72	74	club	59.38	-14.62	white
+Roatán 2023	Pavel Soukup	86	up	102	81	club	85.58	4.58	white
+Roatán 2023	Pavel Soukup	86	up	132	53	club	57.54	4.54	white
+Roatán 2023	Pavel Soukup	86	up	142	44	club	48.43	4.43	white
+Roatán 2023	Pavel Soukup	86	up	152	35	club	39.18	4.18	white
+Roatán 2023	Pavel Soukup	86	up	162	27	club	29.74	2.74	white
+Roatán 2023	Pavel Soukup	86	down	22	19	shop	24.53	5.53	white
+Roatán 2023	Pavel Soukup	86	down	32	31	shop	30.53	-0.47	white
+Roatán 2023	Pavel Soukup	86	down	42	43	shop	37.66	-5.34	white
+Roatán 2023	Pavel Soukup	86	down	52	57	shop	45.73	-11.27	white
+Roatán 2023	Pavel Soukup	86	down	72	74	shop	63.76	-10.24	white
+Roatán 2023	Pavel Soukup	86	up	102	81	shop	78.89	-2.11	white
+Roatán 2023	Pavel Soukup	86	up	132	53	shop	45.25	-7.75	white
+Roatán 2023	Pavel Soukup	86	up	142	44	shop	34.00	-10.00	white
+Roatán 2023	Pavel Soukup	86	up	152	35	shop	22.50	-12.50	white
+Roatán 2023	Pavel Soukup	86	up	162	27	shop	10.22	-16.78	white
+Roatán 2023	Pavel Soukup	86	down	22	19	ballast	26.28	7.28	white
+Roatán 2023	Pavel Soukup	86	down	32	31	ballast	35.17	4.17	white
+Roatán 2023	Pavel Soukup	86	down	42	43	ballast	45.10	2.10	white
+Roatán 2023	Pavel Soukup	86	down	52	57	ballast	55.74	-1.26	white
+Roatán 2023	Pavel Soukup	86	down	72	74	ballast	78.39	4.39	white
+Roatán 2023	Pavel Soukup	86	up	102	81	ballast	62.83	-18.17	white
+Roatán 2023	Pavel Soukup	86	up	132	53	ballast	31.54	-21.46	white
+Roatán 2023	Pavel Soukup	86	up	142	44	ballast	20.50	-23.50	white
+Roatán 2023	Pavel Soukup	86	up	152	35	ballast	8.73	-26.27	white
+Roatán 2023	Pavel Soukup	86	up	162	27	ballast	0.00	-27.00	white
+Roatán 2023	Pavel Soukup	86	down	22	19	reference	26.78	7.78	white
+Roatán 2023	Pavel Soukup	86	down	32	31	reference	36.41	5.41	white
+Roatán 2023	Pavel Soukup	86	down	42	43	reference	46.94	3.94	white
+Roatán 2023	Pavel Soukup	86	down	52	57	reference	58.07	1.07	white
+Roatán 2023	Pavel Soukup	86	down	72	74	reference	81.46	7.46	white
+Roatán 2023	Pavel Soukup	86	up	102	81	reference	61.02	-19.98	white
+Roatán 2023	Pavel Soukup	86	up	132	53	reference	30.71	-22.29	white
+Roatán 2023	Pavel Soukup	86	up	142	44	reference	19.95	-24.05	white
+Roatán 2023	Pavel Soukup	86	up	152	35	reference	8.51	-26.49	white
+Roatán 2023	Pavel Soukup	86	up	162	27	reference	0.00	-27.00	white
+Roatán 2023	Pavel Soukup	86	down	22	19	current	24.71	5.71	white
+Roatán 2023	Pavel Soukup	86	down	32	31	current	31.06	0.06	white
+Roatán 2023	Pavel Soukup	86	down	42	43	current	38.55	-4.45	white
+Roatán 2023	Pavel Soukup	86	down	52	57	current	46.95	-10.05	white
+Roatán 2023	Pavel Soukup	86	down	72	74	current	65.58	-8.42	white
+Roatán 2023	Pavel Soukup	86	up	102	81	current	76.09	-4.91	white
+Roatán 2023	Pavel Soukup	86	up	132	53	current	42.03	-10.97	white
+Roatán 2023	Pavel Soukup	86	up	142	44	current	30.54	-13.46	white
+Roatán 2023	Pavel Soukup	86	up	152	35	current	18.73	-16.27	white
+Roatán 2023	Pavel Soukup	86	up	162	27	current	5.80	-21.20	white
+Roatán 2023	Pavel Soukup	86	down	22	19	glide	24.53	5.53	white
+Roatán 2023	Pavel Soukup	86	down	32	31	glide	30.53	-0.47	white
+Roatán 2023	Pavel Soukup	86	down	42	43	glide	37.66	-5.34	white
+Roatán 2023	Pavel Soukup	86	down	52	57	glide	45.73	-11.27	white
+Roatán 2023	Pavel Soukup	86	down	72	74	glide	63.76	-10.24	white
+Roatán 2023	Pavel Soukup	86	up	102	81	glide	79.19	-1.81	white
+Roatán 2023	Pavel Soukup	86	up	132	53	glide	49.74	-3.26	white
+Roatán 2023	Pavel Soukup	86	up	142	44	glide	39.60	-4.40	white
+Roatán 2023	Pavel Soukup	86	up	152	35	glide	29.12	-5.88	white
+Roatán 2023	Pavel Soukup	86	up	162	27	glide	18.08	-8.92	white
+Roatán 2023	Pavel Soukup	86	down	22	19	combined	24.87	5.87	white
+Roatán 2023	Pavel Soukup	86	down	32	31	combined	31.67	0.67	white
+Roatán 2023	Pavel Soukup	86	down	42	43	combined	39.62	-3.38	white
+Roatán 2023	Pavel Soukup	86	down	52	57	combined	48.43	-8.57	white
+Roatán 2023	Pavel Soukup	86	down	72	74	combined	67.79	-6.21	white
+Roatán 2023	Pavel Soukup	86	up	102	81	combined	74.44	-6.56	white
+Roatán 2023	Pavel Soukup	86	up	132	53	combined	45.76	-7.24	white
+Roatán 2023	Pavel Soukup	86	up	142	44	combined	35.71	-8.29	white
+Roatán 2023	Pavel Soukup	86	up	152	35	combined	25.24	-9.76	white
+Roatán 2023	Pavel Soukup	86	up	162	27	combined	14.13	-12.87	white
+Roatán 2023	David Mellor	85	down	22	20	club	22.71	2.71	white
+Roatán 2023	David Mellor	85	down	32	31	club	28.24	-2.76	white
+Roatán 2023	David Mellor	85	down	42	43	club	34.76	-8.24	white
+Roatán 2023	David Mellor	85	down	52	53	club	42.28	-10.72	white
+Roatán 2023	David Mellor	85	down	62	65	club	50.55	-14.45	white
+Roatán 2023	David Mellor	85	up	92	84	club	78.20	-5.80	white
+Roatán 2023	David Mellor	85	up	102	72	club	83.71	11.71	white
+Roatán 2023	David Mellor	85	up	122	54	club	64.63	10.63	white
+Roatán 2023	David Mellor	85	up	142	39	club	46.42	7.42	white
+Roatán 2023	David Mellor	85	up	152	31	club	37.15	6.15	white
+Roatán 2023	David Mellor	85	up	162	23	club	27.62	4.62	white
+Roatán 2023	David Mellor	85	down	22	20	shop	24.53	4.53	white
+Roatán 2023	David Mellor	85	down	32	31	shop	30.54	-0.46	white
+Roatán 2023	David Mellor	85	down	42	43	shop	37.66	-5.34	white
+Roatán 2023	David Mellor	85	down	52	53	shop	45.72	-7.28	white
+Roatán 2023	David Mellor	85	down	62	65	shop	54.48	-10.52	white
+Roatán 2023	David Mellor	85	up	92	84	shop	83.41	-0.59	white
+Roatán 2023	David Mellor	85	up	102	72	shop	76.73	4.73	white
+Roatán 2023	David Mellor	85	up	122	54	shop	54.33	0.33	white
+Roatán 2023	David Mellor	85	up	142	39	shop	31.80	-7.20	white
+Roatán 2023	David Mellor	85	up	152	31	shop	20.17	-10.83	white
+Roatán 2023	David Mellor	85	up	162	23	shop	7.66	-15.34	white
+Roatán 2023	David Mellor	85	down	22	20	ballast	26.28	6.28	white
+Roatán 2023	David Mellor	85	down	32	31	ballast	35.18	4.18	white
+Roatán 2023	David Mellor	85	down	42	43	ballast	45.10	2.10	white
+Roatán 2023	David Mellor	85	down	52	53	ballast	55.74	2.74	white
+Roatán 2023	David Mellor	85	down	62	65	ballast	66.88	1.88	white
+Roatán 2023	David Mellor	85	up	92	84	ballast	71.11	-12.89	white
+Roatán 2023	David Mellor	85	up	102	72	ballast	60.89	-11.11	white
+Roatán 2023	David Mellor	85	up	122	54	ballast	40.20	-13.80	white
+Roatán 2023	David Mellor	85	up	142	39	ballast	18.35	-20.65	white
+Roatán 2023	David Mellor	85	up	152	31	ballast	6.33	-24.67	white
+Roatán 2023	David Mellor	85	up	162	23	ballast	0.00	-23.00	white
+Roatán 2023	David Mellor	85	down	22	20	reference	26.78	6.78	white
+Roatán 2023	David Mellor	85	down	32	31	reference	36.41	5.41	white
+Roatán 2023	David Mellor	85	down	42	43	reference	46.93	3.93	white
+Roatán 2023	David Mellor	85	down	52	53	reference	58.06	5.06	white
+Roatán 2023	David Mellor	85	down	62	65	reference	69.61	4.61	white
+Roatán 2023	David Mellor	85	up	92	84	reference	69.01	-14.99	white
+Roatán 2023	David Mellor	85	up	102	72	reference	59.16	-12.84	white
+Roatán 2023	David Mellor	85	up	122	54	reference	39.13	-14.87	white
+Roatán 2023	David Mellor	85	up	142	39	reference	17.82	-21.18	white
+Roatán 2023	David Mellor	85	up	152	31	reference	6.14	-24.86	white
+Roatán 2023	David Mellor	85	up	162	23	reference	0.00	-23.00	white
+Roatán 2023	David Mellor	85	down	22	20	current	24.71	4.71	white
+Roatán 2023	David Mellor	85	down	32	31	current	31.06	0.06	white
+Roatán 2023	David Mellor	85	down	42	43	current	38.55	-4.45	white
+Roatán 2023	David Mellor	85	down	52	53	current	46.95	-6.05	white
+Roatán 2023	David Mellor	85	down	62	65	current	56.02	-8.98	white
+Roatán 2023	David Mellor	85	up	92	84	current	84.96	0.96	white
+Roatán 2023	David Mellor	85	up	102	72	current	73.96	1.96	white
+Roatán 2023	David Mellor	85	up	122	54	current	51.28	-2.72	white
+Roatán 2023	David Mellor	85	up	142	39	current	28.33	-10.67	white
+Roatán 2023	David Mellor	85	up	152	31	current	16.35	-14.65	white
+Roatán 2023	David Mellor	85	up	162	23	current	3.07	-19.93	white
+Roatán 2023	David Mellor	85	down	22	20	glide	24.53	4.53	white
+Roatán 2023	David Mellor	85	down	32	31	glide	30.54	-0.46	white
+Roatán 2023	David Mellor	85	down	42	43	glide	37.66	-5.34	white
+Roatán 2023	David Mellor	85	down	52	53	glide	45.72	-7.28	white
+Roatán 2023	David Mellor	85	down	62	65	glide	54.48	-10.52	white
+Roatán 2023	David Mellor	85	up	92	84	glide	83.41	-0.59	white
+Roatán 2023	David Mellor	85	up	102	72	glide	77.27	5.27	white
+Roatán 2023	David Mellor	85	up	122	54	glide	57.63	3.63	white
+Roatán 2023	David Mellor	85	up	142	39	glide	37.38	-1.62	white
+Roatán 2023	David Mellor	85	up	152	31	glide	26.88	-4.12	white
+Roatán 2023	David Mellor	85	up	162	23	glide	15.71	-7.29	white
+Roatán 2023	David Mellor	85	down	22	20	combined	24.87	4.87	white
+Roatán 2023	David Mellor	85	down	32	31	combined	31.68	0.68	white
+Roatán 2023	David Mellor	85	down	42	43	combined	39.62	-3.38	white
+Roatán 2023	David Mellor	85	down	52	53	combined	48.43	-4.57	white
+Roatán 2023	David Mellor	85	down	62	65	combined	57.87	-7.13	white
+Roatán 2023	David Mellor	85	up	92	84	combined	83.15	-0.85	white
+Roatán 2023	David Mellor	85	up	102	72	combined	72.65	0.65	white
+Roatán 2023	David Mellor	85	up	122	54	combined	53.50	-0.50	white
+Roatán 2023	David Mellor	85	up	142	39	combined	33.50	-5.50	white
+Roatán 2023	David Mellor	85	up	152	31	combined	23.03	-7.97	white
+Roatán 2023	David Mellor	85	up	162	23	combined	11.77	-11.23	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	club	14.89	-2.11	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	club	23.83	-4.17	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	club	29.45	-5.55	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	club	36.20	-10.80	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	club	43.89	-11.11	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	club	52.27	-11.73	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	club	61.20	-11.80	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	club	81.47	3.47	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	club	53.73	7.73	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	club	44.59	9.59	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	club	35.27	10.27	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	shop	17.41	0.41	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	shop	25.68	-2.32	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	shop	31.87	-3.13	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	shop	39.21	-7.79	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	shop	47.43	-7.57	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	shop	56.30	-7.70	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	shop	65.67	-7.33	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	shop	74.40	-3.60	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	shop	40.89	-5.11	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	shop	29.50	-5.50	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	shop	17.78	-7.22	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	ballast	18.31	1.31	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	ballast	27.96	-0.04	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	ballast	37.08	2.08	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	ballast	47.18	0.18	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	ballast	57.93	2.93	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	ballast	69.16	5.16	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	ballast	80.73	7.73	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	ballast	58.86	-19.14	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	ballast	27.24	-18.76	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	ballast	16.05	-18.95	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	ballast	3.76	-21.24	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	reference	18.50	1.50	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	reference	28.62	0.62	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	reference	38.46	3.46	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	reference	49.12	2.12	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	reference	60.34	5.34	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	reference	71.96	7.96	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	reference	83.86	10.86	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	reference	57.18	-20.82	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	reference	26.56	-19.44	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	reference	15.57	-19.43	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	reference	3.90	-21.10	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	current	17.61	0.61	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	current	25.90	-2.10	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	current	32.47	-2.53	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	current	40.17	-6.83	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	current	48.71	-6.29	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	current	57.89	-6.11	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	current	67.53	-5.47	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	current	71.67	-6.33	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	current	37.60	-8.40	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	current	25.98	-9.02	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	current	13.84	-11.16	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	glide	17.41	0.41	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	glide	25.68	-2.32	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	glide	31.87	-3.13	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	glide	39.21	-7.79	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	glide	47.43	-7.57	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	glide	56.30	-7.70	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	glide	65.67	-7.33	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	glide	75.15	-2.85	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	glide	45.64	-0.36	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	glide	35.36	0.36	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	glide	24.70	-0.30	white
+Roatán 2023	Davis Lance Lee	85	down	14	17	combined	17.64	0.64	white
+Roatán 2023	Davis Lance Lee	85	down	24	28	combined	26.15	-1.85	white
+Roatán 2023	Davis Lance Lee	85	down	34	35	combined	33.18	-1.82	white
+Roatán 2023	Davis Lance Lee	85	down	44	47	combined	41.32	-5.68	white
+Roatán 2023	Davis Lance Lee	85	down	54	55	combined	50.28	-4.72	white
+Roatán 2023	Davis Lance Lee	85	down	64	64	combined	59.82	-4.18	white
+Roatán 2023	Davis Lance Lee	85	down	74	73	combined	69.82	-3.18	white
+Roatán 2023	Davis Lance Lee	85	up	104	78	combined	70.68	-7.32	white
+Roatán 2023	Davis Lance Lee	85	up	134	46	combined	41.70	-4.30	white
+Roatán 2023	Davis Lance Lee	85	up	144	35	combined	31.46	-3.54	white
+Roatán 2023	Davis Lance Lee	85	up	154	25	combined	20.82	-4.18	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	club	22.71	-3.29	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	club	28.24	-8.76	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	club	34.76	-10.24	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	club	42.29	-11.71	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	club	50.55	-12.45	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	club	59.38	-12.62	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	club	77.38	3.38	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	club	67.86	3.86	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	club	58.77	4.77	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	club	49.62	5.62	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	club	40.37	6.37	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	club	30.91	6.91	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	shop	24.54	-1.46	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	shop	30.53	-6.47	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	shop	37.66	-7.34	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	shop	45.72	-8.28	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	shop	54.48	-8.52	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	shop	63.76	-8.24	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	shop	70.29	-3.71	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	shop	59.10	-4.90	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	shop	47.86	-6.14	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	shop	36.57	-7.43	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	shop	25.12	-8.88	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	shop	13.11	-10.89	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	ballast	26.28	0.28	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	ballast	35.17	-1.83	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	ballast	45.10	0.10	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	ballast	55.74	1.74	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	ballast	66.88	3.88	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	ballast	78.40	6.40	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	ballast	55.17	-18.83	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	ballast	44.76	-19.24	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	ballast	34.15	-19.85	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	ballast	23.17	-20.83	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	ballast	11.67	-22.33	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	ballast	0.00	-24.00	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	reference	26.78	0.78	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	reference	36.41	-0.59	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	reference	46.94	1.94	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	reference	58.06	4.06	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	reference	69.61	6.61	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	reference	81.46	9.46	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	reference	53.54	-20.46	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	reference	43.48	-20.52	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	reference	33.22	-20.78	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	reference	22.54	-21.46	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	reference	11.27	-22.73	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	reference	0.00	-24.00	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	current	24.71	-1.29	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	current	31.06	-5.94	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	current	38.55	-6.45	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	current	46.95	-7.05	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	current	56.01	-6.99	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	current	65.58	-6.42	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	current	67.61	-6.39	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	current	56.23	-7.77	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	current	44.82	-9.18	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	current	33.33	-10.67	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	current	21.58	-12.42	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	current	9.02	-14.98	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	glide	24.54	-1.46	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	glide	30.53	-6.47	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	glide	37.66	-7.34	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	glide	45.72	-8.28	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	glide	54.48	-8.52	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	glide	63.76	-8.24	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	glide	71.29	-2.71	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	glide	61.42	-2.58	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	glide	51.43	-2.57	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	glide	41.31	-2.69	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	glide	30.99	-3.01	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	glide	20.14	-3.86	white
+Roatán 2023	Eric Kehan Pan	82	down	22	26	combined	24.87	-1.13	white
+Roatán 2023	Eric Kehan Pan	82	down	32	37	combined	31.68	-5.32	white
+Roatán 2023	Eric Kehan Pan	82	down	42	45	combined	39.62	-5.38	white
+Roatán 2023	Eric Kehan Pan	82	down	52	54	combined	48.43	-5.57	white
+Roatán 2023	Eric Kehan Pan	82	down	62	63	combined	57.87	-5.13	white
+Roatán 2023	Eric Kehan Pan	82	down	72	72	combined	67.79	-4.21	white
+Roatán 2023	Eric Kehan Pan	82	up	102	74	combined	66.89	-7.11	white
+Roatán 2023	Eric Kehan Pan	82	up	112	64	combined	57.23	-6.77	white
+Roatán 2023	Eric Kehan Pan	82	up	122	54	combined	47.44	-6.56	white
+Roatán 2023	Eric Kehan Pan	82	up	132	44	combined	37.47	-6.53	white
+Roatán 2023	Eric Kehan Pan	82	up	142	34	combined	27.16	-6.84	white
+Roatán 2023	Eric Kehan Pan	82	up	152	24	combined	16.26	-7.74	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	club	21.41	0.41	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	club	27.08	-4.92	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	club	33.37	-8.63	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	club	48.85	-4.15	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	club	56.54	-4.46	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	club	47.07	-2.93	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	club	37.58	-2.42	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	club	27.90	-2.10	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	shop	23.35	2.35	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	shop	29.25	-2.75	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	shop	36.15	-5.85	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	shop	52.68	-0.32	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	shop	49.21	-11.79	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	shop	37.72	-12.28	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	shop	26.09	-13.91	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	shop	14.00	-16.00	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	ballast	24.62	3.62	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	ballast	33.30	1.30	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	ballast	43.05	1.05	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	ballast	64.62	11.62	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	ballast	36.23	-24.77	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	ballast	25.17	-24.83	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	ballast	13.66	-26.34	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	ballast	1.07	-28.93	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	reference	24.98	3.98	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	reference	34.40	2.40	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	reference	44.77	2.77	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	reference	65.92	12.92	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	reference	34.96	-26.04	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	reference	24.21	-25.79	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	reference	13.00	-27.00	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	reference	1.09	-28.91	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	current	23.49	2.49	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	current	29.70	-2.30	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	current	36.97	-5.03	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	current	54.15	1.15	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	current	46.77	-14.23	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	current	35.09	-14.91	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	current	23.23	-16.77	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	current	10.71	-19.29	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	glide	23.35	2.35	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	glide	29.25	-2.75	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	glide	36.15	-5.85	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	glide	52.68	-0.32	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	glide	50.63	-10.37	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	glide	40.42	-9.58	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	glide	29.93	-10.07	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	glide	18.88	-11.12	white
+Roatán 2023	Daniela Magnasco	66	down	20	21	combined	23.58	2.58	white
+Roatán 2023	Daniela Magnasco	66	down	30	32	combined	30.22	-1.78	white
+Roatán 2023	Daniela Magnasco	66	down	40	42	combined	37.95	-4.05	white
+Roatán 2023	Daniela Magnasco	66	down	60	53	combined	55.94	2.94	white
+Roatán 2023	Daniela Magnasco	66	up	90	61	combined	46.84	-14.16	white
+Roatán 2023	Daniela Magnasco	66	up	100	50	combined	36.73	-13.27	white
+Roatán 2023	Daniela Magnasco	66	up	110	40	combined	26.30	-13.70	white
+Roatán 2023	Daniela Magnasco	66	up	120	30	combined	15.27	-14.73	white

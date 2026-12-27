@@ -1,0 +1,722 @@
+meet	athlete	m	leg	time_s	depth_m	profile	sim_m	error_m	card
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	club	11.14	-1.36	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	club	22.03	-2.97	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	club	29.81	-7.69	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	club	42.31	4.81	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	club	30.48	5.48	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	club	19.35	6.85	white
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	shop	12.20	-0.30	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	shop	23.46	-1.54	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	shop	31.83	-5.67	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	shop	37.25	-0.25	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	shop	23.06	-1.94	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	shop	9.25	-3.25	white
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	ballast	12.74	0.24	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	ballast	25.00	0.00	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	ballast	36.18	-1.32	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	ballast	29.48	-8.02	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	ballast	15.66	-9.34	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	ballast	2.56	-9.94	white
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	reference	12.93	0.43	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	reference	25.51	0.51	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	reference	37.32	-0.18	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	reference	28.55	-8.95	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	reference	15.14	-9.86	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	reference	2.39	-10.11	white
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	current	12.34	-0.16	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	current	23.76	-1.24	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	current	32.58	-4.92	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	current	35.45	-2.05	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	current	20.95	-4.05	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	current	6.63	-5.87	white
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	glide	12.20	-0.30	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	glide	23.46	-1.54	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	glide	31.83	-5.67	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	glide	38.10	0.60	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	glide	25.27	0.27	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	glide	12.66	0.16	white
+Panglao 2026	Kaiyue Zheng	50	down	12	12.5	combined	12.34	-0.16	white
+Panglao 2026	Kaiyue Zheng	50	down	24	25	combined	23.87	-1.13	white
+Panglao 2026	Kaiyue Zheng	50	down	36	37.5	combined	33.20	-4.30	white
+Panglao 2026	Kaiyue Zheng	50	up	69	37.5	combined	35.61	-1.89	white
+Panglao 2026	Kaiyue Zheng	50	up	81	25	combined	22.88	-2.12	white
+Panglao 2026	Kaiyue Zheng	50	up	92	12.5	combined	10.27	-2.23	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	club	14.98	1.23	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	club	24.48	-3.02	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	club	41.89	0.64	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	club	33.23	-8.02	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	club	14.98	-12.52	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	club	0.00	-13.75	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	shop	16.46	2.71	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	shop	26.05	-1.45	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	shop	44.48	3.23	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	shop	25.19	-16.06	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	shop	2.21	-25.29	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	shop	0.00	-13.75	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	ballast	17.24	3.49	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	ballast	28.58	1.08	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	ballast	51.62	10.37	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	ballast	17.40	-23.85	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	ballast	0.00	-27.50	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	ballast	0.00	-13.75	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	reference	17.49	3.74	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	reference	29.31	1.81	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	reference	53.43	12.18	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	reference	16.88	-24.37	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	reference	0.00	-27.50	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	reference	0.00	-13.75	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	current	16.67	2.92	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	current	26.50	-1.00	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	current	45.64	4.39	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	current	22.92	-18.33	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	current	0.00	-27.50	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	current	0.00	-13.75	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	glide	16.46	2.71	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	glide	26.05	-1.45	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	glide	44.48	3.23	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	glide	27.76	-13.49	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	glide	6.65	-20.85	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	glide	0.00	-13.75	white
+Panglao 2026	Xihang Yang	55	down	16	13.75	combined	16.65	2.90	white
+Panglao 2026	Xihang Yang	55	down	28	27.5	combined	26.79	-0.71	white
+Panglao 2026	Xihang Yang	55	down	51	41.25	combined	46.69	5.44	white
+Panglao 2026	Xihang Yang	55	up	89	41.25	combined	25.26	-15.99	white
+Panglao 2026	Xihang Yang	55	up	107	27.5	combined	4.13	-23.37	white
+Panglao 2026	Xihang Yang	55	up	125	13.75	combined	0.00	-13.75	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	club	15.95	-0.55	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	club	27.02	-5.98	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	club	41.02	-8.48	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	club	59.57	10.07	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	club	44.38	11.38	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	club	31.03	14.53	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	shop	17.54	1.04	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	shop	28.82	-4.18	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	shop	43.59	-5.91	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	shop	54.40	4.90	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	shop	36.08	3.08	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	shop	19.69	3.19	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	ballast	18.39	1.89	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	ballast	32.31	-0.69	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	ballast	50.55	1.05	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	ballast	44.79	-4.71	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	ballast	27.39	-5.61	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	ballast	11.30	-5.20	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	reference	18.65	2.15	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	reference	33.26	0.26	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	reference	52.32	2.82	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	reference	43.55	-5.95	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	reference	26.72	-6.28	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	reference	11.07	-5.43	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	current	17.77	1.27	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	current	29.43	-3.57	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	current	44.72	-4.78	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	current	52.27	2.77	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	current	33.60	0.60	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	current	16.79	0.29	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	glide	17.54	1.04	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	glide	28.82	-4.18	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	glide	43.59	-5.91	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	glide	55.28	5.78	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	glide	38.93	5.93	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	glide	24.05	7.55	white
+Panglao 2026	Susan Melinda Gosal	66	down	17	16.5	combined	17.75	1.25	white
+Panglao 2026	Susan Melinda Gosal	66	down	32	33	combined	29.91	-3.09	white
+Panglao 2026	Susan Melinda Gosal	66	down	50	49.5	combined	45.75	-3.75	white
+Panglao 2026	Susan Melinda Gosal	66	up	85	49.5	combined	52.29	2.79	white
+Panglao 2026	Susan Melinda Gosal	66	up	101	33	combined	36.36	3.36	white
+Panglao 2026	Susan Melinda Gosal	66	up	115	16.5	combined	21.56	5.06	white
+Panglao 2026	Yifang Cheng	68	down	19	17	club	17.93	0.93	white
+Panglao 2026	Yifang Cheng	68	down	32	34	club	27.02	-6.98	white
+Panglao 2026	Yifang Cheng	68	down	46	51	club	37.65	-13.35	white
+Panglao 2026	Yifang Cheng	68	up	79	51	club	67.65	16.65	white
+Panglao 2026	Yifang Cheng	68	up	96	34	club	53.06	19.06	white
+Panglao 2026	Yifang Cheng	68	up	113	17	club	37.10	20.10	white
+Panglao 2026	Yifang Cheng	68	down	19	17	shop	19.70	2.70	white
+Panglao 2026	Yifang Cheng	68	down	32	34	shop	28.82	-5.18	white
+Panglao 2026	Yifang Cheng	68	down	46	51	shop	40.08	-10.92	white
+Panglao 2026	Yifang Cheng	68	up	79	51	shop	66.33	15.33	white
+Panglao 2026	Yifang Cheng	68	up	96	34	shop	46.18	12.18	white
+Panglao 2026	Yifang Cheng	68	up	113	17	shop	26.65	9.65	white
+Panglao 2026	Yifang Cheng	68	down	19	17	ballast	20.58	3.58	white
+Panglao 2026	Yifang Cheng	68	down	32	34	ballast	32.31	-1.69	white
+Panglao 2026	Yifang Cheng	68	down	46	51	ballast	46.33	-4.67	white
+Panglao 2026	Yifang Cheng	68	up	79	51	ballast	55.12	4.12	white
+Panglao 2026	Yifang Cheng	68	up	96	34	ballast	37.01	3.01	white
+Panglao 2026	Yifang Cheng	68	up	113	17	ballast	18.13	1.13	white
+Panglao 2026	Yifang Cheng	68	down	19	17	reference	20.84	3.84	white
+Panglao 2026	Yifang Cheng	68	down	32	34	reference	33.26	-0.74	white
+Panglao 2026	Yifang Cheng	68	down	46	51	reference	47.92	-3.08	white
+Panglao 2026	Yifang Cheng	68	up	79	51	reference	53.52	2.52	white
+Panglao 2026	Yifang Cheng	68	up	96	34	reference	36.09	2.09	white
+Panglao 2026	Yifang Cheng	68	up	113	17	reference	17.72	0.72	white
+Panglao 2026	Yifang Cheng	68	down	19	17	current	19.92	2.92	white
+Panglao 2026	Yifang Cheng	68	down	32	34	current	29.43	-4.57	white
+Panglao 2026	Yifang Cheng	68	down	46	51	current	41.12	-9.88	white
+Panglao 2026	Yifang Cheng	68	up	79	51	current	63.95	12.95	white
+Panglao 2026	Yifang Cheng	68	up	96	34	current	43.86	9.86	white
+Panglao 2026	Yifang Cheng	68	up	113	17	current	23.90	6.90	white
+Panglao 2026	Yifang Cheng	68	down	19	17	glide	19.70	2.70	white
+Panglao 2026	Yifang Cheng	68	down	32	34	glide	28.82	-5.18	white
+Panglao 2026	Yifang Cheng	68	down	46	51	glide	40.08	-10.92	white
+Panglao 2026	Yifang Cheng	68	up	79	51	glide	66.33	15.33	white
+Panglao 2026	Yifang Cheng	68	up	96	34	glide	48.24	14.24	white
+Panglao 2026	Yifang Cheng	68	up	113	17	glide	30.69	13.69	white
+Panglao 2026	Yifang Cheng	68	down	19	17	combined	19.91	2.91	white
+Panglao 2026	Yifang Cheng	68	down	32	34	combined	29.91	-4.09	white
+Panglao 2026	Yifang Cheng	68	down	46	51	combined	42.04	-8.96	white
+Panglao 2026	Yifang Cheng	68	up	79	51	combined	62.48	11.48	white
+Panglao 2026	Yifang Cheng	68	up	96	34	combined	45.50	11.50	white
+Panglao 2026	Yifang Cheng	68	up	113	17	combined	28.13	11.13	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	club	17.93	0.43	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	club	28.38	-6.62	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	club	42.76	-9.74	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	club	62.76	10.26	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	club	47.74	12.74	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	club	33.59	16.09	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	shop	19.70	2.20	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	shop	30.30	-4.70	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	shop	45.38	-7.12	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	shop	57.35	4.85	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	shop	39.19	4.19	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	shop	21.80	4.30	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	ballast	20.58	3.08	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	ballast	34.22	-0.78	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	ballast	52.69	0.19	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	ballast	47.39	-5.11	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	ballast	30.23	-4.77	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	ballast	13.24	-4.26	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	reference	20.84	3.34	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	reference	35.27	0.27	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	reference	54.55	2.05	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	reference	46.13	-6.37	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	reference	29.55	-5.45	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	reference	13.00	-4.50	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	current	19.92	2.42	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	current	30.98	-4.02	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	current	46.56	-5.94	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	current	55.15	2.65	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	current	36.62	1.62	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	current	18.80	1.30	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	glide	19.70	2.20	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	glide	30.30	-4.70	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	glide	45.38	-7.12	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	glide	58.32	5.82	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	glide	42.25	7.25	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	glide	26.51	9.01	white
+Panglao 2026	Lee Hyeryeonra	70	down	19	17.5	combined	19.91	2.41	white
+Panglao 2026	Lee Hyeryeonra	70	down	34	35	combined	31.53	-3.47	white
+Panglao 2026	Lee Hyeryeonra	70	down	52	52.5	combined	47.64	-4.86	white
+Panglao 2026	Lee Hyeryeonra	70	up	90	52.5	combined	55.35	2.85	white
+Panglao 2026	Lee Hyeryeonra	70	up	106	35	combined	39.47	4.47	white
+Panglao 2026	Lee Hyeryeonra	70	up	121	17.5	combined	23.89	6.39	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	club	20.66	1.41	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	club	32.05	-6.45	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	club	53.51	-4.24	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	club	57.90	0.15	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	club	36.64	-1.86	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	club	13.85	-5.40	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	shop	22.14	2.89	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	shop	34.21	-4.29	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	shop	56.50	-1.25	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	shop	49.85	-7.90	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	shop	23.62	-14.88	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	shop	0.00	-19.25	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	ballast	23.28	4.03	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	ballast	39.16	0.66	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	ballast	65.92	8.17	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	ballast	40.17	-17.58	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	ballast	14.80	-23.70	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	ballast	0.00	-19.25	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	reference	23.67	4.42	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	reference	40.44	1.94	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	reference	68.26	10.51	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	reference	39.30	-18.45	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	reference	14.60	-23.90	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	reference	0.00	-19.25	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	current	22.38	3.13	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	current	35.05	-3.45	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	current	57.95	0.20	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	current	47.25	-10.50	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	current	20.39	-18.11	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	current	0.00	-19.25	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	glide	22.14	2.89	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	glide	34.21	-4.29	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	glide	56.50	-1.25	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	glide	52.64	-5.11	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	glide	29.03	-9.47	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	glide	2.21	-17.04	white
+Panglao 2026	Yan Yuzhu	77	down	22	19.25	combined	22.43	3.18	white
+Panglao 2026	Yan Yuzhu	77	down	39	38.5	combined	35.78	-2.72	white
+Panglao 2026	Yan Yuzhu	77	down	64	57.75	combined	59.31	1.56	white
+Panglao 2026	Yan Yuzhu	77	up	110	57.75	combined	49.75	-8.00	white
+Panglao 2026	Yan Yuzhu	77	up	133	38.5	combined	26.45	-12.05	white
+Panglao 2026	Yan Yuzhu	77	up	156	19.25	combined	0.00	-19.25	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	club	18.93	-0.57	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	club	31.29	-7.71	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	club	48.95	-9.55	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	club	67.16	8.66	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	club	51.61	12.61	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	club	33.02	13.52	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	shop	20.63	1.13	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	shop	33.41	-5.59	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	shop	51.79	-6.71	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	shop	60.94	2.44	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	shop	41.86	2.86	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	shop	18.85	-0.65	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	ballast	21.52	2.02	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	ballast	38.16	-0.84	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	ballast	60.33	1.83	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	ballast	50.53	-7.97	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	ballast	32.55	-6.45	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	ballast	9.91	-9.59	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	reference	21.82	2.32	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	reference	39.39	0.39	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	reference	62.48	3.98	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	reference	49.31	-9.19	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	reference	31.92	-7.08	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	reference	9.88	-9.62	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	current	20.85	1.35	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	current	34.21	-4.79	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	current	53.13	-5.37	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	current	58.53	0.03	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	current	39.05	0.05	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	current	15.35	-4.15	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	glide	20.63	1.13	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	glide	33.41	-5.59	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	glide	51.79	-6.71	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	glide	62.59	4.09	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	glide	45.66	6.66	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	glide	24.77	5.27	white
+Panglao 2026	Wenpei Hsu	78	down	20	19.5	combined	20.85	1.35	white
+Panglao 2026	Wenpei Hsu	78	down	38	39	combined	34.91	-4.09	white
+Panglao 2026	Wenpei Hsu	78	down	59	58.5	combined	54.38	-4.12	white
+Panglao 2026	Wenpei Hsu	78	up	102	58.5	combined	59.44	0.94	white
+Panglao 2026	Wenpei Hsu	78	up	119	39	combined	42.84	3.84	white
+Panglao 2026	Wenpei Hsu	78	up	139	19.5	combined	22.26	2.76	white
+Panglao 2026	Zhen Li	80	down	20	20	club	18.92	-1.08	white
+Panglao 2026	Zhen Li	80	down	35	40	club	29.09	-10.91	white
+Panglao 2026	Zhen Li	80	down	53	60	club	43.62	-16.38	white
+Panglao 2026	Zhen Li	80	up	90	60	club	78.49	18.49	white
+Panglao 2026	Zhen Li	80	up	105	40	club	68.30	28.30	white
+Panglao 2026	Zhen Li	80	up	122	20	club	52.84	32.84	white
+Panglao 2026	Zhen Li	80	down	20	20	shop	20.62	0.62	white
+Panglao 2026	Zhen Li	80	down	35	40	shop	31.06	-8.94	white
+Panglao 2026	Zhen Li	80	down	53	60	shop	46.28	-13.72	white
+Panglao 2026	Zhen Li	80	up	90	60	shop	79.48	19.48	white
+Panglao 2026	Zhen Li	80	up	105	40	shop	61.87	21.87	white
+Panglao 2026	Zhen Li	80	up	122	20	shop	42.84	22.84	white
+Panglao 2026	Zhen Li	80	down	20	20	ballast	21.53	1.53	white
+Panglao 2026	Zhen Li	80	down	35	40	ballast	35.20	-4.80	white
+Panglao 2026	Zhen Li	80	down	53	60	ballast	53.78	-6.22	white
+Panglao 2026	Zhen Li	80	up	90	60	ballast	66.77	6.77	white
+Panglao 2026	Zhen Li	80	up	105	40	ballast	51.30	11.30	white
+Panglao 2026	Zhen Li	80	up	122	20	ballast	33.39	13.39	white
+Panglao 2026	Zhen Li	80	down	20	20	reference	21.82	1.82	white
+Panglao 2026	Zhen Li	80	down	35	40	reference	36.29	-3.71	white
+Panglao 2026	Zhen Li	80	down	53	60	reference	55.67	-4.33	white
+Panglao 2026	Zhen Li	80	up	90	60	reference	64.96	4.96	white
+Panglao 2026	Zhen Li	80	up	105	40	reference	50.09	10.09	white
+Panglao 2026	Zhen Li	80	up	122	20	reference	32.77	12.77	white
+Panglao 2026	Zhen Li	80	down	20	20	current	20.85	0.85	white
+Panglao 2026	Zhen Li	80	down	35	40	current	31.78	-8.22	white
+Panglao 2026	Zhen Li	80	down	53	60	current	47.48	-12.52	white
+Panglao 2026	Zhen Li	80	up	90	60	current	77.10	17.10	white
+Panglao 2026	Zhen Li	80	up	105	40	current	59.39	19.39	white
+Panglao 2026	Zhen Li	80	up	122	20	current	39.95	19.95	white
+Panglao 2026	Zhen Li	80	down	20	20	glide	20.62	0.62	white
+Panglao 2026	Zhen Li	80	down	35	40	glide	31.06	-8.94	white
+Panglao 2026	Zhen Li	80	down	53	60	glide	46.28	-13.72	white
+Panglao 2026	Zhen Li	80	up	90	60	glide	79.48	19.48	white
+Panglao 2026	Zhen Li	80	up	105	40	glide	63.55	23.55	white
+Panglao 2026	Zhen Li	80	up	122	20	glide	46.72	26.72	white
+Panglao 2026	Zhen Li	80	down	20	20	combined	20.84	0.84	white
+Panglao 2026	Zhen Li	80	down	35	40	combined	32.37	-7.63	white
+Panglao 2026	Zhen Li	80	down	53	60	combined	48.59	-11.41	white
+Panglao 2026	Zhen Li	80	up	90	60	combined	75.10	15.10	white
+Panglao 2026	Zhen Li	80	up	105	40	combined	60.52	20.52	white
+Panglao 2026	Zhen Li	80	up	122	20	combined	43.99	23.99	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	club	22.66	-1.09	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	club	42.75	-4.75	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	club	67.71	-3.54	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	club	78.11	6.86	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	club	59.54	12.04	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	club	38.81	15.06	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	shop	24.10	0.35	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	shop	45.38	-2.12	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	shop	71.11	-0.14	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	shop	70.12	-1.13	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	shop	47.04	-0.46	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	shop	21.06	-2.69	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	ballast	25.88	2.13	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	ballast	52.69	5.19	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	ballast	83.20	11.95	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	ballast	58.66	-12.59	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	ballast	37.15	-10.35	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	ballast	11.77	-11.98	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	reference	26.45	2.70	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	reference	54.55	7.05	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	reference	86.03	14.78	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	reference	57.49	-13.76	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	reference	36.66	-10.84	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	reference	11.93	-11.82	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	current	24.44	0.69	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	current	46.55	-0.95	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	current	72.89	1.64	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	current	67.24	-4.01	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	current	43.68	-3.82	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	current	16.91	-6.84	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	glide	24.10	0.35	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	glide	45.38	-2.12	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	glide	71.11	-0.14	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	glide	72.85	1.60	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	glide	52.47	4.97	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	glide	29.02	5.27	white
+Panglao 2026	Tongtong Xu	95	down	25	23.75	combined	24.59	0.84	white
+Panglao 2026	Tongtong Xu	95	down	52	47.5	combined	47.63	0.13	white
+Panglao 2026	Tongtong Xu	95	down	79	71.25	combined	74.57	3.32	white
+Panglao 2026	Tongtong Xu	95	up	126	71.25	combined	69.55	-1.70	white
+Panglao 2026	Tongtong Xu	95	up	147	47.5	combined	49.61	2.11	white
+Panglao 2026	Tongtong Xu	95	up	170	23.75	combined	26.55	2.80	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	club	62.91	-7.09	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	club	72.68	-6.32	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	club	92.84	-5.16	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	club	104.21	6.21	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	club	86.04	10.04	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	club	59.64	11.64	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	club	41.53	13.53	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	shop	66.12	-3.88	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	shop	76.16	-2.84	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	shop	96.87	-1.13	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	shop	98.61	0.61	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	shop	76.65	0.65	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	shop	43.79	-4.21	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	shop	21.02	-6.98	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	ballast	77.00	7.00	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	ballast	88.83	9.83	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	ballast	105.40	7.40	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	ballast	84.59	-13.41	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	ballast	64.77	-11.23	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	ballast	34.08	-13.92	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	ballast	11.73	-16.27	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	reference	79.61	9.61	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	reference	91.73	12.73	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	reference	102.48	4.48	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	reference	82.89	-15.11	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	reference	63.71	-12.29	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	reference	33.89	-14.11	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	reference	12.08	-15.92	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	current	66.85	-3.15	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	current	76.98	-2.02	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	current	97.90	-0.10	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	current	97.33	-0.67	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	current	75.25	-0.75	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	current	41.99	-6.01	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	current	18.96	-9.04	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	glide	66.12	-3.88	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	glide	76.16	-2.84	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	glide	96.87	-1.13	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	glide	99.32	1.32	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	glide	80.16	4.16	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	glide	51.12	3.12	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	glide	30.53	2.53	white
+Limassol 2026	Omar Al Ghailani	108	down	73	70	combined	69.11	-0.89	white
+Limassol 2026	Omar Al Ghailani	108	down	83	79	combined	79.58	0.58	white
+Limassol 2026	Omar Al Ghailani	108	down	103	98	combined	101.17	3.17	white
+Limassol 2026	Omar Al Ghailani	108	up	123	98	combined	95.49	-2.51	white
+Limassol 2026	Omar Al Ghailani	108	up	143	76	combined	77.04	1.04	white
+Limassol 2026	Omar Al Ghailani	108	up	173	48	combined	48.56	0.56	white
+Limassol 2026	Omar Al Ghailani	108	up	193	28	combined	28.28	0.28	white
+Limassol 2026	Sven Narbonne	104	down	21	19	club	20.03	1.03	white
+Limassol 2026	Sven Narbonne	104	down	51	49	club	42.56	-6.44	white
+Limassol 2026	Sven Narbonne	104	down	71	71	club	60.99	-10.01	white
+Limassol 2026	Sven Narbonne	104	down	91	93	club	80.65	-12.35	white
+Limassol 2026	Sven Narbonne	104	up	111	94	club	101.09	7.09	white
+Limassol 2026	Sven Narbonne	104	up	121	81	club	98.39	17.39	white
+Limassol 2026	Sven Narbonne	104	up	151	45	club	71.46	26.46	white
+Limassol 2026	Sven Narbonne	104	up	171	23	club	53.68	30.68	white
+Limassol 2026	Sven Narbonne	104	down	21	19	shop	21.56	2.56	white
+Limassol 2026	Sven Narbonne	104	down	51	49	shop	45.14	-3.86	white
+Limassol 2026	Sven Narbonne	104	down	71	71	shop	64.15	-6.85	white
+Limassol 2026	Sven Narbonne	104	down	91	93	shop	84.35	-8.65	white
+Limassol 2026	Sven Narbonne	104	up	111	94	shop	103.89	9.89	white
+Limassol 2026	Sven Narbonne	104	up	121	81	shop	92.61	11.61	white
+Limassol 2026	Sven Narbonne	104	up	151	45	shop	59.66	14.66	white
+Limassol 2026	Sven Narbonne	104	up	171	23	shop	37.49	14.49	white
+Limassol 2026	Sven Narbonne	104	down	21	19	ballast	22.55	3.55	white
+Limassol 2026	Sven Narbonne	104	down	51	49	ballast	52.11	3.11	white
+Limassol 2026	Sven Narbonne	104	down	71	71	ballast	74.67	3.67	white
+Limassol 2026	Sven Narbonne	104	down	91	93	ballast	98.46	5.46	white
+Limassol 2026	Sven Narbonne	104	up	111	94	ballast	89.27	-4.73	white
+Limassol 2026	Sven Narbonne	104	up	121	81	ballast	79.25	-1.75	white
+Limassol 2026	Sven Narbonne	104	up	151	45	ballast	49.14	4.14	white
+Limassol 2026	Sven Narbonne	104	up	171	23	ballast	28.01	5.01	white
+Limassol 2026	Sven Narbonne	104	down	21	19	reference	22.87	3.87	white
+Limassol 2026	Sven Narbonne	104	down	51	49	reference	53.90	4.90	white
+Limassol 2026	Sven Narbonne	104	down	71	71	reference	77.21	6.21	white
+Limassol 2026	Sven Narbonne	104	down	91	93	reference	101.57	8.57	white
+Limassol 2026	Sven Narbonne	104	up	111	94	reference	87.25	-6.75	white
+Limassol 2026	Sven Narbonne	104	up	121	81	reference	77.63	-3.37	white
+Limassol 2026	Sven Narbonne	104	up	151	45	reference	48.43	3.43	white
+Limassol 2026	Sven Narbonne	104	up	171	23	reference	27.93	4.93	white
+Limassol 2026	Sven Narbonne	104	down	21	19	current	21.65	2.65	white
+Limassol 2026	Sven Narbonne	104	down	51	49	current	45.64	-3.36	white
+Limassol 2026	Sven Narbonne	104	down	71	71	current	64.84	-6.16	white
+Limassol 2026	Sven Narbonne	104	down	91	93	current	85.26	-7.74	white
+Limassol 2026	Sven Narbonne	104	up	111	94	current	103.43	9.43	white
+Limassol 2026	Sven Narbonne	104	up	121	81	current	91.35	10.35	white
+Limassol 2026	Sven Narbonne	104	up	151	45	current	58.16	13.16	white
+Limassol 2026	Sven Narbonne	104	up	171	23	current	35.71	12.71	white
+Limassol 2026	Sven Narbonne	104	down	21	19	glide	21.56	2.56	white
+Limassol 2026	Sven Narbonne	104	down	51	49	glide	45.14	-3.86	white
+Limassol 2026	Sven Narbonne	104	down	71	71	glide	64.15	-6.85	white
+Limassol 2026	Sven Narbonne	104	down	91	93	glide	84.35	-8.65	white
+Limassol 2026	Sven Narbonne	104	up	111	94	glide	103.89	9.89	white
+Limassol 2026	Sven Narbonne	104	up	121	81	glide	93.61	12.61	white
+Limassol 2026	Sven Narbonne	104	up	151	45	glide	64.67	19.67	white
+Limassol 2026	Sven Narbonne	104	up	171	23	glide	44.94	21.94	white
+Limassol 2026	Sven Narbonne	104	down	21	19	combined	21.77	2.77	white
+Limassol 2026	Sven Narbonne	104	down	51	49	combined	47.16	-1.84	white
+Limassol 2026	Sven Narbonne	104	down	71	71	combined	67.05	-3.95	white
+Limassol 2026	Sven Narbonne	104	down	91	93	combined	88.12	-4.88	white
+Limassol 2026	Sven Narbonne	104	up	111	94	combined	99.51	5.51	white
+Limassol 2026	Sven Narbonne	104	up	121	81	combined	89.90	8.90	white
+Limassol 2026	Sven Narbonne	104	up	151	45	combined	61.94	16.94	white
+Limassol 2026	Sven Narbonne	104	up	171	23	combined	42.39	19.39	white
+Limassol 2026	Peter Balck	100	down	25	21	club	22.83	1.83	white
+Limassol 2026	Peter Balck	100	down	55	51	club	46.11	-4.89	white
+Limassol 2026	Peter Balck	100	down	75	69	club	64.84	-4.16	white
+Limassol 2026	Peter Balck	100	down	95	89	club	84.69	-4.31	white
+Limassol 2026	Peter Balck	100	up	115	92	club	96.53	4.53	white
+Limassol 2026	Peter Balck	100	up	125	79	club	87.03	8.03	white
+Limassol 2026	Peter Balck	100	up	135	68	club	78.11	10.11	white
+Limassol 2026	Peter Balck	100	up	155	45	club	60.28	15.28	white
+Limassol 2026	Peter Balck	100	up	185	15	club	32.75	17.75	white
+Limassol 2026	Peter Balck	100	down	25	21	shop	24.30	3.30	white
+Limassol 2026	Peter Balck	100	down	55	51	shop	48.81	-2.19	white
+Limassol 2026	Peter Balck	100	down	75	69	shop	68.10	-0.90	white
+Limassol 2026	Peter Balck	100	down	95	89	shop	88.50	-0.50	white
+Limassol 2026	Peter Balck	100	up	115	92	shop	91.11	-0.89	white
+Limassol 2026	Peter Balck	100	up	125	79	shop	79.97	0.97	white
+Limassol 2026	Peter Balck	100	up	135	68	shop	68.94	0.94	white
+Limassol 2026	Peter Balck	100	up	155	45	shop	46.86	1.86	white
+Limassol 2026	Peter Balck	100	up	185	15	shop	12.12	-2.88	white
+Limassol 2026	Peter Balck	100	down	25	21	ballast	26.06	5.06	white
+Limassol 2026	Peter Balck	100	down	55	51	ballast	56.49	5.49	white
+Limassol 2026	Peter Balck	100	down	75	69	ballast	79.35	10.35	white
+Limassol 2026	Peter Balck	100	down	95	89	ballast	99.16	10.16	white
+Limassol 2026	Peter Balck	100	up	115	92	ballast	77.84	-14.16	white
+Limassol 2026	Peter Balck	100	up	125	79	ballast	67.83	-11.17	white
+Limassol 2026	Peter Balck	100	up	135	68	ballast	57.75	-10.25	white
+Limassol 2026	Peter Balck	100	up	155	45	ballast	37.07	-7.93	white
+Limassol 2026	Peter Balck	100	up	185	15	ballast	2.91	-12.09	white
+Limassol 2026	Peter Balck	100	down	25	21	reference	26.61	5.61	white
+Limassol 2026	Peter Balck	100	down	55	51	reference	58.45	7.45	white
+Limassol 2026	Peter Balck	100	down	75	69	reference	82.02	13.02	white
+Limassol 2026	Peter Balck	100	down	95	89	reference	96.14	7.14	white
+Limassol 2026	Peter Balck	100	up	115	92	reference	76.20	-15.80	white
+Limassol 2026	Peter Balck	100	up	125	79	reference	66.47	-12.53	white
+Limassol 2026	Peter Balck	100	up	135	68	reference	56.74	-11.26	white
+Limassol 2026	Peter Balck	100	up	155	45	reference	36.69	-8.31	white
+Limassol 2026	Peter Balck	100	up	185	15	reference	3.08	-11.92	white
+Limassol 2026	Peter Balck	100	down	25	21	current	24.44	3.44	white
+Limassol 2026	Peter Balck	100	down	55	51	current	49.35	-1.65	white
+Limassol 2026	Peter Balck	100	down	75	69	current	68.85	-0.15	white
+Limassol 2026	Peter Balck	100	down	95	89	current	89.44	0.44	white
+Limassol 2026	Peter Balck	100	up	115	92	current	89.89	-2.11	white
+Limassol 2026	Peter Balck	100	up	125	79	current	78.70	-0.30	white
+Limassol 2026	Peter Balck	100	up	135	68	current	67.60	-0.40	white
+Limassol 2026	Peter Balck	100	up	155	45	current	45.28	0.28	white
+Limassol 2026	Peter Balck	100	up	185	15	current	9.94	-5.06	white
+Limassol 2026	Peter Balck	100	down	25	21	glide	24.30	3.30	white
+Limassol 2026	Peter Balck	100	down	55	51	glide	48.81	-2.19	white
+Limassol 2026	Peter Balck	100	down	75	69	glide	68.10	-0.90	white
+Limassol 2026	Peter Balck	100	down	95	89	glide	88.50	-0.50	white
+Limassol 2026	Peter Balck	100	up	115	92	glide	91.75	-0.25	white
+Limassol 2026	Peter Balck	100	up	125	79	glide	82.02	3.02	white
+Limassol 2026	Peter Balck	100	up	135	68	glide	72.36	4.36	white
+Limassol 2026	Peter Balck	100	up	155	45	glide	52.84	7.84	white
+Limassol 2026	Peter Balck	100	up	185	15	glide	21.54	6.54	white
+Limassol 2026	Peter Balck	100	down	25	21	combined	24.72	3.72	white
+Limassol 2026	Peter Balck	100	down	55	51	combined	51.02	0.02	white
+Limassol 2026	Peter Balck	100	down	75	69	combined	71.18	2.18	white
+Limassol 2026	Peter Balck	100	down	95	89	combined	92.44	3.44	white
+Limassol 2026	Peter Balck	100	up	115	92	combined	88.07	-3.93	white
+Limassol 2026	Peter Balck	100	up	125	79	combined	78.78	-0.22	white
+Limassol 2026	Peter Balck	100	up	135	68	combined	69.40	1.40	white
+Limassol 2026	Peter Balck	100	up	155	45	combined	50.17	5.17	white
+Limassol 2026	Peter Balck	100	up	185	15	combined	19.27	4.27	white
+Limassol 2026	Brad Stephens	101	down	27	26	club	24.08	-1.92	white
+Limassol 2026	Brad Stephens	101	down	47	49	club	39.10	-9.90	white
+Limassol 2026	Brad Stephens	101	down	77	80	club	66.79	-13.21	white
+Limassol 2026	Brad Stephens	101	down	87	91	club	76.65	-14.35	white
+Limassol 2026	Brad Stephens	101	up	107	91	club	96.96	5.96	white
+Limassol 2026	Brad Stephens	101	up	127	67	club	87.10	20.10	white
+Limassol 2026	Brad Stephens	101	up	147	45	club	69.34	24.34	white
+Limassol 2026	Brad Stephens	101	up	177	14	club	42.28	28.28	white
+Limassol 2026	Brad Stephens	101	down	27	26	shop	25.63	-0.37	white
+Limassol 2026	Brad Stephens	101	down	47	49	shop	41.56	-7.44	white
+Limassol 2026	Brad Stephens	101	down	77	80	shop	70.11	-9.89	white
+Limassol 2026	Brad Stephens	101	down	87	91	shop	80.24	-10.76	white
+Limassol 2026	Brad Stephens	101	up	107	91	shop	100.83	9.83	white
+Limassol 2026	Brad Stephens	101	up	127	67	shop	79.80	12.80	white
+Limassol 2026	Brad Stephens	101	up	147	45	shop	57.81	12.81	white
+Limassol 2026	Brad Stephens	101	up	177	14	shop	24.09	10.09	white
+Limassol 2026	Brad Stephens	101	down	27	26	ballast	27.87	1.87	white
+Limassol 2026	Brad Stephens	101	down	47	49	ballast	47.82	-1.18	white
+Limassol 2026	Brad Stephens	101	down	77	80	ballast	81.70	1.70	white
+Limassol 2026	Brad Stephens	101	down	87	91	ballast	93.63	2.63	white
+Limassol 2026	Brad Stephens	101	up	107	91	ballast	87.75	-3.25	white
+Limassol 2026	Brad Stephens	101	up	127	67	ballast	67.68	0.68	white
+Limassol 2026	Brad Stephens	101	up	147	45	ballast	47.41	2.41	white
+Limassol 2026	Brad Stephens	101	up	177	14	ballast	14.89	0.89	white
+Limassol 2026	Brad Stephens	101	down	27	26	reference	28.53	2.53	white
+Limassol 2026	Brad Stephens	101	down	47	49	reference	49.43	0.43	white
+Limassol 2026	Brad Stephens	101	down	77	80	reference	84.44	4.44	white
+Limassol 2026	Brad Stephens	101	down	87	91	reference	96.64	5.64	white
+Limassol 2026	Brad Stephens	101	up	107	91	reference	85.71	-5.29	white
+Limassol 2026	Brad Stephens	101	up	127	67	reference	66.41	-0.59	white
+Limassol 2026	Brad Stephens	101	up	147	45	reference	46.70	1.70	white
+Limassol 2026	Brad Stephens	101	up	177	14	reference	15.03	1.03	white
+Limassol 2026	Brad Stephens	101	down	27	26	current	25.81	-0.19	white
+Limassol 2026	Brad Stephens	101	down	47	49	current	42.00	-7.00	white
+Limassol 2026	Brad Stephens	101	down	77	80	current	70.87	-9.13	white
+Limassol 2026	Brad Stephens	101	down	87	91	current	81.10	-9.90	white
+Limassol 2026	Brad Stephens	101	up	107	91	current	100.91	9.91	white
+Limassol 2026	Brad Stephens	101	up	127	67	current	78.55	11.55	white
+Limassol 2026	Brad Stephens	101	up	147	45	current	56.32	11.32	white
+Limassol 2026	Brad Stephens	101	up	177	14	current	22.19	8.19	white
+Limassol 2026	Brad Stephens	101	down	27	26	glide	25.63	-0.37	white
+Limassol 2026	Brad Stephens	101	down	47	49	glide	41.56	-7.44	white
+Limassol 2026	Brad Stephens	101	down	77	80	glide	70.11	-9.89	white
+Limassol 2026	Brad Stephens	101	down	87	91	glide	80.24	-10.76	white
+Limassol 2026	Brad Stephens	101	up	107	91	glide	100.83	9.83	white
+Limassol 2026	Brad Stephens	101	up	127	67	glide	82.03	15.03	white
+Limassol 2026	Brad Stephens	101	up	147	45	glide	62.73	17.73	white
+Limassol 2026	Brad Stephens	101	up	177	14	glide	32.37	18.37	white
+Limassol 2026	Brad Stephens	101	down	27	26	combined	26.21	0.21	white
+Limassol 2026	Brad Stephens	101	down	47	49	combined	43.38	-5.62	white
+Limassol 2026	Brad Stephens	101	down	77	80	combined	73.27	-6.73	white
+Limassol 2026	Brad Stephens	101	down	87	91	combined	83.84	-7.16	white
+Limassol 2026	Brad Stephens	101	up	107	91	combined	98.17	7.17	white
+Limassol 2026	Brad Stephens	101	up	127	67	combined	78.73	11.73	white
+Limassol 2026	Brad Stephens	101	up	147	45	combined	59.92	14.92	white
+Limassol 2026	Brad Stephens	101	up	177	14	combined	30.07	16.07	white
+Limassol 2026	Fynn Neb	101	down	28	24	club	24.71	0.71	white
+Limassol 2026	Fynn Neb	101	down	48	44	club	39.96	-4.04	white
+Limassol 2026	Fynn Neb	101	down	78	75	club	67.76	-7.24	white
+Limassol 2026	Fynn Neb	101	down	98	96	club	87.73	-8.27	white
+Limassol 2026	Fynn Neb	101	up	108	97	club	97.99	0.99	white
+Limassol 2026	Fynn Neb	101	up	128	74	club	86.23	12.23	white
+Limassol 2026	Fynn Neb	101	up	148	52	club	68.42	16.42	white
+Limassol 2026	Fynn Neb	101	up	178	20	club	41.35	21.35	white
+Limassol 2026	Fynn Neb	101	down	28	24	shop	26.32	2.32	white
+Limassol 2026	Fynn Neb	101	down	48	44	shop	42.44	-1.56	white
+Limassol 2026	Fynn Neb	101	down	78	75	shop	71.11	-3.89	white
+Limassol 2026	Fynn Neb	101	down	98	96	shop	91.62	-4.38	white
+Limassol 2026	Fynn Neb	101	up	108	97	shop	100.91	3.91	white
+Limassol 2026	Fynn Neb	101	up	128	74	shop	78.72	4.72	white
+Limassol 2026	Fynn Neb	101	up	148	52	shop	56.70	4.70	white
+Limassol 2026	Fynn Neb	101	up	178	20	shop	22.91	2.91	white
+Limassol 2026	Fynn Neb	101	down	28	24	ballast	28.79	4.79	white
+Limassol 2026	Fynn Neb	101	down	48	44	ballast	48.89	4.89	white
+Limassol 2026	Fynn Neb	101	down	78	75	ballast	82.88	7.88	white
+Limassol 2026	Fynn Neb	101	down	98	96	ballast	97.44	1.44	white
+Limassol 2026	Fynn Neb	101	up	108	97	ballast	86.74	-10.26	white
+Limassol 2026	Fynn Neb	101	up	128	74	ballast	66.67	-7.33	white
+Limassol 2026	Fynn Neb	101	up	148	52	ballast	46.37	-5.63	white
+Limassol 2026	Fynn Neb	101	up	178	20	ballast	13.73	-6.27	white
+Limassol 2026	Fynn Neb	101	down	28	24	reference	29.50	5.50	white
+Limassol 2026	Fynn Neb	101	down	48	44	reference	50.54	6.54	white
+Limassol 2026	Fynn Neb	101	down	78	75	reference	85.65	10.65	white
+Limassol 2026	Fynn Neb	101	down	98	96	reference	94.75	-1.25	white
+Limassol 2026	Fynn Neb	101	up	108	97	reference	84.80	-12.20	white
+Limassol 2026	Fynn Neb	101	up	128	74	reference	65.37	-8.63	white
+Limassol 2026	Fynn Neb	101	up	148	52	reference	45.76	-6.24	white
+Limassol 2026	Fynn Neb	101	up	178	20	reference	13.92	-6.08	white
+Limassol 2026	Fynn Neb	101	down	28	24	current	26.50	2.50	white
+Limassol 2026	Fynn Neb	101	down	48	44	current	42.90	-1.10	white
+Limassol 2026	Fynn Neb	101	down	78	75	current	71.88	-3.12	white
+Limassol 2026	Fynn Neb	101	down	98	96	current	92.60	-3.40	white
+Limassol 2026	Fynn Neb	101	up	108	97	current	100.53	3.53	white
+Limassol 2026	Fynn Neb	101	up	128	74	current	77.42	3.42	white
+Limassol 2026	Fynn Neb	101	up	148	52	current	55.22	3.22	white
+Limassol 2026	Fynn Neb	101	up	178	20	current	21.01	1.01	white
+Limassol 2026	Fynn Neb	101	down	28	24	glide	26.32	2.32	white
+Limassol 2026	Fynn Neb	101	down	48	44	glide	42.44	-1.56	white
+Limassol 2026	Fynn Neb	101	down	78	75	glide	71.11	-3.89	white
+Limassol 2026	Fynn Neb	101	down	98	96	glide	91.62	-4.38	white
+Limassol 2026	Fynn Neb	101	up	108	97	glide	100.91	3.91	white
+Limassol 2026	Fynn Neb	101	up	128	74	glide	81.10	7.10	white
+Limassol 2026	Fynn Neb	101	up	148	52	glide	61.68	9.68	white
+Limassol 2026	Fynn Neb	101	up	178	20	glide	31.37	11.37	white
+Limassol 2026	Fynn Neb	101	down	28	24	combined	26.97	2.97	white
+Limassol 2026	Fynn Neb	101	down	48	44	combined	44.32	0.32	white
+Limassol 2026	Fynn Neb	101	down	78	75	combined	74.32	-0.68	white
+Limassol 2026	Fynn Neb	101	down	98	96	combined	95.69	-0.31	white
+Limassol 2026	Fynn Neb	101	up	108	97	combined	96.85	-0.15	white
+Limassol 2026	Fynn Neb	101	up	128	74	combined	77.85	3.85	white
+Limassol 2026	Fynn Neb	101	up	148	52	combined	58.99	6.99	white
+Limassol 2026	Fynn Neb	101	up	178	20	combined	29.00	9.00	white
+Limassol 2026	Jan Knutzen	95	down	24	22	club	22.19	0.19	white
+Limassol 2026	Jan Knutzen	95	down	44	43	club	36.58	-6.42	white
+Limassol 2026	Jan Knutzen	95	down	64	64	club	54.36	-9.64	white
+Limassol 2026	Jan Knutzen	95	down	84	87	club	73.67	-13.33	white
+Limassol 2026	Jan Knutzen	95	up	94	92	club	83.68	-8.32	white
+Limassol 2026	Jan Knutzen	95	up	104	78	club	93.87	15.87	white
+Limassol 2026	Jan Knutzen	95	up	114	64	club	87.67	23.67	white
+Limassol 2026	Jan Knutzen	95	up	134	41	club	69.51	28.51	white
+Limassol 2026	Jan Knutzen	95	up	164	11	club	42.27	31.27	white
+Limassol 2026	Jan Knutzen	95	down	24	22	shop	23.64	1.64	white
+Limassol 2026	Jan Knutzen	95	down	44	43	shop	38.93	-4.07	white
+Limassol 2026	Jan Knutzen	95	down	64	64	shop	57.32	-6.68	white
+Limassol 2026	Jan Knutzen	95	down	84	87	shop	77.17	-9.83	white
+Limassol 2026	Jan Knutzen	95	up	94	92	shop	87.46	-4.54	white
+Limassol 2026	Jan Knutzen	95	up	104	78	shop	93.89	15.89	white
+Limassol 2026	Jan Knutzen	95	up	114	64	shop	81.82	17.82	white
+Limassol 2026	Jan Knutzen	95	up	134	41	shop	59.65	18.65	white
+Limassol 2026	Jan Knutzen	95	up	164	11	shop	25.85	14.85	white
+Limassol 2026	Jan Knutzen	95	down	24	22	ballast	25.17	3.17	white
+Limassol 2026	Jan Knutzen	95	down	44	43	ballast	44.66	1.66	white
+Limassol 2026	Jan Knutzen	95	down	64	64	ballast	66.60	2.60	white
+Limassol 2026	Jan Knutzen	95	down	84	87	ballast	90.03	3.03	white
+Limassol 2026	Jan Knutzen	95	up	94	92	ballast	90.27	-1.73	white
+Limassol 2026	Jan Knutzen	95	up	104	78	ballast	79.69	1.69	white
+Limassol 2026	Jan Knutzen	95	up	114	64	ballast	69.56	5.56	white
+Limassol 2026	Jan Knutzen	95	up	134	41	ballast	49.18	8.18	white
+Limassol 2026	Jan Knutzen	95	up	164	11	ballast	16.73	5.73	white
+Limassol 2026	Jan Knutzen	95	down	24	22	reference	25.66	3.66	white
+Limassol 2026	Jan Knutzen	95	down	44	43	reference	46.14	3.14	white
+Limassol 2026	Jan Knutzen	95	down	64	64	reference	68.90	4.90	white
+Limassol 2026	Jan Knutzen	95	down	84	87	reference	92.95	5.95	white
+Limassol 2026	Jan Knutzen	95	up	94	92	reference	87.79	-4.21	white
+Limassol 2026	Jan Knutzen	95	up	104	78	reference	77.79	-0.21	white
+Limassol 2026	Jan Knutzen	95	up	114	64	reference	68.07	4.07	white
+Limassol 2026	Jan Knutzen	95	up	134	41	reference	48.33	7.33	white
+Limassol 2026	Jan Knutzen	95	up	164	11	reference	16.77	5.77	white
+Limassol 2026	Jan Knutzen	95	down	24	22	current	23.76	1.76	white
+Limassol 2026	Jan Knutzen	95	down	44	43	current	39.35	-3.65	white
+Limassol 2026	Jan Knutzen	95	down	64	64	current	57.96	-6.04	white
+Limassol 2026	Jan Knutzen	95	down	84	87	current	78.00	-9.00	white
+Limassol 2026	Jan Knutzen	95	up	94	92	current	88.40	-3.60	white
+Limassol 2026	Jan Knutzen	95	up	104	78	current	92.63	14.63	white
+Limassol 2026	Jan Knutzen	95	up	114	64	current	80.68	16.68	white
+Limassol 2026	Jan Knutzen	95	up	134	41	current	58.28	17.28	white
+Limassol 2026	Jan Knutzen	95	up	164	11	current	24.12	13.12	white
+Limassol 2026	Jan Knutzen	95	down	24	22	glide	23.64	1.64	white
+Limassol 2026	Jan Knutzen	95	down	44	43	glide	38.93	-4.07	white
+Limassol 2026	Jan Knutzen	95	down	64	64	glide	57.32	-6.68	white
+Limassol 2026	Jan Knutzen	95	down	84	87	glide	77.17	-9.83	white
+Limassol 2026	Jan Knutzen	95	up	94	92	glide	87.46	-4.54	white
+Limassol 2026	Jan Knutzen	95	up	104	78	glide	93.89	15.89	white
+Limassol 2026	Jan Knutzen	95	up	114	64	glide	82.95	18.95	white
+Limassol 2026	Jan Knutzen	95	up	134	41	glide	63.57	22.57	white
+Limassol 2026	Jan Knutzen	95	up	164	11	glide	33.24	22.24	white
+Limassol 2026	Jan Knutzen	95	down	24	22	combined	23.99	1.99	white
+Limassol 2026	Jan Knutzen	95	down	44	43	combined	40.60	-2.40	white
+Limassol 2026	Jan Knutzen	95	down	64	64	combined	59.93	-4.07	white
+Limassol 2026	Jan Knutzen	95	down	84	87	combined	80.64	-6.36	white
+Limassol 2026	Jan Knutzen	95	up	94	92	combined	91.36	-0.64	white
+Limassol 2026	Jan Knutzen	95	up	104	78	combined	89.32	11.32	white
+Limassol 2026	Jan Knutzen	95	up	114	64	combined	79.66	15.66	white
+Limassol 2026	Jan Knutzen	95	up	134	41	combined	60.66	19.66	white
+Limassol 2026	Jan Knutzen	95	up	164	11	combined	30.90	19.90	white

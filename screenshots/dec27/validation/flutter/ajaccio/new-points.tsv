@@ -1,0 +1,1674 @@
+meet	athlete	m	leg	time_s	depth_m	profile	sim_m	error_m	card
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	club	19.02	0.02	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	club	25.87	-3.13	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	club	33.10	-6.90	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	club	41.39	-6.61	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	club	50.30	-5.70	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	club	72.43	7.43	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	club	62.48	7.48	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	club	53.22	8.22	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	club	43.91	7.91	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	club	34.44	8.44	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	club	24.70	8.70	white
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	shop	20.70	1.70	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	shop	27.58	-1.42	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	shop	35.32	-4.68	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	shop	43.97	-4.03	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	shop	53.18	-2.82	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	shop	67.49	2.49	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	shop	56.04	1.04	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	shop	44.69	-0.31	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	shop	33.25	-2.75	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	shop	21.61	-4.39	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	shop	9.17	-6.83	white
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	ballast	21.60	2.60	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	ballast	30.56	1.56	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	ballast	40.37	0.37	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	ballast	50.83	2.83	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	ballast	61.80	5.80	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	ballast	56.62	-8.38	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	ballast	46.15	-8.85	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	ballast	35.46	-9.54	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	ballast	24.43	-11.57	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	ballast	12.94	-13.06	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	ballast	1.20	-14.80	white
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	reference	21.88	2.88	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	reference	31.39	2.39	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	reference	41.68	1.68	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	reference	52.58	4.58	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	reference	63.96	7.96	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	reference	55.15	-9.85	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	reference	45.06	-9.94	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	reference	34.72	-10.28	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	reference	23.99	-12.01	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	reference	12.77	-13.23	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	reference	0.77	-15.23	white
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	current	20.86	1.86	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	current	27.93	-1.07	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	current	35.89	-4.11	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	current	44.72	-3.28	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	current	54.09	-1.91	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	current	65.95	0.95	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	current	54.41	-0.59	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	current	42.91	-2.09	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	current	31.31	-4.69	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	current	19.44	-6.56	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	current	6.55	-9.45	white
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	glide	20.70	1.70	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	glide	27.58	-1.42	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	glide	35.32	-4.68	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	glide	43.97	-4.03	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	glide	53.18	-2.82	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	glide	67.85	2.85	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	glide	57.77	2.77	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	glide	47.74	2.74	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	glide	37.51	1.51	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	glide	26.90	0.90	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	glide	15.68	-0.32	white
+Ajaccio 2024	Minja Marinkovic	75	down	20	19	combined	20.92	1.92	white
+Ajaccio 2024	Minja Marinkovic	75	down	30	29	combined	28.45	-0.55	white
+Ajaccio 2024	Minja Marinkovic	75	down	40	40	combined	36.85	-3.15	white
+Ajaccio 2024	Minja Marinkovic	75	down	50	48	combined	46.02	-1.98	white
+Ajaccio 2024	Minja Marinkovic	75	down	60	56	combined	55.69	-0.31	white
+Ajaccio 2024	Minja Marinkovic	75	up	90	65	combined	64.72	-0.28	white
+Ajaccio 2024	Minja Marinkovic	75	up	100	55	combined	54.97	-0.03	white
+Ajaccio 2024	Minja Marinkovic	75	up	110	45	combined	45.05	0.05	white
+Ajaccio 2024	Minja Marinkovic	75	up	120	36	combined	34.90	-1.10	white
+Ajaccio 2024	Minja Marinkovic	75	up	130	26	combined	24.41	-1.59	white
+Ajaccio 2024	Minja Marinkovic	75	up	140	16	combined	13.19	-2.81	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	club	17.02	-1.98	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	club	24.60	-6.40	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	club	31.54	-10.46	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	club	39.67	-14.33	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	club	48.47	-15.53	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	club	77.15	8.15	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	club	64.87	14.87	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	club	55.68	14.68	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	club	46.43	14.43	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	club	37.09	15.09	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	club	27.50	13.50	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	shop	18.71	-0.29	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	shop	26.20	-4.80	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	shop	33.68	-8.32	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	shop	42.19	-11.81	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	shop	51.30	-12.70	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	shop	79.95	10.95	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	shop	57.68	7.68	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	shop	46.43	5.43	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	shop	35.07	3.07	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	shop	23.51	1.51	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	shop	11.25	-2.75	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	ballast	19.59	0.59	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	ballast	28.70	-2.30	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	ballast	38.35	-3.65	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	ballast	48.70	-5.30	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	ballast	59.57	-4.43	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	ballast	68.32	-0.68	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	ballast	47.56	-2.44	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	ballast	36.95	-4.05	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	ballast	26.02	-5.98	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	ballast	14.67	-7.33	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	ballast	2.52	-11.48	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	reference	19.87	0.87	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	reference	29.42	-1.58	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	reference	39.56	-2.44	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	reference	50.36	-3.64	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	reference	61.65	-2.35	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	reference	66.47	-2.53	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	reference	46.52	-3.48	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	reference	36.25	-4.75	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	reference	25.61	-6.39	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	reference	14.54	-7.46	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	reference	2.98	-11.02	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	current	18.87	-0.13	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	current	26.50	-4.50	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	current	34.22	-7.78	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	current	42.90	-11.10	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	current	52.18	-11.82	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	current	79.52	10.52	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	current	55.95	5.95	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	current	44.55	3.55	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	current	33.01	1.01	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	current	21.23	-0.77	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	current	8.61	-5.39	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	glide	18.71	-0.29	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	glide	26.20	-4.80	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	glide	33.68	-8.32	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	glide	42.19	-11.81	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	glide	51.30	-12.70	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	glide	79.95	10.95	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	glide	59.93	9.93	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	glide	49.94	8.94	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	glide	39.75	7.75	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	glide	29.23	7.23	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	glide	18.24	4.24	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	18	19	combined	18.93	-0.07	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	28	31	combined	26.90	-4.10	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	38	42	combined	35.10	-6.90	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	48	54	combined	44.14	-9.86	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	down	58	64	combined	53.72	-10.28	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	88	69	combined	76.93	7.93	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	108	50	combined	56.95	6.95	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	118	41	combined	47.14	6.14	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	128	32	combined	37.17	5.17	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	138	22	combined	26.82	4.82	white
+Ajaccio 2024	Gonzalo Cortes Tavara	80	up	148	14	combined	15.77	1.77	white
+Ajaccio 2024	David Mulheron	86	down	22	20	club	20.74	0.74	white
+Ajaccio 2024	David Mulheron	86	down	32	31	club	27.19	-3.81	white
+Ajaccio 2024	David Mulheron	86	down	42	44	club	34.69	-9.31	white
+Ajaccio 2024	David Mulheron	86	down	52	54	club	43.13	-10.87	white
+Ajaccio 2024	David Mulheron	86	down	62	62	club	52.14	-9.86	white
+Ajaccio 2024	David Mulheron	86	down	72	71	club	61.53	-9.47	white
+Ajaccio 2024	David Mulheron	86	up	102	72	club	82.36	10.36	white
+Ajaccio 2024	David Mulheron	86	up	112	58	club	72.79	14.79	white
+Ajaccio 2024	David Mulheron	86	up	122	48	club	63.71	15.71	white
+Ajaccio 2024	David Mulheron	86	up	132	36	club	54.60	18.60	white
+Ajaccio 2024	David Mulheron	86	up	142	23	club	45.46	22.46	white
+Ajaccio 2024	David Mulheron	86	up	152	13	club	36.14	23.14	white
+Ajaccio 2024	David Mulheron	86	down	22	20	shop	22.22	2.22	white
+Ajaccio 2024	David Mulheron	86	down	32	31	shop	29.03	-1.97	white
+Ajaccio 2024	David Mulheron	86	down	42	44	shop	36.99	-7.01	white
+Ajaccio 2024	David Mulheron	86	down	52	54	shop	45.77	-8.23	white
+Ajaccio 2024	David Mulheron	86	down	62	62	shop	55.07	-6.93	white
+Ajaccio 2024	David Mulheron	86	down	72	71	shop	64.74	-6.26	white
+Ajaccio 2024	David Mulheron	86	up	102	72	shop	77.15	5.15	white
+Ajaccio 2024	David Mulheron	86	up	112	58	shop	65.89	7.89	white
+Ajaccio 2024	David Mulheron	86	up	122	48	shop	54.74	6.74	white
+Ajaccio 2024	David Mulheron	86	up	132	36	shop	43.53	7.53	white
+Ajaccio 2024	David Mulheron	86	up	142	23	shop	32.21	9.21	white
+Ajaccio 2024	David Mulheron	86	up	152	13	shop	20.60	7.60	white
+Ajaccio 2024	David Mulheron	86	down	22	20	ballast	23.37	3.37	white
+Ajaccio 2024	David Mulheron	86	down	32	31	ballast	32.47	1.47	white
+Ajaccio 2024	David Mulheron	86	down	42	44	ballast	42.42	-1.58	white
+Ajaccio 2024	David Mulheron	86	down	52	54	ballast	52.99	-1.01	white
+Ajaccio 2024	David Mulheron	86	down	62	62	ballast	64.05	2.05	white
+Ajaccio 2024	David Mulheron	86	down	72	71	ballast	75.51	4.51	white
+Ajaccio 2024	David Mulheron	86	up	102	72	ballast	65.28	-6.72	white
+Ajaccio 2024	David Mulheron	86	up	112	58	ballast	55.02	-2.98	white
+Ajaccio 2024	David Mulheron	86	up	122	48	ballast	44.65	-3.35	white
+Ajaccio 2024	David Mulheron	86	up	132	36	ballast	34.05	-1.95	white
+Ajaccio 2024	David Mulheron	86	up	142	23	ballast	23.09	0.09	white
+Ajaccio 2024	David Mulheron	86	up	152	13	ballast	11.56	-1.44	white
+Ajaccio 2024	David Mulheron	86	down	22	20	reference	23.74	3.74	white
+Ajaccio 2024	David Mulheron	86	down	32	31	reference	33.39	2.39	white
+Ajaccio 2024	David Mulheron	86	down	42	44	reference	43.82	-0.18	white
+Ajaccio 2024	David Mulheron	86	down	52	54	reference	54.82	0.82	white
+Ajaccio 2024	David Mulheron	86	down	62	62	reference	66.28	4.28	white
+Ajaccio 2024	David Mulheron	86	down	72	71	reference	78.08	7.08	white
+Ajaccio 2024	David Mulheron	86	up	102	72	reference	63.74	-8.26	white
+Ajaccio 2024	David Mulheron	86	up	112	58	reference	53.82	-4.18	white
+Ajaccio 2024	David Mulheron	86	up	122	48	reference	43.80	-4.20	white
+Ajaccio 2024	David Mulheron	86	up	132	36	reference	33.55	-2.45	white
+Ajaccio 2024	David Mulheron	86	up	142	23	reference	22.86	-0.14	white
+Ajaccio 2024	David Mulheron	86	up	152	13	reference	11.60	-1.40	white
+Ajaccio 2024	David Mulheron	86	down	22	20	current	22.38	2.38	white
+Ajaccio 2024	David Mulheron	86	down	32	31	current	29.43	-1.57	white
+Ajaccio 2024	David Mulheron	86	down	42	44	current	37.60	-6.40	white
+Ajaccio 2024	David Mulheron	86	down	52	54	current	46.56	-7.44	white
+Ajaccio 2024	David Mulheron	86	down	62	62	current	56.02	-5.98	white
+Ajaccio 2024	David Mulheron	86	down	72	71	current	65.84	-5.16	white
+Ajaccio 2024	David Mulheron	86	up	102	72	current	75.46	3.46	white
+Ajaccio 2024	David Mulheron	86	up	112	58	current	64.11	6.11	white
+Ajaccio 2024	David Mulheron	86	up	122	48	current	52.83	4.83	white
+Ajaccio 2024	David Mulheron	86	up	132	36	current	41.46	5.46	white
+Ajaccio 2024	David Mulheron	86	up	142	23	current	29.92	6.92	white
+Ajaccio 2024	David Mulheron	86	up	152	13	current	18.06	5.06	white
+Ajaccio 2024	David Mulheron	86	down	22	20	glide	22.22	2.22	white
+Ajaccio 2024	David Mulheron	86	down	32	31	glide	29.03	-1.97	white
+Ajaccio 2024	David Mulheron	86	down	42	44	glide	36.99	-7.01	white
+Ajaccio 2024	David Mulheron	86	down	52	54	glide	45.77	-8.23	white
+Ajaccio 2024	David Mulheron	86	down	62	62	glide	55.07	-6.93	white
+Ajaccio 2024	David Mulheron	86	down	72	71	glide	64.74	-6.26	white
+Ajaccio 2024	David Mulheron	86	up	102	72	glide	77.77	5.77	white
+Ajaccio 2024	David Mulheron	86	up	112	58	glide	67.90	9.90	white
+Ajaccio 2024	David Mulheron	86	up	122	48	glide	58.06	10.06	white
+Ajaccio 2024	David Mulheron	86	up	132	36	glide	48.08	12.08	white
+Ajaccio 2024	David Mulheron	86	up	142	23	glide	37.91	14.91	white
+Ajaccio 2024	David Mulheron	86	up	152	13	glide	27.38	14.38	white
+Ajaccio 2024	David Mulheron	86	down	22	20	combined	22.49	2.49	white
+Ajaccio 2024	David Mulheron	86	down	32	31	combined	30.04	-0.96	white
+Ajaccio 2024	David Mulheron	86	down	42	44	combined	38.64	-5.36	white
+Ajaccio 2024	David Mulheron	86	down	52	54	combined	47.92	-6.08	white
+Ajaccio 2024	David Mulheron	86	down	62	62	combined	57.68	-4.32	white
+Ajaccio 2024	David Mulheron	86	down	72	71	combined	67.79	-3.21	white
+Ajaccio 2024	David Mulheron	86	up	102	72	combined	74.28	2.28	white
+Ajaccio 2024	David Mulheron	86	up	112	58	combined	64.80	6.80	white
+Ajaccio 2024	David Mulheron	86	up	122	48	combined	55.25	7.25	white
+Ajaccio 2024	David Mulheron	86	up	132	36	combined	45.47	9.47	white
+Ajaccio 2024	David Mulheron	86	up	142	23	combined	35.38	12.38	white
+Ajaccio 2024	David Mulheron	86	up	152	13	combined	24.90	11.90	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	club	14.07	0.07	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	club	22.75	-3.25	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	club	29.30	-8.70	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	club	37.15	-10.85	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	club	45.78	-14.22	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	club	64.41	-15.59	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	club	74.17	-15.83	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	club	104.55	13.55	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	club	97.10	16.10	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	club	88.14	16.14	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	club	70.58	17.58	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	club	52.93	18.93	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	club	43.90	19.90	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	club	34.68	20.68	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	shop	15.44	1.44	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	shop	24.21	-1.79	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	shop	31.30	-6.70	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	shop	39.55	-8.45	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	shop	48.51	-11.49	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	shop	67.70	-12.30	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	shop	77.74	-12.26	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	shop	102.62	11.62	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	shop	90.90	9.90	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	shop	79.96	7.96	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	shop	58.17	5.17	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	shop	36.07	2.07	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	shop	24.70	0.70	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	shop	12.70	-1.30	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	ballast	16.16	2.16	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	ballast	25.99	-0.01	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	ballast	35.37	-2.63	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	ballast	45.53	-2.47	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	ballast	56.26	-3.74	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	ballast	78.99	-1.01	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	ballast	90.82	0.82	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	ballast	87.51	-3.49	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	ballast	77.63	-3.37	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	ballast	67.73	-4.27	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	ballast	47.64	-5.36	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	ballast	26.62	-7.38	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	ballast	15.41	-8.59	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	ballast	3.33	-10.67	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	reference	16.40	2.40	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	reference	26.54	0.54	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	reference	36.44	-1.56	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	reference	47.06	-0.94	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	reference	58.22	-1.78	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	reference	81.68	1.68	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	reference	93.79	3.79	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	reference	85.61	-5.39	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	reference	76.07	-4.93	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	reference	66.50	-5.50	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	reference	47.03	-5.97	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	reference	26.56	-7.44	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	reference	15.63	-8.37	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	reference	3.69	-10.31	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	current	15.58	1.58	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	current	24.44	-1.56	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	current	31.77	-6.23	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	current	40.23	-7.77	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	current	49.35	-10.65	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	current	68.85	-11.15	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	current	79.04	-10.96	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	current	100.47	9.47	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	current	89.00	8.00	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	current	77.91	5.91	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	current	55.79	2.79	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	current	33.31	-0.69	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	current	21.68	-2.32	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	current	9.26	-4.74	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	glide	15.44	1.44	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	glide	24.21	-1.79	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	glide	31.30	-6.70	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	glide	39.55	-8.45	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	glide	48.51	-11.49	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	glide	67.70	-12.30	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	glide	77.74	-12.26	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	glide	102.62	11.62	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	glide	92.22	11.22	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	glide	82.74	10.74	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	glide	63.55	10.55	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	glide	43.83	9.83	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	glide	33.58	9.58	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	glide	22.85	8.85	white
+Ajaccio 2024	Petar Klovar	105	down	15	14	combined	15.62	1.62	white
+Ajaccio 2024	Petar Klovar	105	down	25	26	combined	24.67	-1.33	white
+Ajaccio 2024	Petar Klovar	105	down	35	38	combined	32.53	-5.47	white
+Ajaccio 2024	Petar Klovar	105	down	45	48	combined	41.36	-6.64	white
+Ajaccio 2024	Petar Klovar	105	down	55	60	combined	50.80	-9.20	white
+Ajaccio 2024	Petar Klovar	105	down	75	80	combined	70.87	-9.13	white
+Ajaccio 2024	Petar Klovar	105	down	85	90	combined	81.34	-8.66	white
+Ajaccio 2024	Petar Klovar	105	up	115	91	combined	97.91	6.91	white
+Ajaccio 2024	Petar Klovar	105	up	125	81	combined	88.59	7.59	white
+Ajaccio 2024	Petar Klovar	105	up	135	72	combined	79.41	7.41	white
+Ajaccio 2024	Petar Klovar	105	up	155	53	combined	60.69	7.69	white
+Ajaccio 2024	Petar Klovar	105	up	175	34	combined	41.31	7.31	white
+Ajaccio 2024	Petar Klovar	105	up	185	24	combined	31.16	7.16	white
+Ajaccio 2024	Petar Klovar	105	up	195	14	combined	20.51	6.51	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	club	12.14	-1.86	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	club	21.45	-7.55	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	club	27.88	-15.12	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	club	35.49	-19.51	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	club	53.05	-24.95	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	club	62.48	-25.52	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	club	92.27	12.27	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	club	99.39	29.39	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	club	89.41	30.41	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	club	80.50	30.50	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	club	62.85	27.85	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	club	53.89	26.89	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	club	44.88	25.88	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	shop	13.30	-0.70	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	shop	22.90	-6.10	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	shop	29.77	-13.23	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	shop	37.84	-17.16	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	shop	56.02	-21.98	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	shop	65.73	-22.27	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	shop	96.33	16.33	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	shop	94.12	24.12	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	shop	82.80	23.80	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	shop	71.86	21.86	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	shop	49.90	14.90	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	shop	38.76	11.76	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	shop	27.47	8.47	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	ballast	13.90	-0.10	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	ballast	24.23	-4.77	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	ballast	33.42	-9.58	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	ballast	43.46	-11.54	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	ballast	65.18	-12.82	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	ballast	76.67	-11.33	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	ballast	90.41	10.41	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	ballast	80.29	10.29	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	ballast	70.35	11.35	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	ballast	60.35	10.35	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	ballast	39.88	4.88	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	ballast	29.27	2.27	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	ballast	18.21	-0.79	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	reference	14.11	0.11	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	reference	24.66	-4.34	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	reference	34.40	-8.60	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	reference	44.89	-10.11	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	reference	67.45	-10.55	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	reference	79.28	-8.72	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	reference	88.22	8.22	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	reference	78.56	8.56	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	reference	68.93	9.93	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	reference	59.25	9.25	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	reference	39.44	4.44	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	reference	29.09	2.09	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	reference	18.28	-0.72	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	current	13.41	-0.59	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	current	23.08	-5.92	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	current	30.20	-12.80	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	current	38.47	-16.53	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	current	56.99	-21.01	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	current	66.84	-21.16	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	current	97.90	17.90	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	current	92.22	22.22	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	current	80.92	21.92	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	current	69.82	19.82	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	current	47.52	12.52	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	current	36.21	9.21	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	current	24.68	5.68	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	glide	13.30	-0.70	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	glide	22.90	-6.10	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	glide	29.77	-13.23	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	glide	37.84	-17.16	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	glide	56.02	-21.98	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	glide	65.73	-22.27	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	glide	96.33	16.33	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	glide	94.40	24.40	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	glide	84.58	25.58	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	glide	74.94	24.94	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	glide	55.52	20.52	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	glide	45.63	18.63	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	glide	35.45	16.45	white
+Ajaccio 2024	Jihoon Jang	100	down	13	14	combined	13.45	-0.55	white
+Ajaccio 2024	Jihoon Jang	100	down	23	29	combined	23.22	-5.78	white
+Ajaccio 2024	Jihoon Jang	100	down	33	43	combined	30.86	-12.14	white
+Ajaccio 2024	Jihoon Jang	100	down	43	55	combined	39.54	-15.46	white
+Ajaccio 2024	Jihoon Jang	100	down	63	78	combined	58.67	-19.33	white
+Ajaccio 2024	Jihoon Jang	100	down	73	88	combined	68.81	-19.19	white
+Ajaccio 2024	Jihoon Jang	100	up	103	80	combined	99.97	19.97	white
+Ajaccio 2024	Jihoon Jang	100	up	113	70	combined	90.35	20.35	white
+Ajaccio 2024	Jihoon Jang	100	up	123	59	combined	81.12	22.12	white
+Ajaccio 2024	Jihoon Jang	100	up	133	50	combined	71.85	21.85	white
+Ajaccio 2024	Jihoon Jang	100	up	153	35	combined	52.82	17.82	white
+Ajaccio 2024	Jihoon Jang	100	up	163	27	combined	43.01	16.01	white
+Ajaccio 2024	Jihoon Jang	100	up	173	19	combined	32.92	13.92	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	club	15.05	0.05	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	club	23.36	-2.64	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	club	30.04	-6.96	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	club	37.98	-7.02	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	club	46.67	-7.33	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	club	55.85	-8.15	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	club	65.37	-8.63	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	club	86.32	9.32	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	club	67.80	16.80	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	club	58.76	19.76	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	club	49.70	20.70	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	club	40.52	21.52	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	shop	16.53	1.53	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	shop	24.87	-1.13	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	shop	32.08	-4.92	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	shop	40.43	-4.57	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	shop	49.44	-4.56	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	shop	58.90	-5.10	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	shop	68.70	-5.30	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	shop	81.03	4.03	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	shop	58.73	7.73	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	shop	47.59	8.59	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	shop	36.37	7.37	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	shop	24.93	5.93	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	ballast	17.31	2.31	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	ballast	26.88	0.88	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	ballast	36.36	-0.64	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	ballast	46.58	1.58	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	ballast	57.36	3.36	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	ballast	68.59	4.59	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	ballast	80.17	6.17	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	ballast	68.75	-8.25	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	ballast	48.29	-2.71	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	ballast	37.86	-1.14	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	ballast	27.06	-1.94	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	ballast	15.81	-3.19	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	reference	17.56	2.56	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	reference	27.49	1.49	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	reference	37.48	0.48	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	reference	48.15	3.15	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	reference	59.36	5.36	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	reference	70.97	6.97	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	reference	82.88	8.88	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	reference	67.15	-9.85	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	reference	47.42	-3.58	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	reference	37.27	-1.73	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	reference	26.79	-2.21	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	reference	15.82	-3.18	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	current	16.67	1.67	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	current	25.11	-0.89	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	current	32.58	-4.42	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	current	41.11	-3.89	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	current	50.29	-3.71	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	current	59.90	-4.10	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	current	69.85	-4.15	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	current	79.29	2.29	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	current	56.78	5.78	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	current	45.49	6.49	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	current	34.04	5.04	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	current	22.38	3.38	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	glide	16.53	1.53	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	glide	24.87	-1.13	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	glide	32.08	-4.92	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	glide	40.43	-4.57	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	glide	49.44	-4.56	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	glide	58.90	-5.10	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	glide	68.70	-5.30	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	glide	81.67	4.67	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	glide	62.08	11.08	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	glide	52.22	13.22	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	glide	42.18	13.18	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	glide	31.85	12.85	white
+Ajaccio 2024	Tommi Pasanen	90	down	16	15	combined	16.72	1.72	white
+Ajaccio 2024	Tommi Pasanen	90	down	26	26	combined	25.40	-0.60	white
+Ajaccio 2024	Tommi Pasanen	90	down	36	37	combined	33.38	-3.62	white
+Ajaccio 2024	Tommi Pasanen	90	down	46	45	combined	42.28	-2.72	white
+Ajaccio 2024	Tommi Pasanen	90	down	56	54	combined	51.77	-2.23	white
+Ajaccio 2024	Tommi Pasanen	90	down	66	64	combined	61.68	-2.32	white
+Ajaccio 2024	Tommi Pasanen	90	down	76	74	combined	71.91	-2.09	white
+Ajaccio 2024	Tommi Pasanen	90	up	106	77	combined	78.13	1.13	white
+Ajaccio 2024	Tommi Pasanen	90	up	126	51	combined	59.22	8.22	white
+Ajaccio 2024	Tommi Pasanen	90	up	136	39	combined	49.52	10.52	white
+Ajaccio 2024	Tommi Pasanen	90	up	146	29	combined	39.58	10.58	white
+Ajaccio 2024	Tommi Pasanen	90	up	156	19	combined	29.31	10.31	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	club	9.32	-2.68	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	club	19.02	-3.98	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	club	25.87	-10.13	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	club	33.09	-14.91	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	club	41.39	-16.61	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	club	50.30	-17.70	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	club	79.14	7.14	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	club	86.54	26.54	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	club	76.52	27.52	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	club	67.44	30.44	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	club	58.40	32.40	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	club	49.28	33.28	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	shop	10.16	-1.84	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	shop	20.71	-2.29	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	shop	27.59	-8.41	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	shop	35.32	-12.68	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	shop	43.97	-14.03	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	shop	53.18	-14.82	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	shop	82.84	10.84	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	shop	81.71	21.71	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	shop	70.22	21.22	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	shop	59.09	22.09	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	shop	47.93	21.93	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	shop	36.67	20.67	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	ballast	10.59	-1.41	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	ballast	21.60	-1.40	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	ballast	30.56	-5.44	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	ballast	40.38	-7.62	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	ballast	50.83	-7.17	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	ballast	61.80	-6.20	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	ballast	79.62	7.62	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	ballast	69.19	9.19	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	ballast	59.00	10.00	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	ballast	48.71	11.71	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	ballast	38.20	12.20	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	ballast	27.39	11.39	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	reference	10.74	-1.26	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	reference	21.89	-1.11	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	reference	31.39	-4.61	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	reference	41.68	-6.32	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	reference	52.58	-5.42	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	reference	63.97	-4.03	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	reference	77.41	5.41	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	reference	67.51	7.51	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	reference	57.69	8.69	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	reference	47.75	10.75	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	reference	37.57	11.57	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	reference	27.05	11.05	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	current	10.24	-1.76	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	current	20.86	-2.14	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	current	27.93	-8.07	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	current	35.89	-12.11	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	current	44.72	-13.28	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	current	54.09	-13.91	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	current	84.21	12.21	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	current	79.97	19.97	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	current	68.52	19.52	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	current	57.19	20.19	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	current	45.85	19.85	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	current	34.43	18.43	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	glide	10.16	-1.84	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	glide	20.71	-2.29	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	glide	27.59	-8.41	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	glide	35.32	-12.68	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	glide	43.97	-14.03	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	glide	53.18	-14.82	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	glide	82.84	10.84	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	glide	81.87	21.87	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	glide	71.85	22.85	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	glide	62.05	25.05	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	glide	52.13	26.13	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	glide	42.03	26.03	white
+Ajaccio 2024	Loic Vuillemin	87	down	10	12	combined	10.27	-1.73	white
+Ajaccio 2024	Loic Vuillemin	87	down	20	23	combined	20.91	-2.09	white
+Ajaccio 2024	Loic Vuillemin	87	down	30	36	combined	28.45	-7.55	white
+Ajaccio 2024	Loic Vuillemin	87	down	40	48	combined	36.85	-11.15	white
+Ajaccio 2024	Loic Vuillemin	87	down	50	58	combined	46.02	-11.98	white
+Ajaccio 2024	Loic Vuillemin	87	down	60	68	combined	55.70	-12.30	white
+Ajaccio 2024	Loic Vuillemin	87	up	90	72	combined	86.61	14.61	white
+Ajaccio 2024	Loic Vuillemin	87	up	100	60	combined	78.19	18.19	white
+Ajaccio 2024	Loic Vuillemin	87	up	110	49	combined	68.63	19.63	white
+Ajaccio 2024	Loic Vuillemin	87	up	120	37	combined	59.06	22.06	white
+Ajaccio 2024	Loic Vuillemin	87	up	130	26	combined	49.41	23.41	white
+Ajaccio 2024	Loic Vuillemin	87	up	140	16	combined	39.51	23.51	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	club	15.05	3.05	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	club	23.37	2.37	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	club	30.04	-0.96	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	club	37.98	-5.02	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	club	46.68	-7.32	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	club	70.28	12.28	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	club	60.84	12.84	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	club	51.62	13.62	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	club	42.30	13.30	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	club	32.82	13.82	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	club	23.04	13.04	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	shop	16.52	4.52	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	shop	24.87	3.87	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	shop	32.08	1.08	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	shop	40.43	-2.57	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	shop	49.44	-4.56	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	shop	64.84	6.84	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	shop	53.54	5.54	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	shop	42.21	4.21	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	shop	30.76	1.76	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	shop	19.02	0.02	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	shop	6.18	-3.82	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	ballast	17.31	5.31	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	ballast	26.88	5.88	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	ballast	36.36	5.36	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	ballast	46.58	3.58	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	ballast	57.36	3.36	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	ballast	54.24	-3.76	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	ballast	43.76	-4.24	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	ballast	33.01	-4.99	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	ballast	21.92	-7.08	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	ballast	10.26	-8.74	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	ballast	0.00	-10.00	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	reference	17.56	5.56	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	reference	27.49	6.49	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	reference	37.48	6.48	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	reference	48.15	5.15	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	reference	59.36	5.36	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	reference	52.91	-5.09	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	reference	42.76	-5.24	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	reference	32.38	-5.62	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	reference	21.58	-7.42	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	reference	10.20	-8.80	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	reference	0.00	-10.00	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	current	16.67	4.67	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	current	25.11	4.11	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	current	32.58	1.58	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	current	41.12	-1.88	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	current	50.29	-3.71	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	current	63.28	5.28	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	current	51.82	3.82	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	current	40.33	2.33	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	current	28.73	-0.27	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	current	16.71	-2.29	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	current	3.44	-6.56	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	glide	16.52	4.52	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	glide	24.87	3.87	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	glide	32.08	1.08	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	glide	40.43	-2.57	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	glide	49.44	-4.56	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	glide	65.82	7.82	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	glide	55.84	7.84	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	glide	45.76	7.76	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	glide	35.46	6.46	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	glide	24.82	5.82	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	glide	13.37	3.37	white
+Ajaccio 2024	Sidney Regis	77	down	16	12	combined	16.72	4.72	white
+Ajaccio 2024	Sidney Regis	77	down	26	21	combined	25.40	4.40	white
+Ajaccio 2024	Sidney Regis	77	down	36	31	combined	33.37	2.37	white
+Ajaccio 2024	Sidney Regis	77	down	46	43	combined	42.29	-0.71	white
+Ajaccio 2024	Sidney Regis	77	down	56	54	combined	51.78	-2.22	white
+Ajaccio 2024	Sidney Regis	77	up	96	58	combined	62.74	4.74	white
+Ajaccio 2024	Sidney Regis	77	up	106	48	combined	53.05	5.05	white
+Ajaccio 2024	Sidney Regis	77	up	116	38	combined	43.15	5.15	white
+Ajaccio 2024	Sidney Regis	77	up	126	29	combined	32.97	3.97	white
+Ajaccio 2024	Sidney Regis	77	up	136	19	combined	22.33	3.33	white
+Ajaccio 2024	Sidney Regis	77	up	146	10	combined	10.85	0.85	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	club	11.19	-1.81	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	club	20.74	-2.26	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	club	27.19	-6.81	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	club	34.69	-9.31	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	club	43.13	-10.87	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	club	69.89	16.89	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	club	60.18	19.18	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	club	50.79	20.79	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	club	41.34	22.34	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	shop	12.24	-0.76	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	shop	22.22	-0.78	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	shop	29.03	-4.97	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	shop	36.99	-7.01	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	shop	45.77	-8.23	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	shop	66.20	13.20	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	shop	54.34	13.34	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	shop	42.93	12.93	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	shop	31.43	12.43	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	ballast	12.79	-0.21	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	ballast	23.37	0.37	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	ballast	32.47	-1.53	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	ballast	42.42	-1.58	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	ballast	52.99	-1.01	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	ballast	55.38	2.38	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	ballast	44.75	3.75	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	ballast	33.96	3.96	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	ballast	22.85	3.85	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	reference	12.97	-0.03	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	reference	23.74	0.74	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	reference	33.39	-0.61	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	reference	43.81	-0.19	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	reference	54.82	0.82	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	reference	53.83	0.83	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	reference	43.62	2.62	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	reference	33.18	3.18	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	reference	22.38	3.38	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	current	12.34	-0.66	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	current	22.38	-0.62	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	current	29.43	-4.57	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	current	37.61	-6.39	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	current	46.56	-7.44	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	current	64.67	11.67	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	current	52.85	11.85	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	current	41.27	11.27	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	current	29.59	10.59	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	glide	12.24	-0.76	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	glide	22.22	-0.78	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	glide	29.03	-4.97	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	glide	36.99	-7.01	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	glide	45.77	-8.23	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	glide	66.20	13.20	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	glide	55.67	14.67	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	glide	45.52	15.52	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	glide	35.18	16.18	white
+Ajaccio 2024	Alexis Poggi	70	down	12	13	combined	12.38	-0.62	white
+Ajaccio 2024	Alexis Poggi	70	down	22	23	combined	22.49	-0.51	white
+Ajaccio 2024	Alexis Poggi	70	down	32	34	combined	30.04	-3.96	white
+Ajaccio 2024	Alexis Poggi	70	down	42	44	combined	38.64	-5.36	white
+Ajaccio 2024	Alexis Poggi	70	down	52	54	combined	47.92	-6.08	white
+Ajaccio 2024	Alexis Poggi	70	up	82	53	combined	62.82	9.82	white
+Ajaccio 2024	Alexis Poggi	70	up	92	41	combined	52.88	11.88	white
+Ajaccio 2024	Alexis Poggi	70	up	102	30	combined	42.93	12.93	white
+Ajaccio 2024	Alexis Poggi	70	up	112	19	combined	32.71	13.71	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	club	22.12	4.12	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	club	28.58	2.58	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	club	36.32	2.32	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	club	44.89	1.89	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	club	53.99	2.99	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	club	43.66	-6.34	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	club	33.96	-8.04	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	club	24.02	-8.98	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	club	13.54	-10.46	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	club	1.86	-13.14	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	shop	23.56	5.56	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	shop	30.53	4.53	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	shop	38.70	4.70	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	shop	47.60	4.60	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	shop	56.98	5.98	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	shop	37.18	-12.82	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	shop	25.42	-16.58	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	shop	13.17	-19.83	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	shop	0.00	-24.00	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	shop	0.00	-15.00	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	ballast	25.11	7.11	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	ballast	34.39	8.39	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	ballast	44.49	10.49	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	ballast	55.16	12.16	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	ballast	51.20	0.20	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	ballast	29.02	-20.98	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	ballast	17.57	-24.43	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	ballast	5.30	-27.70	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	ballast	0.00	-24.00	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	ballast	0.00	-15.00	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	reference	25.60	7.60	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	reference	35.42	9.42	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	reference	45.97	11.97	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	reference	57.08	14.08	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	reference	49.52	-1.48	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	reference	28.22	-21.78	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	reference	17.10	-24.90	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	reference	5.12	-27.88	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	reference	0.00	-24.00	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	reference	0.00	-15.00	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	current	23.76	5.76	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	current	30.98	4.98	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	current	39.34	5.34	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	current	48.41	5.41	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	current	57.79	6.79	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	current	35.74	-14.26	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	current	23.82	-18.18	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	current	11.28	-21.72	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	current	0.00	-24.00	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	current	0.00	-15.00	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	glide	23.56	5.56	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	glide	30.53	4.53	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	glide	38.70	4.70	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	glide	47.60	4.60	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	glide	56.98	5.98	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	glide	38.95	-11.05	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	glide	28.28	-13.72	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	glide	17.13	-15.87	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	glide	4.55	-19.45	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	glide	0.00	-15.00	white
+Ajaccio 2024	Kars Van Kouwen	58	down	24	18	combined	23.95	5.95	white
+Ajaccio 2024	Kars Van Kouwen	58	down	34	26	combined	31.69	5.69	white
+Ajaccio 2024	Kars Van Kouwen	58	down	44	34	combined	40.45	6.45	white
+Ajaccio 2024	Kars Van Kouwen	58	down	54	43	combined	49.84	6.84	white
+Ajaccio 2024	Kars Van Kouwen	58	down	64	51	combined	57.71	6.71	white
+Ajaccio 2024	Kars Van Kouwen	58	up	84	50	combined	36.48	-13.52	white
+Ajaccio 2024	Kars Van Kouwen	58	up	94	42	combined	25.93	-16.07	white
+Ajaccio 2024	Kars Van Kouwen	58	up	104	33	combined	14.78	-18.22	white
+Ajaccio 2024	Kars Van Kouwen	58	up	114	24	combined	2.71	-21.29	white
+Ajaccio 2024	Kars Van Kouwen	58	up	124	15	combined	0.00	-15.00	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	club	9.32	-1.68	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	club	19.01	2.01	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	club	24.60	-1.40	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	club	31.54	-4.46	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	club	39.67	-5.33	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	club	48.48	-4.52	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	club	57.97	2.97	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	club	49.67	2.67	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	club	41.98	4.98	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	club	36.18	5.18	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	club	32.28	5.28	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	club	22.29	6.29	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	club	16.03	6.03	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	shop	10.16	-0.84	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	shop	20.70	3.70	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	shop	26.20	0.20	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	shop	33.68	-2.32	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	shop	42.19	-2.81	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	shop	51.30	-1.70	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	shop	53.38	-1.62	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	shop	43.96	-3.04	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	shop	34.67	-2.33	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	shop	27.63	-3.37	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	shop	22.89	-4.11	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	shop	10.48	-5.52	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	shop	2.48	-7.52	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	ballast	10.59	-0.41	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	ballast	21.60	4.60	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	ballast	28.71	2.71	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	ballast	38.36	2.36	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	ballast	48.70	3.70	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	ballast	59.53	6.53	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	ballast	44.18	-10.82	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	ballast	35.42	-11.58	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	ballast	26.47	-10.53	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	ballast	19.62	-11.38	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	ballast	14.94	-12.06	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	ballast	2.90	-13.10	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	ballast	0.00	-10.00	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	reference	10.74	-0.26	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	reference	21.88	4.88	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	reference	29.42	3.42	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	reference	39.56	3.56	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	reference	50.35	5.35	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	reference	59.88	6.88	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	reference	42.91	-12.09	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	reference	34.45	-12.55	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	reference	25.76	-11.24	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	reference	19.09	-11.91	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	reference	14.56	-12.44	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	reference	2.95	-13.05	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	reference	0.00	-10.00	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	current	10.24	-0.76	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	current	20.84	3.84	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	current	26.50	0.50	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	current	34.21	-1.79	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	current	42.90	-2.10	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	current	52.18	-0.82	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	current	52.03	-2.97	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	current	42.56	-4.44	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	current	33.15	-3.85	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	current	26.01	-4.99	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	current	21.19	-5.81	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	current	8.43	-7.57	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	current	0.28	-9.72	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	glide	10.16	-0.84	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	glide	20.70	3.70	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	glide	26.20	0.20	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	glide	33.68	-2.32	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	glide	42.19	-2.81	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	glide	51.30	-1.70	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	glide	53.64	-1.36	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	glide	45.22	-1.78	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	glide	36.91	-0.09	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	glide	30.53	-0.47	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	glide	26.25	-0.75	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	glide	14.87	-1.13	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	glide	7.30	-2.70	white
+Ajaccio 2024	Jacek Bak	60	down	10	11	combined	10.27	-0.73	white
+Ajaccio 2024	Jacek Bak	60	down	20	17	combined	20.90	3.90	white
+Ajaccio 2024	Jacek Bak	60	down	28	26	combined	26.90	0.90	white
+Ajaccio 2024	Jacek Bak	60	down	38	36	combined	35.10	-0.90	white
+Ajaccio 2024	Jacek Bak	60	down	48	45	combined	44.14	-0.86	white
+Ajaccio 2024	Jacek Bak	60	down	58	53	combined	53.73	0.73	white
+Ajaccio 2024	Jacek Bak	60	up	74	55	combined	50.80	-4.20	white
+Ajaccio 2024	Jacek Bak	60	up	82	47	combined	42.66	-4.34	white
+Ajaccio 2024	Jacek Bak	60	up	90	37	combined	34.50	-2.50	white
+Ajaccio 2024	Jacek Bak	60	up	96	31	combined	28.13	-2.87	white
+Ajaccio 2024	Jacek Bak	60	up	100	27	combined	23.89	-3.11	white
+Ajaccio 2024	Jacek Bak	60	up	110	16	combined	12.48	-3.52	white
+Ajaccio 2024	Jacek Bak	60	up	116	10	combined	4.80	-5.20	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	club	16.03	1.03	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	club	23.98	-0.02	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	club	30.78	-1.22	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	club	38.82	-0.18	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	club	39.55	-4.45	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	club	29.58	-4.42	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	club	19.35	-6.65	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	club	8.20	-9.80	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	club	0.00	-10.00	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	shop	17.61	2.61	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	shop	25.53	1.53	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	shop	32.87	0.87	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	shop	41.30	2.30	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	shop	34.41	-9.59	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	shop	22.49	-11.51	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	shop	9.92	-16.08	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	shop	0.00	-18.00	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	shop	0.00	-10.00	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	ballast	18.46	3.46	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	ballast	27.79	3.79	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	ballast	37.36	5.36	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	ballast	47.59	8.59	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	ballast	27.08	-16.92	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	ballast	15.46	-18.54	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	ballast	3.18	-22.82	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	ballast	0.00	-18.00	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	ballast	0.00	-10.00	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	reference	18.73	3.73	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	reference	28.45	4.45	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	reference	38.52	6.52	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	reference	47.91	8.91	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	reference	26.25	-17.75	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	reference	14.93	-19.07	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	reference	2.91	-23.09	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	reference	0.00	-18.00	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	reference	0.00	-10.00	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	current	17.77	2.77	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	current	25.80	1.80	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	current	33.39	1.39	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	current	42.01	3.01	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	current	33.24	-10.76	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	current	21.14	-12.86	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	current	8.23	-17.77	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	current	0.00	-18.00	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	current	0.00	-10.00	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	glide	17.61	2.61	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	glide	25.53	1.53	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	glide	32.87	0.87	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	glide	41.30	2.30	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	glide	35.31	-8.69	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	glide	24.47	-9.53	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	glide	12.96	-13.04	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	glide	0.09	-17.91	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	glide	0.00	-10.00	white
+Ajaccio 2024	Lulu Stahlberg	48	down	17	15	combined	17.82	2.82	white
+Ajaccio 2024	Lulu Stahlberg	48	down	27	24	combined	26.15	2.15	white
+Ajaccio 2024	Lulu Stahlberg	48	down	37	32	combined	34.23	2.23	white
+Ajaccio 2024	Lulu Stahlberg	48	down	47	39	combined	43.21	4.21	white
+Ajaccio 2024	Lulu Stahlberg	48	up	67	44	combined	33.03	-10.97	white
+Ajaccio 2024	Lulu Stahlberg	48	up	77	34	combined	22.28	-11.72	white
+Ajaccio 2024	Lulu Stahlberg	48	up	87	26	combined	10.66	-15.34	white
+Ajaccio 2024	Lulu Stahlberg	48	up	97	18	combined	0.00	-18.00	white
+Ajaccio 2024	Lulu Stahlberg	48	up	107	10	combined	0.00	-10.00	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	club	19.95	0.95	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	club	26.52	-4.48	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	club	33.89	-6.11	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	club	49.86	8.86	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	club	39.77	8.77	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	club	29.88	7.88	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	club	19.65	6.65	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	shop	21.50	2.50	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	shop	28.30	-2.70	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	shop	36.15	-3.85	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	shop	46.40	5.40	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	shop	34.27	3.27	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	shop	22.36	0.36	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	shop	9.78	-3.22	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	ballast	22.49	3.49	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	ballast	31.51	0.51	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	ballast	41.39	1.39	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	ballast	38.06	-2.94	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	ballast	26.79	-4.21	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	ballast	15.16	-6.84	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	ballast	2.95	-10.05	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	reference	22.82	3.82	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	reference	32.38	1.38	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	reference	42.74	2.74	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	reference	36.89	-4.11	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	reference	25.99	-5.01	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	reference	14.66	-7.34	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	reference	2.83	-10.17	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	current	21.64	2.64	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	current	28.67	-2.33	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	current	36.75	-3.25	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	current	45.17	4.17	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	current	33.06	2.06	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	current	20.95	-1.05	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	current	8.00	-5.00	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	glide	21.50	2.50	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	glide	28.30	-2.70	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	glide	36.15	-3.85	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	glide	46.40	5.40	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	glide	35.44	4.44	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	glide	24.59	2.59	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	glide	13.08	0.08	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	21	19	combined	21.72	2.72	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	31	31	combined	29.24	-1.76	white
+Ajaccio 2024	Anne-Sophie Mourad	50	down	41	40	combined	37.74	-2.26	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	61	41	combined	43.67	2.67	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	71	31	combined	33.10	2.10	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	81	22	combined	22.36	0.36	white
+Ajaccio 2024	Anne-Sophie Mourad	50	up	91	13	combined	10.83	-2.17	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	club	12.14	1.14	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	club	21.45	2.45	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	club	27.88	-0.12	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	club	35.50	0.50	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	club	44.01	2.01	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	club	53.06	5.06	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	club	30.72	-15.28	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	club	20.65	-16.35	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	club	9.72	-18.28	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	club	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	club	0.00	-11.00	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	shop	13.30	2.30	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	shop	22.90	3.90	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	shop	29.77	1.77	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	shop	37.84	2.84	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	shop	46.68	4.68	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	shop	55.87	7.87	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	shop	22.00	-24.00	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	shop	9.45	-27.55	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	shop	0.00	-28.00	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	shop	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	shop	0.00	-11.00	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	ballast	13.90	2.90	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	ballast	24.24	5.24	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	ballast	33.43	5.43	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	ballast	43.46	8.46	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	ballast	54.07	12.07	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	ballast	48.23	0.23	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	ballast	14.34	-31.66	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	ballast	2.22	-34.78	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	ballast	0.00	-28.00	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	ballast	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	ballast	0.00	-11.00	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	reference	14.10	3.10	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	reference	24.67	5.67	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	reference	34.40	6.40	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	reference	44.89	9.89	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	reference	55.69	13.69	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	reference	46.64	-1.36	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	reference	13.91	-32.09	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	reference	2.31	-34.69	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	reference	0.00	-28.00	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	reference	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	reference	0.00	-11.00	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	current	13.41	2.41	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	current	23.08	4.08	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	current	30.20	2.20	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	current	38.47	3.47	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	current	47.48	5.48	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	current	55.91	7.91	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	current	20.38	-25.62	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	current	7.50	-29.50	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	current	0.00	-28.00	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	current	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	current	0.00	-11.00	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	glide	13.30	2.30	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	glide	22.90	3.90	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	glide	29.77	1.77	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	glide	37.84	2.84	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	glide	46.68	4.68	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	glide	55.87	7.87	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	glide	24.95	-21.05	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	glide	13.42	-23.58	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	glide	0.72	-27.28	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	glide	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	glide	0.00	-11.00	white
+Ajaccio 2024	Lily Crespy	56	down	13	11	combined	13.45	2.45	white
+Ajaccio 2024	Lily Crespy	56	down	23	19	combined	23.22	4.22	white
+Ajaccio 2024	Lily Crespy	56	down	33	28	combined	30.86	2.86	white
+Ajaccio 2024	Lily Crespy	56	down	43	35	combined	39.54	4.54	white
+Ajaccio 2024	Lily Crespy	56	down	53	42	combined	48.87	6.87	white
+Ajaccio 2024	Lily Crespy	56	down	63	48	combined	54.89	6.89	white
+Ajaccio 2024	Lily Crespy	56	up	93	46	combined	22.66	-23.34	white
+Ajaccio 2024	Lily Crespy	56	up	103	37	combined	11.10	-25.90	white
+Ajaccio 2024	Lily Crespy	56	up	113	28	combined	0.00	-28.00	white
+Ajaccio 2024	Lily Crespy	56	up	123	19	combined	0.00	-19.00	white
+Ajaccio 2024	Lily Crespy	56	up	133	11	combined	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	club	19.95	1.95	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	club	26.52	-1.48	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	club	33.89	-3.11	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	club	42.25	-2.75	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	club	51.21	-1.79	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	club	46.55	0.55	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	club	36.87	-4.13	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	club	27.04	-6.96	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	club	16.80	-10.20	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	club	5.30	-14.70	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	club	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	shop	21.50	3.50	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	shop	28.30	0.30	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	shop	36.15	-0.85	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	shop	44.87	-0.13	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	shop	54.12	1.12	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	shop	40.66	-5.34	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	shop	28.98	-12.02	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	shop	16.96	-17.04	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	shop	3.74	-23.26	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	shop	0.00	-20.00	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	shop	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	ballast	22.49	4.49	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	ballast	31.51	3.51	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	ballast	41.39	4.39	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	ballast	51.91	6.91	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	ballast	54.83	1.83	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	ballast	32.36	-13.64	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	ballast	21.09	-19.91	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	ballast	9.19	-24.81	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	ballast	0.00	-27.00	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	ballast	0.00	-20.00	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	ballast	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	reference	22.82	4.82	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	reference	32.38	4.38	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	reference	42.74	5.74	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	reference	53.70	8.70	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	reference	52.86	-0.14	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	reference	31.48	-14.52	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	reference	20.50	-20.50	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	reference	8.90	-25.10	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	reference	0.00	-27.00	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	reference	0.00	-20.00	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	reference	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	current	21.64	3.64	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	current	28.67	0.67	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	current	36.75	-0.25	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	current	45.64	0.64	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	current	55.05	2.05	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	current	39.29	-6.71	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	current	27.43	-13.57	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	current	15.17	-18.83	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	current	1.68	-25.32	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	current	0.00	-20.00	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	current	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	glide	21.50	3.50	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	glide	28.30	0.30	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	glide	36.15	-0.85	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	glide	44.87	-0.13	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	glide	54.12	1.12	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	glide	42.08	-3.92	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	glide	31.55	-9.45	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	glide	20.55	-13.45	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	glide	8.57	-18.43	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	glide	0.00	-20.00	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	glide	0.00	-11.00	white
+Ajaccio 2024	Yadira Sistos	58	down	21	18	combined	21.72	3.72	white
+Ajaccio 2024	Yadira Sistos	58	down	31	28	combined	29.24	1.24	white
+Ajaccio 2024	Yadira Sistos	58	down	41	37	combined	37.74	0.74	white
+Ajaccio 2024	Yadira Sistos	58	down	51	45	combined	46.97	1.97	white
+Ajaccio 2024	Yadira Sistos	58	down	61	53	combined	56.69	3.69	white
+Ajaccio 2024	Yadira Sistos	58	up	81	46	combined	39.61	-6.39	white
+Ajaccio 2024	Yadira Sistos	58	up	91	41	combined	29.18	-11.82	white
+Ajaccio 2024	Yadira Sistos	58	up	101	34	combined	18.23	-15.77	white
+Ajaccio 2024	Yadira Sistos	58	up	111	27	combined	6.10	-20.90	white
+Ajaccio 2024	Yadira Sistos	58	up	121	20	combined	0.00	-20.00	white
+Ajaccio 2024	Yadira Sistos	58	up	131	11	combined	0.00	-11.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	club	12.14	-0.86	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	club	21.45	0.45	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	club	27.88	-2.12	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	club	35.50	-4.50	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	club	44.01	-3.99	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	club	53.06	-3.94	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	club	48.69	-0.31	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	club	39.06	-1.94	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	club	29.33	-2.67	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	club	19.21	-4.79	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	club	8.10	-6.90	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	shop	13.30	0.30	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	shop	22.90	1.90	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	shop	29.77	-0.23	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	shop	37.84	-2.16	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	shop	46.68	-1.32	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	shop	56.02	-0.98	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	shop	42.80	-6.20	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	shop	31.15	-9.85	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	shop	19.28	-12.72	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	shop	6.43	-17.57	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	shop	0.00	-15.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	ballast	13.90	0.90	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	ballast	24.24	3.24	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	ballast	33.43	3.43	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	ballast	43.46	3.46	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	ballast	54.07	6.07	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	ballast	56.59	-0.41	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	ballast	34.28	-14.72	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	ballast	23.08	-17.92	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	ballast	11.35	-20.65	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	ballast	0.00	-24.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	ballast	0.00	-15.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	reference	14.10	1.10	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	reference	24.67	3.67	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	reference	34.40	4.40	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	reference	44.89	4.89	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	reference	55.95	7.95	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	reference	54.61	-2.39	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	reference	33.37	-15.63	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	reference	22.50	-18.50	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	reference	11.07	-20.93	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	reference	0.06	-23.94	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	reference	0.00	-15.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	current	13.41	0.41	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	current	23.08	2.08	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	current	30.20	0.20	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	current	38.47	-1.53	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	current	47.48	-0.52	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	current	56.99	-0.01	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	current	41.40	-7.60	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	current	29.58	-11.42	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	current	17.50	-14.50	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	current	4.22	-19.78	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	current	0.00	-15.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	glide	13.30	0.30	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	glide	22.90	1.90	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	glide	29.77	-0.23	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	glide	37.84	-2.16	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	glide	46.68	-1.32	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	glide	56.02	-0.98	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	glide	44.21	-4.79	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	glide	33.77	-7.23	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	glide	22.92	-9.08	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	glide	11.17	-12.83	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	glide	0.00	-15.00	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	13	13	combined	13.45	0.45	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	23	21	combined	23.22	2.22	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	33	30	combined	30.86	0.86	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	43	40	combined	39.54	-0.46	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	53	48	combined	48.87	0.87	white
+Ajaccio 2024	Katarzyna Wrzosek	60	down	63	57	combined	58.67	1.67	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	83	49	combined	41.70	-7.30	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	93	41	combined	31.35	-9.65	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	103	32	combined	20.56	-11.44	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	113	24	combined	8.73	-15.27	white
+Ajaccio 2024	Katarzyna Wrzosek	60	up	123	15	combined	0.00	-15.00	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	club	9.32	-2.68	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	club	19.02	0.02	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	club	25.87	-1.13	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	club	33.10	-6.90	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	club	41.39	-5.61	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	club	50.30	-5.70	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	club	59.62	-5.38	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	club	62.48	7.48	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	club	53.22	12.22	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	club	43.91	14.91	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	club	34.44	17.44	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	shop	10.16	-1.84	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	shop	20.70	1.70	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	shop	27.58	0.58	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	shop	35.32	-4.68	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	shop	43.97	-3.03	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	shop	53.18	-2.82	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	shop	62.78	-2.22	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	shop	56.04	1.04	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	shop	44.69	3.69	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	shop	33.25	4.25	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	shop	21.61	4.61	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	ballast	10.59	-1.41	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	ballast	21.60	2.60	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	ballast	30.56	3.56	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	ballast	40.37	0.37	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	ballast	50.83	3.83	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	ballast	61.80	5.80	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	ballast	73.19	8.19	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	ballast	46.15	-8.85	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	ballast	35.46	-5.54	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	ballast	24.43	-4.57	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	ballast	12.94	-4.06	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	reference	10.74	-1.26	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	reference	21.88	2.88	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	reference	31.39	4.39	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	reference	41.68	1.68	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	reference	52.58	5.58	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	reference	63.96	7.96	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	reference	74.98	9.98	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	reference	45.06	-9.94	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	reference	34.72	-6.28	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	reference	23.99	-5.01	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	reference	12.77	-4.23	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	current	10.24	-1.76	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	current	20.86	1.86	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	current	27.93	0.93	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	current	35.89	-4.11	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	current	44.72	-2.28	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	current	54.09	-1.91	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	current	63.85	-1.15	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	current	54.41	-0.59	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	current	42.91	1.91	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	current	31.31	2.31	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	current	19.44	2.44	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	glide	10.16	-1.84	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	glide	20.70	1.70	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	glide	27.58	0.58	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	glide	35.32	-4.68	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	glide	43.97	-3.03	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	glide	53.18	-2.82	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	glide	62.78	-2.22	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	glide	57.77	2.77	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	glide	47.74	6.74	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	glide	37.51	8.51	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	glide	26.90	9.90	white
+Ajaccio 2024	Marine Simonis	75	down	10	12	combined	10.27	-1.73	white
+Ajaccio 2024	Marine Simonis	75	down	20	19	combined	20.92	1.92	white
+Ajaccio 2024	Marine Simonis	75	down	30	27	combined	28.45	1.45	white
+Ajaccio 2024	Marine Simonis	75	down	40	40	combined	36.85	-3.15	white
+Ajaccio 2024	Marine Simonis	75	down	50	47	combined	46.02	-0.98	white
+Ajaccio 2024	Marine Simonis	75	down	60	56	combined	55.69	-0.31	white
+Ajaccio 2024	Marine Simonis	75	down	70	65	combined	65.74	0.74	white
+Ajaccio 2024	Marine Simonis	75	up	100	55	combined	54.97	-0.03	white
+Ajaccio 2024	Marine Simonis	75	up	110	41	combined	45.05	4.05	white
+Ajaccio 2024	Marine Simonis	75	up	120	29	combined	34.90	5.90	white
+Ajaccio 2024	Marine Simonis	75	up	130	17	combined	24.41	7.41	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	club	13.10	0.10	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	club	22.12	0.12	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	club	28.58	-1.42	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	club	36.32	-2.68	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	club	44.89	-2.11	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	club	53.99	-3.01	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	club	62.25	7.25	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	club	52.89	9.89	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	club	43.49	11.49	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	club	33.98	12.98	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	shop	14.37	1.37	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	shop	23.56	1.56	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	shop	30.53	0.53	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	shop	38.70	-0.30	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	shop	47.60	0.60	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	shop	56.98	-0.02	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	shop	56.39	1.39	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	shop	45.00	2.00	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	shop	33.57	1.57	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	shop	21.89	0.89	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	ballast	15.03	2.03	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	ballast	25.11	3.11	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	ballast	34.39	4.39	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	ballast	44.49	5.49	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	ballast	55.16	8.16	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	ballast	66.31	9.31	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	ballast	46.59	-8.41	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	ballast	35.85	-7.15	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	ballast	24.83	-7.17	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	ballast	13.35	-7.65	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	reference	15.25	2.25	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	reference	25.60	3.60	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	reference	35.42	5.42	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	reference	45.97	6.97	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	reference	57.08	10.08	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	reference	68.63	11.63	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	reference	45.43	-9.57	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	reference	35.04	-7.96	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	reference	24.34	-7.66	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	reference	13.12	-7.88	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	current	14.49	1.49	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	current	23.76	1.76	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	current	30.98	0.98	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	current	39.34	0.34	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	current	48.41	1.41	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	current	57.96	0.96	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	current	54.85	-0.15	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	current	43.32	0.32	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	current	31.68	-0.32	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	current	19.81	-1.19	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	glide	14.37	1.37	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	glide	23.56	1.56	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	glide	30.53	0.53	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	glide	38.70	-0.30	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	glide	47.60	0.60	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	glide	56.98	-0.02	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	glide	57.73	2.73	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	glide	47.63	4.63	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	glide	37.35	5.35	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	glide	26.78	5.78	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	14	13	combined	14.53	1.53	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	24	22	combined	23.95	1.95	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	34	30	combined	31.69	1.69	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	44	39	combined	40.45	1.45	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	54	47	combined	49.84	2.84	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	down	64	57	combined	59.67	2.67	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	94	55	combined	54.89	-0.11	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	104	43	combined	45.00	2.00	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	114	32	combined	34.86	2.86	white
+Ajaccio 2024	Anne-Sophie Passalboni	72	up	124	21	combined	24.32	3.32	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	club	12.14	-0.86	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	club	21.45	-4.55	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	club	27.88	-9.12	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	club	35.50	-11.50	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	club	44.01	-10.99	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	club	61.00	6.00	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	club	51.22	5.22	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	club	41.77	3.77	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	club	32.16	2.16	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	club	22.24	0.24	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	club	11.57	-2.43	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	shop	13.30	0.30	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	shop	22.90	-3.10	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	shop	29.77	-7.23	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	shop	37.84	-9.16	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	shop	46.68	-8.32	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	shop	56.01	1.01	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	shop	44.51	-1.49	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	shop	32.96	-5.04	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	shop	21.17	-8.83	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	shop	8.59	-13.41	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	shop	0.00	-14.00	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	ballast	13.90	0.90	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	ballast	24.24	-1.76	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	ballast	33.43	-3.57	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	ballast	43.46	-3.54	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	ballast	54.07	-0.93	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	ballast	46.48	-8.52	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	ballast	35.61	-10.39	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	ballast	24.50	-13.50	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	ballast	12.96	-17.04	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	ballast	0.30	-21.70	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	ballast	0.00	-14.00	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	reference	14.10	1.10	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	reference	24.67	-1.33	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	reference	34.40	-2.60	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	reference	44.89	-2.11	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	reference	55.95	0.95	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	reference	45.19	-9.81	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	reference	34.72	-11.28	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	reference	23.93	-14.07	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	reference	12.68	-17.32	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	reference	0.70	-21.30	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	reference	0.00	-14.00	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	current	13.41	0.41	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	current	23.08	-2.92	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	current	30.20	-6.80	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	current	38.47	-8.53	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	current	47.48	-7.52	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	current	54.60	-0.40	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	current	42.96	-3.04	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	current	31.26	-6.74	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	current	19.27	-10.73	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	current	6.26	-15.74	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	current	0.00	-14.00	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	glide	13.30	0.30	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	glide	22.90	-3.10	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	glide	29.77	-7.23	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	glide	37.84	-9.16	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	glide	46.68	-8.32	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	glide	56.66	1.66	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	glide	46.43	0.43	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	glide	36.08	-1.92	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	glide	25.39	-4.61	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	glide	14.02	-7.98	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	glide	1.72	-12.28	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	13	13	combined	13.45	0.45	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	23	26	combined	23.22	-2.78	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	33	37	combined	30.86	-6.14	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	43	47	combined	39.54	-7.46	white
+Ajaccio 2024	Nikita Fima Atriyu	66	down	53	55	combined	48.87	-6.13	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	83	55	combined	53.80	-1.20	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	93	46	combined	43.81	-2.19	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	103	38	combined	33.62	-4.38	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	113	30	combined	23.00	-7.00	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	123	22	combined	11.59	-10.41	white
+Ajaccio 2024	Nikita Fima Atriyu	66	up	133	14	combined	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	club	16.03	3.03	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	club	23.98	3.98	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	club	30.78	2.78	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	club	38.82	2.82	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	club	47.57	2.57	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	club	56.79	6.79	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	club	61.17	5.17	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	club	31.71	-18.29	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	club	21.75	-20.25	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	club	11.03	-23.97	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	club	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	club	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	club	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	club	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	shop	17.61	4.61	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	shop	25.53	5.53	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	shop	32.87	4.87	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	shop	41.30	5.30	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	shop	50.37	5.37	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	shop	59.87	9.87	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	shop	56.52	0.52	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	shop	21.45	-28.55	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	shop	8.89	-33.11	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	shop	0.00	-35.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	shop	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	shop	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	shop	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	shop	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	ballast	18.46	5.46	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	ballast	27.79	7.79	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	ballast	37.36	9.36	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	ballast	47.64	11.64	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	ballast	58.46	13.46	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	ballast	58.00	8.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	ballast	46.93	-9.07	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	ballast	13.35	-36.65	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	ballast	1.06	-40.94	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	ballast	0.00	-35.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	ballast	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	ballast	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	ballast	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	ballast	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	reference	18.73	5.73	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	reference	28.45	8.45	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	reference	38.52	10.52	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	reference	49.25	13.25	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	reference	60.51	15.51	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	reference	56.07	6.07	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	reference	45.59	-10.41	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	reference	13.04	-36.96	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	reference	1.42	-40.58	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	reference	0.00	-35.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	reference	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	reference	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	reference	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	reference	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	current	17.77	4.77	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	current	25.80	5.80	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	current	33.39	5.39	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	current	42.01	6.01	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	current	51.23	6.23	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	current	60.89	10.89	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	current	55.11	-0.89	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	current	19.61	-30.39	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	current	6.65	-35.35	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	current	0.00	-35.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	current	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	current	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	current	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	current	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	glide	17.61	4.61	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	glide	25.53	5.53	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	glide	32.87	4.87	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	glide	41.30	5.30	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	glide	50.37	5.37	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	glide	59.87	9.87	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	glide	56.78	0.78	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	glide	25.24	-24.76	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	glide	13.88	-28.12	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	glide	1.27	-33.73	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	glide	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	glide	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	glide	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	glide	0.00	-14.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	17	13	combined	17.82	4.82	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	27	20	combined	26.15	6.15	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	37	28	combined	34.23	6.23	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	47	36	combined	43.21	7.21	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	57	45	combined	52.75	7.75	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	67	50	combined	62.57	12.57	white
+Ajaccio 2024	Tatiana Zemskikh	63	down	77	56	combined	53.83	-2.17	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	107	50	combined	22.88	-27.12	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	117	42	combined	11.47	-30.53	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	127	35	combined	0.00	-35.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	137	29	combined	0.00	-29.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	147	24	combined	0.00	-24.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	157	21	combined	0.00	-21.00	white
+Ajaccio 2024	Tatiana Zemskikh	63	up	167	14	combined	0.00	-14.00	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	club	11.19	-1.81	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	club	20.74	-3.26	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	club	27.19	-6.81	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	club	34.69	-7.31	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	club	49.30	7.30	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	club	39.41	6.41	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	club	29.58	6.58	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	club	19.45	6.45	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	shop	12.24	-0.76	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	shop	22.22	-1.78	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	shop	29.03	-4.97	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	shop	36.99	-5.01	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	shop	44.46	2.46	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	shop	32.74	-0.26	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	shop	20.86	-2.14	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	shop	8.14	-4.86	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	ballast	12.79	-0.21	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	ballast	23.37	-0.63	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	ballast	32.47	-1.53	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	ballast	42.42	0.42	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	ballast	36.14	-5.86	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	ballast	24.93	-8.07	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	ballast	13.29	-9.71	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	ballast	0.91	-12.09	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	reference	12.97	-0.03	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	reference	23.74	-0.26	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	reference	33.39	-0.61	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	reference	43.81	1.81	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	reference	35.11	-6.89	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	reference	24.22	-8.78	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	reference	12.85	-10.15	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	reference	0.79	-12.21	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	current	12.34	-0.66	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	current	22.38	-1.62	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	current	29.43	-4.57	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	current	37.61	-4.39	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	current	43.20	1.20	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	current	31.34	-1.66	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	current	19.24	-3.76	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	current	6.14	-6.86	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	glide	12.24	-0.76	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	glide	22.22	-1.78	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	glide	29.03	-4.97	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	glide	36.99	-5.01	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	glide	45.07	3.07	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	glide	34.61	1.61	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	glide	23.81	0.81	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	glide	12.18	-0.82	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	12	13	combined	12.38	-0.62	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	22	24	combined	22.49	-1.51	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	32	34	combined	30.04	-3.96	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	down	42	42	combined	38.64	-3.36	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	72	42	combined	42.56	0.56	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	82	33	combined	32.22	-0.78	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	92	23	combined	21.51	-1.49	white
+Ajaccio 2024	Bertrand-Lucchese Emilie	55	up	102	13	combined	9.85	-3.15	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	club	14.07	1.07	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	club	22.75	3.75	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	club	29.30	0.30	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	club	37.15	0.15	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	club	45.78	-0.22	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	club	35.83	-0.17	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	club	25.84	-1.16	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	club	15.37	-0.63	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	shop	15.44	2.44	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	shop	24.22	5.22	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	shop	31.30	2.30	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	shop	39.56	2.56	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	shop	48.52	2.52	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	shop	29.54	-6.46	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	shop	17.47	-9.53	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	shop	4.27	-11.73	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	ballast	16.16	3.16	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	ballast	25.99	6.99	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	ballast	35.37	6.37	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	ballast	45.53	8.53	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	ballast	45.04	-0.96	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	ballast	22.20	-13.80	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	ballast	10.29	-16.71	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	ballast	0.00	-16.00	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	reference	16.40	3.40	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	reference	26.54	7.54	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	reference	36.44	7.44	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	reference	47.06	10.06	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	reference	43.46	-2.54	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	reference	21.52	-14.48	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	reference	9.95	-17.05	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	reference	0.00	-16.00	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	current	15.57	2.57	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	current	24.44	5.44	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	current	31.77	2.77	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	current	40.23	3.23	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	current	49.32	3.32	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	current	28.27	-7.73	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	current	15.95	-11.05	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	current	2.57	-13.43	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	glide	15.44	2.44	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	glide	24.22	5.22	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	glide	31.30	2.30	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	glide	39.56	2.56	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	glide	48.52	2.52	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	glide	31.23	-4.77	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	glide	20.20	-6.80	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	glide	8.01	-7.99	white
+Ajaccio 2024	Glorija Stecenko	50	down	15	13	combined	15.62	2.62	white
+Ajaccio 2024	Glorija Stecenko	50	down	25	19	combined	24.67	5.67	white
+Ajaccio 2024	Glorija Stecenko	50	down	35	29	combined	32.53	3.53	white
+Ajaccio 2024	Glorija Stecenko	50	down	45	37	combined	41.36	4.36	white
+Ajaccio 2024	Glorija Stecenko	50	down	55	46	combined	49.93	3.93	white
+Ajaccio 2024	Glorija Stecenko	50	up	75	36	combined	28.90	-7.10	white
+Ajaccio 2024	Glorija Stecenko	50	up	85	27	combined	17.93	-9.07	white
+Ajaccio 2024	Glorija Stecenko	50	up	95	16	combined	5.68	-10.32	white

@@ -1,0 +1,169 @@
+profile	meet	athlete	observed_turn	announced_m	observed_m	down_min_s	down_max_s	return_min_s	return_max_s	observed_s	game_site	game_current	suit_mm	belt_kg	card	game_m	down_s	return_s	finished_s	elapsed_s	down_mid_error_pct	return_mid_error_pct	total_error_pct	descent_checkpoint_delta_m	return_checkpoint_delta_m	left_pct	failure	source
+club	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	3	0.1	3	3	white	65	76.17	64.99	141.17	141.17	10.4	-30.11	-12.86			47.28		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+shop	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	3	0.1	3	3	white	65	72.81	55.35	128.16	128.16	5.52	-40.48	-20.89			55.6		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+ballast	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	3	0.1	3	4	white	65	63.37	58.83	122.2	122.2	-8.16	-36.75	-24.57			56.03		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+reference	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	3	0.1	1.5	4	white	65	61.42	61.1	122.52	122.52	-10.98	-34.3	-24.37			58.29		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+current	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	0	0	3	3	white	65	71.51	54.49	126	126	3.63	-41.4	-22.22			56.78		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+glide	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	3	0.1	3	3	white	65	72.81	59.42	132.22	132.22	5.52	-36.11	-18.38			55.81		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+combined	Roatán 2023	Ana Marcela Avila Lopez	plate	65	65	64	74	88	98	162	3	0.1	3	3.25	white	65	69.78	61.14	130.92	130.92	1.13	-34.26	-19.18			56.01		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=630s
+club	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	3	0.1	3	3	white	30	36.33	27.66	63.99	63.99	6.84	-18.64	-5.9			75.65		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+shop	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	3	0.1	3	3	white	30	33.67	24.63	58.3	58.3	-0.98	-27.55	-14.26			79.53		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+ballast	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	3	0.1	3	4	white	30	29.78	25.58	55.37	55.37	-12.41	-24.75	-18.58			79.86		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+reference	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	3	0.1	1.5	4	white	30	28.98	27.07	56.06	56.06	-14.76	-20.37	-17.57			80.86		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+current	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	0	0	3	3	white	30	33.01	24.26	57.27	57.27	-2.92	-28.65	-15.78			80.09		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+glide	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	3	0.1	3	3	white	30	33.67	25.53	59.2	59.2	-0.98	-24.91	-12.94			79.59		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+combined	Roatán 2023	Janine Cianciolo	plate	30	30	24	44	24	44	68	3	0.1	3	3.25	white	30	32.29	25.88	58.17	58.17	-5.03	-23.89	-14.46			79.78		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=870s
+club	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	3	0.1	3	3	white	76	87.44	77.54	164.98	164.98	19.78	10.77	15.37			37.62		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+shop	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	3	0.1	3	3	white	76	83.86	65.26	149.12	149.12	14.88	-6.77	4.28			47.71		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+ballast	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	3	0.1	3	4	white	76	72.99	69.87	142.87	142.87	-0.01	-0.18	-0.09			48.12		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+reference	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	3	0.1	1.5	4	white	76	70.81	72.78	143.59	143.59	-3	3.97	0.41			50.83		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+current	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	0	0	3	3	white	76	82.41	64.76	147.17	147.17	12.88	-7.48	2.91			49.2		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+glide	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	3	0.1	3	3	white	76	83.86	70.84	154.7	154.7	14.88	1.2	8.18			48.08		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+combined	Roatán 2023	Hou I-Ming	plate	76	76	68	78	65	75	143	3	0.1	3	3.25	white	76	80.47	72.81	153.28	153.28	10.23	4.01	7.19			48.28		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1230s
+club	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	3	0.1	3	3	white	66	77.21	65.84	143.06	143.06	26.58	-14.49	3.66			46.35		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+shop	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	3	0.1	3	3	white	66	73.83	55.93	129.76	129.76	21.03	-27.36	-5.97			54.85		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+ballast	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	3	0.1	3	4	white	66	64.26	59.28	123.54	123.54	5.34	-23.01	-10.48			55.3		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+reference	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	3	0.1	1.5	4	white	66	62.28	61.7	123.99	123.99	2.11	-19.86	-10.15			57.6		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+current	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	0	0	3	3	white	66	72.51	54.99	127.5	127.5	18.87	-28.59	-7.61			56.05		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+glide	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	3	0.1	3	3	white	66	73.83	60.96	134.79	134.79	21.03	-20.83	-2.33			55.12		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+combined	Roatán 2023	Marcela Velez Osorio	plate	66	66	56	66	72	82	138	3	0.1	3	3.25	white	66	70.77	61.74	132.51	132.51	16.01	-19.81	-3.98			55.28		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=1510s
+club	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	3	0.1	3	3	white	84	95.46	86.9	182.37	182.37	15.02	-8.52	2.45			30.45		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+shop	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	3	0.1	3	3	white	84	91.73	72.81	164.54	164.54	10.52	-23.35	-7.56			41.91		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+ballast	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	3	0.1	3	4	white	84	79.84	78.76	158.6	158.6	-3.81	-17.09	-10.9			42.22		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+reference	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	3	0.1	1.5	4	white	84	77.51	80.91	158.42	158.42	-6.61	-14.83	-11			45.3		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+current	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	0	0	3	3	white	84	90.16	72.09	162.26	162.26	8.63	-24.11	-8.85			43.57		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+glide	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	3	0.1	3	3	white	84	91.73	79.78	171.51	171.51	10.52	-16.02	-3.65			42.42		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+combined	Roatán 2023	Jarmila Slovenčíková	plate	84	84	73	93	85	105	178	3	0.1	3	3.25	white	84	88.07	81.33	169.4	169.4	6.11	-14.39	-4.83			42.53		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=2440s
+club	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	3	0.1	3	3	white	85	96.46	88.04	184.5	184.5	-3.54	-10.16	-6.82			29.42		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+shop	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	3	0.1	3	3	white	85	92.71	74.21	166.91	166.91	-7.29	-24.28	-15.7			41.21		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+ballast	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	3	0.1	3	4	white	85	80.69	79.32	160.01	160.01	-19.31	-19.06	-19.19			41.46		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+reference	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	3	0.1	1.5	4	white	85	78.34	82.69	161.03	161.03	-21.66	-15.62	-18.67			44.59		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+current	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	0	0	3	3	white	85	91.13	72.73	163.86	163.86	-8.87	-25.79	-17.24			42.8		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+glide	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	3	0.1	3	3	white	85	92.71	80.37	173.08	173.08	-7.29	-17.99	-12.59			41.67		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+combined	Roatán 2023	Ori Cohen	plate	85	85	98	102	96	100	198	3	0.1	3	3.25	white	85	89.02	82.05	171.07	171.07	-10.98	-16.28	-13.6			41.77		https://www.youtube.com/watch?v=qCXku4HUM_Q&t=142s
+club	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	3	0.1	3	3	white	86	97.45	89.4	186.86	186.86	8.28	-4.89	1.55			28.7		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+shop	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	3	0.1	3	3	white	86	93.68	74.88	168.56	168.56	4.09	-20.35	-8.39			40.42		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+ballast	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	3	0.1	3	4	white	86	81.54	79.99	161.52	161.52	-9.4	-14.91	-12.22			40.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+reference	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	3	0.1	1.5	4	white	86	79.17	83.21	162.38	162.38	-12.03	-11.48	-11.75			43.92		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+current	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	0	0	3	3	white	86	92.08	74.09	166.18	166.18	2.32	-21.18	-9.69			42.12		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+glide	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	3	0.1	3	3	white	86	93.68	81.93	175.61	175.61	4.09	-12.84	-4.56			40.96		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+combined	Roatán 2023	Simona Auteri	plate	86	86	80	100	84	104	184	3	0.1	3	3.25	white	86	89.96	83.42	173.38	173.38	-0.05	-11.26	-5.77			41.1		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3330s
+club	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	3	0.1	3	3	white	90	101.41	94.06	195.47	195.47	9.04	-9.56	-0.78			24.91		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+shop	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	3	0.1	3	3	white	90	97.56	78.69	176.24	176.24	4.9	-24.34	-10.54			37.49		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+ballast	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	3	0.1	3	4	white	90	84.91	84.55	169.47	169.47	-8.7	-18.7	-13.98			37.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+reference	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	3	0.1	1.5	4	white	90	82.48	88	170.48	170.48	-11.31	-15.39	-13.46			41.09		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+current	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	0	0	3	3	white	90	95.91	77.86	173.77	173.77	3.12	-25.13	-11.79			39.26		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+glide	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	3	0.1	3	3	white	90	97.56	86.1	183.66	183.66	4.9	-17.21	-6.77			38.06		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+combined	Roatán 2023	Emmanouil Giankos	plate	90	90	88	98	99	109	197	3	0.1	3	3.25	white	90	93.7	87.72	181.42	181.42	0.76	-15.66	-7.91			38.2		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=3640s
+club	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	3	0.1	3	3	white	91	102.39	95.63	198.02	198.02	-6.06	5.09	-0.99			24.15		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+shop	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	3	0.1	3	3	white	91	98.52	79.89	178.41	178.41	-9.61	-12.21	-10.79			36.82		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+ballast	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	3	0.1	3	4	white	91	85.75	86.05	171.8	171.8	-21.33	-5.44	-14.1			36.97		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+reference	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	3	0.1	1.5	4	white	91	83.31	88.69	172	172	-23.57	-2.53	-14			40.38		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+current	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	0	0	3	3	white	91	96.86	78.43	175.29	175.29	-11.14	-13.81	-12.36			38.49		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+glide	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	3	0.1	3	3	white	91	98.52	86.77	185.29	185.29	-9.61	-4.65	-7.36			37.3		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+combined	Roatán 2023	Şahika Ercümen	plate	91	91	104	114	86	96	200	3	0.1	3	3.25	white	91	94.64	89.37	184.01	184.01	-13.18	-1.79	-7.99			37.47		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4280s
+club	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	3	0.1	3	3	white	90	101.41	94.06	195.47	195.47	3.48	5.69	4.53			24.91		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+shop	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	3	0.1	3	3	white	90	97.56	78.69	176.24	176.24	-0.45	-11.59	-5.75			37.49		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+ballast	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	3	0.1	3	4	white	90	84.91	84.55	169.47	169.47	-13.36	-4.99	-9.38			37.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+reference	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	3	0.1	1.5	4	white	90	82.48	88	170.48	170.48	-15.83	-1.13	-8.84			41.09		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+current	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	0	0	3	3	white	90	95.91	77.86	173.77	173.77	-2.14	-12.52	-7.08			39.26		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+glide	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	3	0.1	3	3	white	90	97.56	86.1	183.66	183.66	-0.45	-3.26	-1.79			38.06		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+combined	Roatán 2023	Kateryna Sadurska	plate	90	90	93	103	84	94	187	3	0.1	3	3.25	white	90	93.7	87.72	181.42	181.42	-4.38	-1.44	-2.98			38.2		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=4550s
+club	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	3	0.1	3	3	white	90	101.41	94.06	195.47	195.47	13.94	14.71	14.31			24.91		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+shop	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	3	0.1	3	3	white	90	97.56	78.69	176.24	176.24	9.61	-4.04	3.07			37.49		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+ballast	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	3	0.1	3	4	white	90	84.91	84.55	169.47	169.47	-4.59	3.12	-0.9			37.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+reference	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	3	0.1	1.5	4	white	90	82.48	88	170.48	170.48	-7.32	7.31	-0.31			41.09		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+current	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	0	0	3	3	white	90	95.91	77.86	173.77	173.77	7.76	-5.05	1.62			39.26		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+glide	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	3	0.1	3	3	white	90	97.56	86.1	183.66	183.66	9.61	5	7.4			38.06		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+combined	Roatán 2023	Alejandro Llinas	plate	90	90	84	94	77	87	171	3	0.1	3	3.25	white	90	93.7	87.72	181.42	181.42	5.29	6.97	6.09			38.2		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6340s
+club	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	3	0.1	3	3	white	93	104.36	97.7	202.06	202.06	19.95	-2.3	8.05			22.11		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+shop	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	3	0.1	3	3	white	93	100.45	81.94	182.39	182.39	15.46	-18.06	-2.47			35.31		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+ballast	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	3	0.1	3	4	white	93	87.43	88.45	175.88	175.88	0.49	-11.55	-5.95			35.44		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+reference	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	3	0.1	1.5	4	white	93	84.95	90.98	175.93	175.93	-2.35	-9.02	-5.92			38.98		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+current	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	0	0	3	3	white	93	98.76	80.39	179.14	179.14	13.51	-19.61	-4.2			37.04		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+glide	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	3	0.1	3	3	white	93	100.45	89.63	190.08	190.08	15.46	-10.37	1.65			35.92		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+combined	Roatán 2023	Stefano Maghelli	plate	93	93	82	92	95	105	187	3	0.1	3	3.25	white	93	96.5	91.46	187.96	187.96	10.91	-8.54	0.51			36.02		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=6930s
+club	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	3	0.1	3	3	white	101	112.17	107.57	219.73	219.73	18.07	15.66	16.88			14.71		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+shop	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	3	0.1	3	3	white	101	108.09	89.12	197.21	197.21	13.78	-4.17	4.9			29.24		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+ballast	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	3	0.1	3	4	white	101	94.09	96.59	190.68	190.68	-0.96	3.86	1.42			29.33		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+reference	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	3	0.1	1.5	4	white	101	91.5	99.53	191.03	191.03	-3.68	7.02	1.61			33.26		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+current	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	0	0	3	3	white	101	106.29	88.09	194.38	194.38	11.89	-5.28	3.39			31.23		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+glide	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	3	0.1	3	3	white	101	108.09	98.14	206.23	206.23	13.78	5.53	9.7			30.06		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+combined	Roatán 2023	Andrey Matveenko	plate	101	101	90	100	88	98	188	3	0.1	3	3.25	white	101	103.88	100.33	204.21	204.21	9.35	7.88	8.62			30.15		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=7250s
+club	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	3	0.1	3	3	white	104	115.07	111.31	226.38	226.38	-2.48	-6.47	-4.48			11.87		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+shop	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	3	0.1	3	3	white	104	110.94	92.43	203.37	203.37	-5.98	-22.33	-14.19			27.07		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+ballast	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	3	0.1	3	4	white	104	96.57	99.61	196.18	196.18	-18.16	-16.3	-17.22			26.99		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+reference	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	3	0.1	1.5	4	white	104	93.94	103.74	197.68	197.68	-20.39	-12.82	-16.59			31.11		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+current	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	0	0	3	3	white	104	109.09	91.32	200.41	200.41	-7.55	-23.26	-15.44			29.1		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+glide	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	3	0.1	3	3	white	104	110.94	101.76	212.7	212.7	-5.98	-14.49	-10.25			27.9		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+combined	Roatán 2023	Pepe Salcedo	plate	104	104	113	123	114	124	237	3	0.1	3	3.25	white	104	106.63	104.2	210.83	210.83	-9.64	-12.43	-11.04			27.95		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8170s
+club	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	3	0.1	3	3	white	106	117.01	113.84	230.84	230.84	32.96	38.83	35.79			10.08		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+shop	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	3	0.1	3	3	white	106	112.83	94.49	207.32	207.32	28.21	15.24	21.95			25.55		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+ballast	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	3	0.1	3	4	white	106	98.22	102.08	200.3	200.3	11.61	24.49	17.82			25.45		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+reference	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	3	0.1	1.5	4	white	106	95.56	105.18	200.74	200.74	8.59	28.27	18.08			29.65		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+current	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	0	0	3	3	white	106	110.96	93.13	204.09	204.09	26.09	13.57	20.05			27.66		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+glide	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	3	0.1	3	3	white	106	112.83	103.82	216.64	216.64	28.21	26.6	27.44			26.44		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+combined	Roatán 2023	Davide Carrera	plate	106	106	83	93	77	87	170	3	0.1	3	3.25	white	106	108.46	106.59	215.04	215.04	23.25	29.98	26.5			26.45		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=8450s
+club	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	3	0.1	3	3	red	119	129.46			251.33	15.59					0	Simulated blackout. The safety team stopped the dive when the reserve ran out.	https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+shop	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	3	0.1	3	3	white	119	125.02	107.22	232.23	232.23	11.62	-23.42	-7.84			15.71		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+ballast	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	3	0.1	3	4	white	119	108.85	116.1	224.96	224.96	-2.81	-17.07	-10.73			15.31		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+reference	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	3	0.1	1.5	4	white	119	106.04	120.69	226.73	226.73	-5.32	-13.79	-10.03			20.28		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+current	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	0	0	3	3	white	119	122.96	105.68	228.64	228.64	9.79	-24.51	-9.27			18.07		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+glide	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	3	0.1	3	3	white	119	125.02	118.6	243.61	243.61	11.62	-15.29	-3.33			16.87		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+combined	Roatán 2023	Abdelatif Alouach	plate	119	119	107	117	135	145	252	3	0.1	3	3.25	white	119	120.21	120.99	241.2	241.2	7.33	-13.58	-4.29			16.8		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=9360s
+club	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	3	0.1	3	3	white	101	112.17	107.57	219.73	219.73	7.85	-8.84	-1.02			14.71		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+shop	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	3	0.1	3	3	white	101	108.09	89.12	197.21	197.21	3.94	-24.48	-11.17			29.24		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+ballast	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	3	0.1	3	4	white	101	94.09	96.59	190.68	190.68	-9.53	-18.15	-14.11			29.33		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+reference	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	3	0.1	1.5	4	white	101	91.5	99.53	191.03	191.03	-12.02	-15.65	-13.95			33.26		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+current	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	0	0	3	3	white	101	106.29	88.09	194.38	194.38	2.2	-25.35	-12.44			31.23		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+glide	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	3	0.1	3	3	white	101	108.09	98.14	206.23	206.23	3.94	-16.83	-7.1			30.06		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+combined	Roatán 2023	Pedro Fernando Tapia Salinas	plate	101	101	99	109	113	123	222	3	0.1	3	3.25	white	101	103.88	100.33	204.21	204.21	-0.11	-14.98	-8.01			30.15		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=11760s
+club	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	3	0.1	3	3	white	90	101.41	94.06	195.47	195.47	7.88	4.51	6.23			24.91		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+shop	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	3	0.1	3	3	white	90	97.56	78.69	176.24	176.24	3.78	-12.57	-4.21			37.49		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+ballast	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	3	0.1	3	4	white	90	84.91	84.55	169.47	169.47	-9.67	-6.05	-7.9			37.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+reference	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	3	0.1	1.5	4	white	90	82.48	88	170.48	170.48	-12.25	-2.23	-7.35			41.09		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+current	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	0	0	3	3	white	90	95.91	77.86	173.77	173.77	2.03	-13.49	-5.56			39.26		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+glide	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	3	0.1	3	3	white	90	97.56	86.1	183.66	183.66	3.78	-4.34	-0.19			38.06		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+combined	Roatán 2023	Vivien Richard	plate	90	90	89	99	85	95	184	3	0.1	3	3.25	white	90	93.7	87.72	181.42	181.42	-0.31	-2.54	-1.4			38.2		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13250s
+club	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	3	0.1	3	3	white	91	102.39	95.63	198.02	198.02	5.56	18.06	11.25			24.15		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+shop	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	3	0.1	3	3	white	91	98.52	79.89	178.41	178.41	1.57	-1.37	0.23			36.82		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+ballast	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	3	0.1	3	4	white	91	85.75	86.05	171.8	171.8	-11.6	6.23	-3.48			36.97		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+reference	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	3	0.1	1.5	4	white	91	83.31	88.69	172	172	-14.12	9.5	-3.37			40.38		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+current	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	0	0	3	3	white	91	96.86	78.43	175.29	175.29	-0.15	-3.17	-1.52			38.49		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+glide	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	3	0.1	3	3	white	91	98.52	86.77	185.29	185.29	1.57	7.12	4.09			37.3		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+combined	Roatán 2023	Mathieu Maraio	plate	91	91	92	102	76	86	178	3	0.1	3	3.25	white	91	94.64	89.37	184.01	184.01	-2.44	10.34	3.38			37.47		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=13540s
+club	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	3	0.1	3	3	white	86	97.45	89.4	186.86	186.86	12.01	-8.77	1			28.7		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+shop	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	3	0.1	3	3	white	86	93.68	74.88	168.56	168.56	7.68	-23.6	-8.89			40.42		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+ballast	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	3	0.1	3	4	white	86	81.54	79.99	161.52	161.52	-6.28	-18.38	-12.69			40.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+reference	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	3	0.1	1.5	4	white	86	79.17	83.21	162.38	162.38	-9	-15.1	-12.23			43.92		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+current	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	0	0	3	3	white	86	92.08	74.09	166.18	166.18	5.84	-24.39	-10.17			42.12		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+glide	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	3	0.1	3	3	white	86	93.68	81.93	175.61	175.61	7.68	-16.4	-5.08			40.96		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+combined	Roatán 2023	Pavel Soukup	plate	86	86	82	92	93	103	185	3	0.1	3	3.25	white	86	89.96	83.42	173.38	173.38	3.4	-14.88	-6.28			41.1		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=14740s
+club	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	3	0.1	3	3	white	85	96.46	88.04	184.5	184.5	25.27	-19.96	-1.34			29.42		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+shop	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	3	0.1	3	3	white	85	92.71	74.21	166.91	166.91	20.4	-32.54	-10.74			41.21		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+ballast	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	3	0.1	3	4	white	85	80.69	79.32	160.01	160.01	4.79	-27.89	-14.43			41.46		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+reference	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	3	0.1	1.5	4	white	85	78.34	82.69	161.03	161.03	1.74	-24.82	-13.89			44.59		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+current	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	0	0	3	3	white	85	91.13	72.73	163.86	163.86	18.34	-33.88	-12.38			42.8		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+glide	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	3	0.1	3	3	white	85	92.71	80.37	173.08	173.08	20.4	-26.93	-7.45			41.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+combined	Roatán 2023	David Mellor	plate	85	85	72	82	105	115	187	3	0.1	3	3.25	white	85	89.02	82.05	171.07	171.07	15.61	-25.41	-8.52			41.77		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15320s
+club	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	3	0.1	3	3	white	85	96.46	88.04	184.5	184.5	8.38	4.81	6.65			29.42		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+shop	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	3	0.1	3	3	white	85	92.71	74.21	166.91	166.91	4.16	-11.66	-3.52			41.21		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+ballast	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	3	0.1	3	4	white	85	80.69	79.32	160.01	160.01	-9.34	-5.57	-7.51			41.46		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+reference	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	3	0.1	1.5	4	white	85	78.34	82.69	161.03	161.03	-11.98	-1.56	-6.92			44.59		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+current	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	0	0	3	3	white	85	91.13	72.73	163.86	163.86	2.39	-13.42	-5.29			42.8		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+glide	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	3	0.1	3	3	white	85	92.71	80.37	173.08	173.08	4.16	-4.32	0.04			41.67		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+combined	Roatán 2023	Davis Lance Lee	plate	85	85	84	94	79	89	173	3	0.1	3	3.25	white	85	89.02	82.05	171.07	171.07	0.02	-2.32	-1.12			41.77		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=15930s
+club	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	3	0.1	3	3	white	82	93.47	84.5	177.97	177.97	7.44	8.33	7.86			32.17		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+shop	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	3	0.1	3	3	white	82	89.77	71.04	160.81	160.81	3.19	-8.93	-2.54			43.34		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+ballast	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	3	0.1	3	4	white	82	78.14	76.4	154.53	154.53	-10.19	-2.06	-6.34			43.72		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+reference	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	3	0.1	1.5	4	white	82	75.84	78.66	154.5	154.5	-12.83	0.85	-6.36			46.68		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+current	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	0	0	3	3	white	82	88.24	70.32	158.56	158.56	1.42	-9.85	-3.91			44.97		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+glide	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	3	0.1	3	3	white	82	89.77	77.03	166.8	166.8	3.19	-1.25	1.09			43.77		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+combined	Roatán 2023	Eric Kehan Pan	plate	82	82	82	92	73	83	165	3	0.1	3	3.25	white	82	86.18	79.12	165.3	165.3	-0.94	1.43	0.18			43.98		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=16550s
+club	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	3	0.1	3	3	white	66	77.21	65.84	143.06	143.06	2.95	-5.94	-1.34			46.35		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s
+shop	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	3	0.1	3	3	white	66	73.83	55.93	129.76	129.76	-1.57	-20.1	-10.51			54.85		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s
+ballast	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	3	0.1	3	4	white	66	64.26	59.28	123.54	123.54	-14.32	-15.31	-14.8			55.3		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s
+reference	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	3	0.1	1.5	4	white	66	62.28	61.7	123.99	123.99	-16.95	-11.85	-14.49			57.6		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s
+current	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	0	0	3	3	white	66	72.51	54.99	127.5	127.5	-3.32	-21.45	-12.07			56.05		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s
+glide	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	3	0.1	3	3	white	66	73.83	60.96	134.79	134.79	-1.57	-12.91	-7.04			55.12		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s
+combined	Roatán 2023	Daniela Magnasco	plate	66	66	70	80	65	75	145	3	0.1	3	3.25	white	66	70.77	61.74	132.51	132.51	-5.64	-11.8	-8.61			55.28		https://www.youtube.com/watch?v=xKADi_tOFTQ&t=17420s

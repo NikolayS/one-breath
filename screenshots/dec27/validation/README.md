@@ -37,3 +37,7 @@ Run `bun qa/bifin-validation.ts` for [the second group](validation.tsv), add `--
 ## Fresh player trials
 
 [Surface protocol](finish) · [Speed and lift bag](wall)
+
+## Bifins and block starts
+
+[Flutter kick and two new meets](flutter/) · [CMAS speed starts and touch timing](block/)

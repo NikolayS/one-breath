@@ -1,0 +1,45 @@
+meet	athlete	game_site	m	pace	down_min_s	down_max_s	back_min_s	back_max_s	total_s	game_down_s	game_back_s	game_s	finished	down_error_pct	back_error_pct	total_error_pct	source
+Ajaccio 2024	Minja Marinkovic	22	75	race	70	90	64	84	154	74.27	71.78	146.06	true	-7.16	-2.99	-5.16	https://www.youtube.com/watch?v=-oJVZusgLco&t=2140s
+Ajaccio 2024	Minja Marinkovic	22	75	relaxed	70	90	64	84	154	74.27	91.08	165.36	true	-7.16	23.09	7.37	https://www.youtube.com/watch?v=-oJVZusgLco&t=2140s
+Ajaccio 2024	Gonzalo Cortes Tavara	22	80	race	68	88	73	93	161	78.63	77.74	156.37	true	0.8	-6.34	-2.88	https://www.youtube.com/watch?v=-oJVZusgLco&t=2450s
+Ajaccio 2024	Gonzalo Cortes Tavara	22	80	relaxed	68	88	73	93	161	78.63	95.51	174.13	true	0.8	15.07	8.16	https://www.youtube.com/watch?v=-oJVZusgLco&t=2450s
+Ajaccio 2024	David Mulheron	22	86	race	82	92	68	78	160	83.78	86.09	169.88	true	-3.7	17.94	6.17	https://www.youtube.com/watch?v=-oJVZusgLco&t=2760s
+Ajaccio 2024	David Mulheron	22	86	relaxed	82	92	68	78	160	83.78	105.72	189.5	true	-3.7	44.82	18.44	https://www.youtube.com/watch?v=-oJVZusgLco&t=2760s
+Ajaccio 2024	Petar Klovar	22	105	race	95	105	102	112	207	99.79	110.79	210.58	true	-0.21	3.54	1.73	https://www.youtube.com/watch?v=-oJVZusgLco&t=4870s
+Ajaccio 2024	Petar Klovar	22	105	relaxed	95	105	102	112	207	99.79	127.71	227.5	true	-0.21	19.35	9.9	https://www.youtube.com/watch?v=-oJVZusgLco&t=4870s
+Ajaccio 2024	Jihoon Jang	22	100	race	73	93	100	120	193	95.62	104.96	200.58	true	15.2	-4.58	3.93	https://www.youtube.com/watch?v=-oJVZusgLco&t=6530s
+Ajaccio 2024	Jihoon Jang	22	100	relaxed	73	93	100	120	193	95.62	121.86	217.48	true	15.2	10.78	12.68	https://www.youtube.com/watch?v=-oJVZusgLco&t=6530s
+Ajaccio 2024	Tommi Pasanen	22	90	race	86	96	75	85	171	87.19	91.76	178.96	true	-4.18	14.7	4.65	https://www.youtube.com/watch?v=-oJVZusgLco&t=7260s
+Ajaccio 2024	Tommi Pasanen	22	90	relaxed	86	96	75	85	171	87.19	110.85	198.04	true	-4.18	38.56	15.82	https://www.youtube.com/watch?v=-oJVZusgLco&t=7260s
+Ajaccio 2024	Loic Vuillemin	22	87	race	70	90	67	87	157	84.64	87.31	171.94	true	5.8	13.38	9.52	https://www.youtube.com/watch?v=-oJVZusgLco&t=7970s
+Ajaccio 2024	Loic Vuillemin	22	87	relaxed	70	90	67	87	157	84.64	105.48	190.12	true	5.8	36.99	21.1	https://www.youtube.com/watch?v=-oJVZusgLco&t=7970s
+Ajaccio 2024	Sidney Regis	22	77	race	66	86	78	98	164	76.02	74.46	150.48	true	0.02	-15.39	-8.25	https://www.youtube.com/watch?v=-oJVZusgLco&t=11500s
+Ajaccio 2024	Sidney Regis	22	77	relaxed	66	86	78	98	164	76.02	92.33	168.34	true	0.02	4.92	2.65	https://www.youtube.com/watch?v=-oJVZusgLco&t=11500s
+Ajaccio 2024	Alexis Poggi	22	70	race	62	72	53	63	125	69.86	66.18	136.04	true	4.27	14.11	8.84	https://www.youtube.com/watch?v=-oJVZusgLco&t=12700s
+Ajaccio 2024	Alexis Poggi	22	70	relaxed	62	72	53	63	125	69.86	82.76	152.62	true	4.27	42.69	22.1	https://www.youtube.com/watch?v=-oJVZusgLco&t=12700s
+Ajaccio 2024	Kars Van Kouwen	22	58	race	64	74	63	73	137	59	54.4	113.4	true	-14.5	-19.99	-17.23	https://www.youtube.com/watch?v=-oJVZusgLco&t=13660s
+Ajaccio 2024	Kars Van Kouwen	22	58	relaxed	64	74	63	73	137	59	72	131	true	-14.5	5.89	-4.38	https://www.youtube.com/watch?v=-oJVZusgLco&t=13660s
+Ajaccio 2024	Jacek Bak	22	60	race	64	68	58	62	126	60.84	56.25	117.09	true	-7.82	-6.25	-7.07	https://www.youtube.com/watch?v=jn7RRBfFIFs&t=136s
+Ajaccio 2024	Jacek Bak	22	60	relaxed	64	68	58	62	126	60.84	70.66	131.5	true	-7.82	17.77	4.37	https://www.youtube.com/watch?v=jn7RRBfFIFs&t=136s
+Ajaccio 2024	Lulu Stahlberg	22	48	race	57	67	47	57	114	49.5	45.52	95.02	true	-20.16	-12.46	-16.65	https://www.youtube.com/watch?v=yjxO0_LueH0&t=1950s
+Ajaccio 2024	Lulu Stahlberg	22	48	relaxed	57	67	47	57	114	49.5	56.93	106.43	true	-20.16	9.48	-6.64	https://www.youtube.com/watch?v=yjxO0_LueH0&t=1950s
+Ajaccio 2024	Anne-Sophie Mourad	22	50	race	41	61	44	64	105	51.45	47.17	98.61	true	0.87	-12.66	-6.08	https://www.youtube.com/watch?v=yjxO0_LueH0&t=2240s
+Ajaccio 2024	Anne-Sophie Mourad	22	50	relaxed	41	61	44	64	105	51.45	60.65	112.1	true	0.87	12.32	6.76	https://www.youtube.com/watch?v=yjxO0_LueH0&t=2240s
+Ajaccio 2024	Lily Crespy	22	56	race	73	83	63	73	146	57.14	52.75	109.89	true	-26.75	-22.42	-24.73	https://www.youtube.com/watch?v=yjxO0_LueH0&t=2570s
+Ajaccio 2024	Lily Crespy	22	56	relaxed	73	83	63	73	146	57.14	67.02	124.16	true	-26.75	-1.44	-14.96	https://www.youtube.com/watch?v=yjxO0_LueH0&t=2570s
+Ajaccio 2024	Yadira Sistos	22	58	race	61	71	71	81	142	59	54.4	113.4	true	-10.61	-28.42	-20.14	https://www.youtube.com/watch?v=yjxO0_LueH0&t=2860s
+Ajaccio 2024	Yadira Sistos	22	58	relaxed	61	71	71	81	142	59	72	131	true	-10.61	-5.26	-7.75	https://www.youtube.com/watch?v=yjxO0_LueH0&t=2860s
+Ajaccio 2024	Katarzyna Wrzosek	22	60	race	63	73	64	74	137	60.84	56.25	117.09	true	-10.53	-18.48	-14.53	https://www.youtube.com/watch?v=yjxO0_LueH0&t=3170s
+Ajaccio 2024	Katarzyna Wrzosek	22	60	relaxed	63	73	64	74	137	60.84	70.66	131.5	true	-10.53	2.41	-4.01	https://www.youtube.com/watch?v=yjxO0_LueH0&t=3170s
+Ajaccio 2024	Marine Simonis	22	75	race	70	90	58	78	148	74.27	71.78	146.06	true	-7.16	5.57	-1.31	https://www.youtube.com/watch?v=yjxO0_LueH0&t=3770s
+Ajaccio 2024	Marine Simonis	22	75	relaxed	70	90	58	78	148	74.27	91.08	165.36	true	-7.16	33.95	11.73	https://www.youtube.com/watch?v=yjxO0_LueH0&t=3770s
+Ajaccio 2024	Anne-Sophie Passalboni	22	72	race	74	84	59	69	143	71.63	68.55	140.19	true	-9.32	7.12	-1.97	https://www.youtube.com/watch?v=yjxO0_LueH0&t=7720s
+Ajaccio 2024	Anne-Sophie Passalboni	22	72	relaxed	74	84	59	69	143	71.63	86.69	158.32	true	-9.32	35.45	10.71	https://www.youtube.com/watch?v=yjxO0_LueH0&t=7720s
+Ajaccio 2024	Nikita Fima Atriyu	22	66	race	63	73	72	82	145	66.29	62.22	128.51	true	-2.51	-19.19	-11.37	https://www.youtube.com/watch?v=yjxO0_LueH0&t=8300s
+Ajaccio 2024	Nikita Fima Atriyu	22	66	relaxed	63	73	72	82	145	66.29	78.52	144.81	true	-2.51	1.97	-0.13	https://www.youtube.com/watch?v=yjxO0_LueH0&t=8300s
+Ajaccio 2024	Tatiana Zemskikh	22	63	race	77	97	84	104	181	63.58	59.04	122.62	true	-26.92	-37.19	-32.25	https://www.youtube.com/watch?v=yjxO0_LueH0&t=9080s
+Ajaccio 2024	Tatiana Zemskikh	22	63	relaxed	77	97	84	104	181	63.58	74.53	138.11	true	-26.92	-20.71	-23.7	https://www.youtube.com/watch?v=yjxO0_LueH0&t=9080s
+Ajaccio 2024	Bertrand-Lucchese Emilie	22	55	race	52	62	52	62	114	56.2	51.62	107.82	true	-1.4	-9.44	-5.42	https://www.youtube.com/watch?v=yjxO0_LueH0&t=9370s
+Ajaccio 2024	Bertrand-Lucchese Emilie	22	55	relaxed	52	62	52	62	114	56.2	68.14	124.34	true	-1.4	19.55	9.07	https://www.youtube.com/watch?v=yjxO0_LueH0&t=9370s
+Ajaccio 2024	Glorija Stecenko	22	50	race	55	65	46	56	111	51.45	47.17	98.61	true	-14.26	-7.52	-11.16	https://www.youtube.com/watch?v=yjxO0_LueH0&t=9670s
+Ajaccio 2024	Glorija Stecenko	22	50	relaxed	55	65	46	56	111	51.45	60.65	112.1	true	-14.26	18.93	0.99	https://www.youtube.com/watch?v=yjxO0_LueH0&t=9670s
