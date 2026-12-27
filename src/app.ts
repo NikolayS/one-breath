@@ -2502,7 +2502,11 @@ function drawHud() {
     hint = 'At zero, equalization locks and descent stops.'
   } else if (d.nearingPlate) {
     title = 'Plate ahead'
-    hint = 'Wait for the tag prompt.'
+    // With positive lift, letting go here can send the diver back up before
+    // Tag & turn becomes available. Leave warnings and the first lesson alone.
+    const pullThrough = d.code === 'FIM' && lift > 0 && d.stalled <= 2.5 &&
+      !d.warned?.length && !d.returnCue && d.energy >= 16 && (d.assist || !eqWarn)
+    hint = pullThrough ? 'Keep pulling until Tag & turn appears.' : 'Wait for the tag prompt.'
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'

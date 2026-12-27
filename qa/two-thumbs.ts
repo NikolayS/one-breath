@@ -192,6 +192,34 @@ try {
     await s.close()
   })
 
+  await check('FIM against lift keeps the thumb on Pull until the tag', async () => {
+    // Beyond the first lesson, positive lift can undo the glide just before the plate.
+    const s = await open('surface-0?code=FIM&target=10', { assist: true, guided: true, rate: 2 })
+    try {
+      await s.press(1, '#thrust')
+      const cue = await s.page.waitForFunction(() => {
+        const title = document.querySelector('#trainer b')?.textContent
+        if (title !== 'Plate ahead' && !document.querySelector('#turn.alert')) return false
+        return {
+          title,
+          hint: document.querySelector('#trainer small')?.textContent,
+          button: document.querySelector('#turn')?.textContent,
+        }
+      }, null, { timeout: 30000 })
+      const row = await cue.jsonValue()
+      assert.equal(row.title, 'Plate ahead')
+      assert.equal(row.hint, 'Keep pulling until Tag & turn appears.')
+      assert.doesNotMatch(row.button, /Tag & turn/)
+      await s.until('document.querySelector("#turn.alert")?.textContent.includes("Tag & turn")')
+      await s.tap(2, '#turn')
+      await dive(s, h => /Ascent|Turn/.test(h.phase))
+      assert((await s.hud()).held, 'Tagged but lost the pull on the way up')
+      await s.lift(1)
+    } finally {
+      await s.close()
+    }
+  })
+
   await check('FIM shows the pull cue beside the deep-dive controls', async () => {
     const s = await open('surface-0?code=FIM&target=40', {
       assist: true, rate: 1, training: eliteProfile('FIM'),
