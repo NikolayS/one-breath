@@ -270,6 +270,8 @@ export class Officials {
   private readonly judged: boolean
   /** In the judge's hand at the end of an official attempt. */
   card?: T.Mesh & { width: number, height: number }
+  /** Which way the card turns from the athlete's line, toward the lens. */
+  private aside = 1
   private readonly outfits = new Map<Athlete, Outfit>()
   constructor(scene: T.Object3D, sea, d: Dive, light = false) {
     this.scene = scene
@@ -311,6 +313,10 @@ export class Officials {
     if (d.pool) {
       const lane = laneEscort(d, root.position, water.air)
       const near = gather(d, water)
+      // The lens looks over the judge's other shoulder on the way back, and at
+      // a static hold. On a phone held upright it goes by the way the athlete
+      // swims, on a wide screen by the half of the pool they are in.
+      this.aside = d.sta || (far ? direction(d) : root.position.z) < 0 ? -1 : 1
       if (far && !d.sta && near < .83) {
         // The lens swings back over these lanes on the way up. By then they
         // are out of the picture, and stay out until they come in again.
@@ -407,7 +413,7 @@ export class Officials {
     const [thumb, index] = rig.arms[1].fingers
     card.position.lerpVectors(thumb[2].to, index[2].to, .5)
     card.position.y += .40 * card.height * smooth(raise * 2)
-    card.rotation.set(-.12, .62, (1 - raise) * .9)
+    card.rotation.set(-.12, .62 * this.aside, (1 - raise) * .9)
     card.material = this.sea.mat(cardColours[d.card] ?? cardColours.white, .9, .7)
   }
 }
