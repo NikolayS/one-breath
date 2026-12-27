@@ -26,7 +26,7 @@ const shapes: Record<string, (v) => boolean> = {
   recovery: v => v === null || object(v),
 }
 for (const k of ['owned', 'equipped', 'completed', 'logs']) shapes[k] = Array.isArray
-for (const k of ['training', 'audioMix', 'surveys', 'sightings', 'podium', 'tune']) shapes[k] = object
+for (const k of ['training', 'audioMix', 'surveys', 'sightings', 'podium', 'tune', 'spent']) shapes[k] = object
 const readable = l => object(l) && Object.hasOwn(events, l.code) && !!sites[l.site] && typeof l.card === 'string'
 export function readSave(text: string | null) {
   if (text === null) return { saved: {}, damaged: false }
