@@ -15,7 +15,7 @@ The near edge of the shelf runs past the diver's hands. In the first version the
 
 The smallest colonies faded away ahead of the wall. They can now be seen farther across the shelf as the swimmer approaches it. They still grow from triangles on the reef. We counted 58 roots in the top 2.15 m on Low and 145 on High, up from 8 and 12. The upper limit is a visual check on this model. The real reef has no such specified boundary.
 
-Compare the [snorkeling photographs](https://www.revivendoviagens.com/2015/11/revivendo-fotografias-blue-hole-dahab.html) and [views at the Blue Hole](https://www.yogaapnea.com/post/el-mar-rojo-un-lugar-para-encontrar-paz-y-tranquilidad). We used the references for the change in colour and cover from the lip to the water beyond. The reef remains procedural. Small heads can still look angular and the crest is smoother than real coral.
+Compare the [snorkeling photographs](https://www.revivendoviagens.com/2015/11/revivendo-fotografias-blue-hole-dahab.html), [the shallow Blue Hole wall](https://www.snorkeling-report.com/spot/snorkeling-blue-hole-dahab/) and [regional Red Sea views](https://www.yogaapnea.com/post/el-mar-rojo-un-lugar-para-encontrar-paz-y-tranquilidad). We used the references for the change in colour and cover from the lip to the water beyond. The reef remains procedural. Small heads can still look angular and the crest is smoother than real coral.
 
 | A second look | Low | High |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ The final three columns of [the measurements](frames.csv) and the preceding tria
 
 ## Repeat the checks
 
-Use a face-down snorkel swim in daylight, with a side view. Start at the float, let the swimmer settle for 2.5 s, hold Swim for 13 s, then release and turn the view over the next five seconds. The exact camera coordinates and headings on the measured Low route are in the CSV. Repeat the approach in low light, return to the float and check the same line before and after release.
+Use a face-down snorkel swim in daylight, with a side view. Start at the float, let the swimmer settle for 2.5 s, hold Swim for 13 s and start to turn at 10.33 s. At release the heading reaches 1.438 radians. Reverse the turn over five seconds to finish at −2.712 radians. The exact camera coordinates and headings on the measured Low route are in the CSV. Repeat the approach in low light, return to the float and check the same line before and after release.
 
 ```sh
 bun qa/living-reef.ts 1 Low

@@ -1,0 +1,21 @@
+change,event,input,metric,trials_per_condition,before,after
+"Best at site limit","All four","Hold or coast","Wrong comfortable-repeat count at first 15 m best",8,8,0
+"Best at site limit","All four","Hold or coast","Early 20 m goal after switching site",8,5,0
+"Best at site limit","All four","Hold or coast","Goal changed after reload following a miss",8,6,0
+"Repeat countdown","CWT","Hold","Best on attempt 10 (m)",10,10,30
+"Repeat countdown","CWTB","Hold","Best on attempt 10 (m)",10,10,30
+"Repeat countdown","FIM","Hold","Best on attempt 10 (m)",10,10,30
+"Repeat countdown","CNF","Hold","Best on attempt 10 (m)",10,10,25
+"New target countdown","CWT","Hold","White cards in 50 attempts",50,49,50
+"New target countdown","CWT","Hold","Best on attempt 50 (m)",50,70,75
+"New target countdown","CWTB","Hold","White cards in 50 attempts",50,49,50
+"New target countdown","CWTB","Hold","Best on attempt 50 (m)",50,65,70
+"New target countdown","FIM","Hold","White cards in 50 attempts",50,49,50
+"New target countdown","FIM","Hold","Best on attempt 50 (m)",50,65,70
+"New target countdown","CNF","Hold","White cards in 50 attempts",50,49,50
+"New target countdown","CNF","Hold","Best on attempt 50 (m)",50,50,55
+"New target countdown","All four","Three strategies per event","White cards at matched first misses",12,0,12
+"All changes","CWT","Hold","Best on attempt 50 (m)",50,10,75
+"All changes","CWTB","Hold","Best on attempt 50 (m)",50,10,70
+"All changes","FIM","Hold","Best on attempt 50 (m)",50,10,70
+"All changes","CNF","Hold","Best on attempt 50 (m)",50,10,55

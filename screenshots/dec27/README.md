@@ -32,3 +32,15 @@ The [combined release](https://github.com/NikolayS/one-breath/commit/a0d8c868ec4
 
 - [Painting the island](painting/) compares the memory used at Molokini and Es Vedrà on the first visit and checks the resulting coastline.
 - [Conditions and references](conditions/) checks the camera page, weather and buoy data, regional guides and public links.
+
+## Training and recovery
+
+- [Progression across sites](career/) follows four disciplines from the first 10 m attempt through a change of location and a new best.
+
+## Looking back at the float
+
+- [Rope visibility on Low](line/) includes the turn, markers, grips, first-person and portrait controls, and paired render timings.
+
+## Ascent
+
+- [The final reach in Free Immersion](release/) compares the release and shoulder motion, including cases still under review.

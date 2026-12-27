@@ -1,0 +1,15 @@
+PASS typecheck
+PASS pull-timing
+PASS pulls
+PASS free-immersion
+PASS last-pulls
+PASS dive-line
+PASS entry
+PASS early-turn
+PASS plate-turn
+PASS tag-hand
+PASS plate
+PASS hands
+PASS unhurried-turns
+PASS stroke-quality
+PASS lanyard
