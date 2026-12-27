@@ -19,6 +19,8 @@ const cheek = [.77, .494, .362, 1]
 type Light = { name: string, site?: number, depth: number, dusk?: number, torch?: boolean, air?: boolean, shade?: boolean }
 const lights: Light[] = [
   { name: 'shade, in the air', depth: 0, air: true, shade: true }, { name: 'shade, 4 m', depth: 4, shade: true },
+  { name: 'Cove catch', site: 30, depth: 7, shade: true },
+  { name: 'Casino Point sweep', site: 39, depth: 8, shade: true },
   { name: 'day, 4 m', depth: 4 }, { name: 'day, 18 m', depth: 18 }, { name: 'day, green water', site: 31, depth: 6 },
   { name: 'dusk, 6 m', depth: 6, dusk: .5, site: 31 }, { name: 'night, 19 m', depth: 19, dusk: 1, site: 39 },
   { name: 'own torch', depth: 19, dusk: 1, site: 39, torch: true },

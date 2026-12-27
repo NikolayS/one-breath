@@ -707,6 +707,16 @@ void main(){
   vec4 colour;
   if(feature.x>.5)colour=complexion();
   else colour=vec4(wetsuit(),1.);
+  // Soft return from the open water along a forest edge. Apply the
+  // same exposure to the face and hands, before the camera path fades
+  // their contrast. Preserve the relative brightness of nails and folds.
+  if(kelpForest>.5 && sandyShelf<.5 && firstPerson<.5 && cameraPosition.y<0. && mirrorPass<.5){
+    float canopyLight=smoothstep(.35,2.,-P.y)*(1.-smoothstep(9.,19.,-P.y))*(1.-smoothstep(.0,.42,dusk));
+    float sleeve=fabric.g*(1.-ownSkin.a);
+    vec3 lift=vec3(.245,.34,.385)*ownSkin.a+vec3(.12,.27,.32)*sleeve;
+    float peak=max(colour.r,max(colour.g,colour.b));
+    colour.rgb+=colour.rgb*lift*canopyLight*(1.-smoothstep(.50,.94,peak));
+  }
   gl_FragColor=vec4(underLamps(fogMix(colour.rgb,P),colour.rgb),colour.a);
 }`
 
