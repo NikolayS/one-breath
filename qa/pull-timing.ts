@@ -24,8 +24,9 @@ const start = (target: number, who: Who, code = 'FIM', site = 1) => {
     perks: loadout(fresh(), events[code], sites[site]).perks })
   return { d, control: strokeControl(d) }
 }
-function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, label: string) => void, site = 1, turn = target) {
+function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, label: string) => void, site = 1, turn = target, rate = 1) {
   const { d, control } = start(target, who, 'FIM', site)
+  d.playRate = rate
   let asked: number = null, calls = 0
   let next = 2.2, cue = 0, lifted = 0, pulls = 0, glide = 0, speed = 0, frames = 0
   const count = { taps: 0, queued: 0, ignored: 0 }
@@ -38,8 +39,8 @@ function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, l
     assert(!(read?.label === 'Pull now' && d.liftedHome && d.up), 'Asks for a pull while the coach says to glide')
     // A call on the way up that the water answers first was up long enough to read.
     if (read?.label !== 'Pull now') {
-      if (asked != null && d.liftedHome) assert(d.t - asked > .49, target + ' m, ' + who + ', ' + style + ', ' + hz + ' Hz · Pull now flashed for ' +
-        (1000 * (d.t - asked)).toFixed(0) + ' ms before the lift')
+      if (asked != null && d.liftedHome) assert(d.t - asked > .49 * rate, target + ' m, ' + who + ', ' + style + ', ' + hz + ' Hz · Pull now flashed for ' +
+        (1000 * (d.t - asked) / rate).toFixed(0) + ' ms before the lift')
       asked = null
     } else if (d.up && asked == null) {
       asked = d.t
@@ -106,12 +107,14 @@ for (const [target, who, worth] of [[10, 'beginner', 3], [40, 'club', 5], [40, '
 }
 
 // Dives whose glide ripens just as the water takes over, on long and short taps,
-// by the cue, held, and after an early turn. One of them asked for a single frame.
-for (const [target, who, style, hz, site, turn] of [
+// by the cue, held, after an early turn, and at a faster game speed. One of them
+// asked for a single frame.
+for (const [target, who, style, hz, site, turn, rate] of [
   [35, 'club', 2, 120, 2], [60, 'experienced', 'cue', 120, 2], [30, 'club', 2.2, 60, 1], [60, 'experienced', 3, 60, 1],
   [60, 'experienced', 1.3, 60, 2], [35, 'club', .5, 60, 2], [35, 'club', 'hold', 60, 2], [40, 'club', 2.2, 60, 1, 22],
+  [60, 'experienced', 3, 60, 1, 60, 4], [35, 'club', 3, 60, 1, 35, 2], [35, 'experienced', 3, 60, 1, 35, 3],
 ] as const) {
-  const { calls } = swim(target, who, style, hz, undefined, site, turn)
+  const { calls } = swim(target, who, style, hz, undefined, site, turn, rate)
   // A held button and fast taps never glide. Every other way up is still called.
   assert(style === 'hold' || style === .5 ? !calls : calls > 1, target + ' m, ' + who + ', ' + style + ' · called ' + calls + ' times')
 }

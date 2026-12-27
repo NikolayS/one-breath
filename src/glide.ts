@@ -12,7 +12,7 @@ export function strokeControl(d) {
 // A swimmer in rhythm taps a little before the stroke has run out. Seconds of
 // the dive, so the same part of a stroke counts at any game speed.
 const early = .7
-// Seconds that a call for a pull has to stay up to be read and answered.
+// Seconds on the screen that a call for a pull needs to be read and answered.
 const answerable = .5
 
 class StrokeControl {
@@ -160,7 +160,7 @@ class StrokeControl {
     else if (this.rest != null) this.rest += dt
     if (!this.ripe(d)) this.calls = null
     // A glide only slows down, so the lift is at least this far away.
-    else this.calls ??= !d.up || !d.liftsAt(d.depth + answerable * d.v)
+    else this.calls ??= !d.up || !d.liftsAt(d.depth + answerable * (d.playRate || 1) * d.v)
     // The last warning is a new question. An older tap is no answer to it.
     if (d.returnCue === 2 && cue !== 2) this.tapped = null
     // During a freefall recovery the previous stroke can still park
