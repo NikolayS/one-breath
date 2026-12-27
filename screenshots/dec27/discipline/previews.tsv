@@ -1,0 +1,5059 @@
+code	site	target	elapsed_s
+CWTB	Dean’s Blue Hole	10	21.87
+CWTB	Dean’s Blue Hole	15	31.06
+CWTB	Dean’s Blue Hole	20	39.19
+CWTB	Dean’s Blue Hole	25	50.19
+CWTB	Dean’s Blue Hole	30	61.08
+CWTB	Dean’s Blue Hole	35	71.51
+CWTB	Dean’s Blue Hole	40	81.19
+CWTB	Dean’s Blue Hole	45	90.71
+CWTB	Dean’s Blue Hole	50	100.23
+CWTB	Dean’s Blue Hole	55	109.68
+CWTB	Dean’s Blue Hole	60	118.71
+CWTB	Dean’s Blue Hole	65	128.07
+CWTB	Dean’s Blue Hole	70	137.73
+CWTB	Dean’s Blue Hole	75	147.43
+CWTB	Dean’s Blue Hole	80	157.31
+CWTB	Dean’s Blue Hole	85	167.53
+CWTB	Dean’s Blue Hole	90	178.54
+CWTB	Dean’s Blue Hole	95	189.51
+CWTB	Dean’s Blue Hole	100	198.84
+CWTB	Dean’s Blue Hole	105	208.00
+CWTB	Dean’s Blue Hole	110	218.47
+CWTB	Dean’s Blue Hole	115	227.02
+CWTB	Dean’s Blue Hole	120	236.71
+CWTB	Dean’s Blue Hole	125	246.21
+CWTB	Dean’s Blue Hole	130	255.44
+CWTB	Dean’s Blue Hole	135	265.61
+CWTB	Dean’s Blue Hole	140	274.80
+CWTB	Dean’s Blue Hole	145	284.07
+CWTB	Dean’s Blue Hole	150	293.84
+CWTB	Blue Hole	10	22.30
+CWTB	Blue Hole	15	36.89
+CWTB	Blue Hole	20	45.47
+CWTB	Blue Hole	25	59.78
+CWTB	Blue Hole	30	73.01
+CWTB	Blue Hole	35	84.69
+CWTB	Blue Hole	40	96.12
+CWTB	Blue Hole	45	106.98
+CWTB	Blue Hole	50	117.74
+CWTB	Blue Hole	55	128.13
+CWTB	Blue Hole	60	138.73
+CWTB	Blue Hole	65	149.49
+CWTB	Blue Hole	70	160.07
+CWTB	Blue Hole	75	171.10
+CWTB	Blue Hole	80	182.33
+CWTB	Blue Hole	85	194.16
+CWTB	Blue Hole	90	206.81
+CWTB	Cenote Angelita	10	22.19
+CWTB	Cenote Angelita	15	36.47
+CWTB	Cenote Angelita	20	44.99
+CWTB	Cenote Angelita	25	59.01
+CWTB	Cenote Angelita	30	71.98
+CWTB	Cenote Angelita	35	86.16
+CWTB	Cenote Angelita	40	102.71
+CWTB	West Bay	10	22.26
+CWTB	West Bay	15	31.74
+CWTB	West Bay	20	40.03
+CWTB	West Bay	25	51.30
+CWTB	West Bay	30	62.68
+CWTB	West Bay	35	73.01
+CWTB	West Bay	40	83.22
+CWTB	West Bay	45	92.98
+CWTB	West Bay	50	102.44
+CWTB	West Bay	55	111.99
+CWTB	West Bay	60	121.48
+CWTB	West Bay	65	130.88
+CWTB	West Bay	70	140.71
+CWTB	West Bay	75	150.37
+CWTB	West Bay	80	160.67
+CWTB	West Bay	85	171.16
+CWTB	West Bay	90	181.79
+CWTB	West Bay	95	192.58
+CWTB	West Bay	100	202.69
+CWTB	West Bay	105	213.29
+CWTB	West Bay	110	221.89
+CWTB	West Bay	115	231.87
+CWTB	West Bay	120	242.08
+CWTB	West Bay	125	251.20
+CWTB	West Bay	130	260.74
+CWTB	West Bay	135	270.69
+CWTB	West Bay	140	280.44
+CWTB	West Bay	145	289.70
+CWTB	West Bay	150	299.43
+CWTB	Kalamata	10	22.16
+CWTB	Kalamata	15	30.90
+CWTB	Kalamata	20	39.10
+CWTB	Kalamata	25	49.58
+CWTB	Kalamata	30	59.88
+CWTB	Kalamata	35	69.67
+CWTB	Kalamata	40	79.18
+CWTB	Kalamata	45	88.60
+CWTB	Kalamata	50	97.88
+CWTB	Kalamata	55	107.06
+CWTB	Kalamata	60	116.13
+CWTB	Kalamata	65	125.54
+CWTB	Kalamata	70	134.92
+CWTB	Kalamata	75	144.71
+CWTB	Kalamata	80	154.93
+CWTB	Kalamata	85	165.93
+CWTB	Kalamata	90	176.93
+CWTB	Kalamata	95	188.10
+CWTB	Kalamata	100	198.48
+CWTB	Kalamata	105	208.38
+CWTB	Kalamata	110	218.57
+CWTB	Kalamata	115	228.58
+CWTB	Kalamata	120	238.63
+CWTB	Kalamata	125	248.73
+CWTB	Kalamata	130	258.32
+CWTB	Kalamata	135	268.20
+CWTB	Kalamata	140	278.11
+CWTB	Kalamata	145	287.91
+CWTB	Kalamata	150	298.41
+CWTB	Soufrière	10	22.09
+CWTB	Soufrière	15	31.42
+CWTB	Soufrière	20	39.67
+CWTB	Soufrière	25	50.81
+CWTB	Soufrière	30	61.98
+CWTB	Soufrière	35	72.38
+CWTB	Soufrière	40	82.40
+CWTB	Soufrière	45	92.08
+CWTB	Soufrière	50	101.62
+CWTB	Soufrière	55	110.83
+CWTB	Soufrière	60	120.42
+CWTB	Soufrière	65	129.89
+CWTB	Soufrière	70	139.16
+CWTB	Soufrière	75	149.23
+CWTB	Soufrière	80	159.30
+CWTB	Soufrière	85	169.86
+CWTB	Soufrière	90	180.32
+CWTB	Soufrière	95	190.94
+CWTB	Soufrière	100	201.32
+CWTB	Soufrière	105	210.52
+CWTB	Soufrière	110	220.00
+CWTB	Soufrière	115	230.74
+CWTB	Soufrière	120	239.18
+CWTB	Soufrière	125	248.94
+CWTB	Soufrière	130	259.44
+CWTB	Soufrière	135	267.90
+CWTB	Soufrière	140	277.56
+CWTB	Soufrière	145	288.01
+CWTB	Soufrière	150	297.11
+CWTB	Kaş	10	22.34
+CWTB	Kaş	15	31.18
+CWTB	Kaş	20	39.49
+CWTB	Kaş	25	50.10
+CWTB	Kaş	30	60.49
+CWTB	Kaş	35	70.54
+CWTB	Kaş	40	79.93
+CWTB	Kaş	45	89.37
+CWTB	Kaş	50	98.69
+CWTB	Kaş	55	107.92
+CWTB	Kaş	60	117.22
+CWTB	Kaş	65	126.53
+CWTB	Kaş	70	136.22
+CWTB	Kaş	75	146.23
+CWTB	Kaş	80	156.59
+CWTB	Kaş	85	167.24
+CWTB	Kaş	90	179.11
+CWTB	Kaş	95	190.20
+CWTB	Kaş	100	200.64
+CWTB	Kaş	105	210.54
+CWTB	Kaş	110	220.44
+CWTB	Kaş	115	230.34
+CWTB	Kaş	120	240.27
+CWTB	Kaş	125	250.30
+CWTB	Kaş	130	260.79
+CWTB	Panglao	10	22.34
+CWTB	Panglao	15	31.89
+CWTB	Panglao	20	40.24
+CWTB	Panglao	25	51.58
+CWTB	Panglao	30	63.08
+CWTB	Panglao	35	73.37
+CWTB	Panglao	40	83.61
+CWTB	Panglao	45	93.41
+CWTB	Panglao	50	102.92
+CWTB	Panglao	55	112.71
+CWTB	Panglao	60	122.02
+CWTB	Panglao	65	131.54
+CWTB	Panglao	70	141.62
+CWTB	Panglao	75	151.16
+CWTB	Panglao	80	161.30
+CWTB	Panglao	85	171.92
+CWTB	Panglao	90	182.69
+CWTB	Panglao	95	193.24
+CWTB	Panglao	100	203.60
+CWTB	Panglao	105	213.68
+CWTB	Panglao	110	223.72
+CWTB	Panglao	115	232.71
+CWTB	Panglao	120	242.66
+CWTB	Panglao	125	253.47
+CWTB	Panglao	130	261.71
+CWTB	Panglao	135	271.67
+CWTB	Panglao	140	282.12
+CWTB	Panglao	145	291.84
+CWTB	Panglao	150	300.62
+CWTB	Lighthouse Bay	10	22.33
+CWTB	Lighthouse Bay	15	36.99
+CWTB	Lighthouse Bay	20	45.57
+CWTB	Lighthouse Bay	25	59.94
+CWTB	Lighthouse Bay	30	73.22
+CWTB	Lighthouse Bay	35	84.93
+CWTB	Lighthouse Bay	40	96.44
+CWTB	Camotes Islands	10	21.99
+CWTB	Camotes Islands	15	31.26
+CWTB	Camotes Islands	20	39.47
+CWTB	Camotes Islands	25	50.56
+CWTB	Camotes Islands	30	61.60
+CWTB	Camotes Islands	35	72.03
+CWTB	Camotes Islands	40	81.91
+CWTB	Camotes Islands	45	91.52
+CWTB	Camotes Islands	50	101.10
+CWTB	Camotes Islands	55	110.34
+CWTB	Camotes Islands	60	119.69
+CWTB	Camotes Islands	65	129.14
+CWTB	Camotes Islands	70	138.58
+CWTB	Camotes Islands	75	148.32
+CWTB	Camotes Islands	80	158.84
+CWTB	Camotes Islands	85	169.20
+CWTB	Camotes Islands	90	180.06
+CWTB	Camotes Islands	95	190.19
+CWTB	Camotes Islands	100	200.98
+CWTB	Camotes Islands	105	209.24
+CWTB	Camotes Islands	110	219.33
+CWTB	Camotes Islands	115	228.79
+CWTB	Camotes Islands	120	237.97
+CWTB	Camotes Islands	125	248.36
+CWTB	Camotes Islands	130	257.54
+CWTB	Camotes Islands	135	266.90
+CWTB	Camotes Islands	140	276.68
+CWTB	Camotes Islands	145	286.13
+CWTB	Camotes Islands	150	295.43
+CWTB	Larnaca	10	22.03
+CWTB	Larnaca	15	31.32
+CWTB	Larnaca	20	39.56
+CWTB	Larnaca	25	50.66
+CWTB	Larnaca	30	61.76
+CWTB	Larnaca	35	72.17
+CWTB	Larnaca	40	82.11
+CWTB	Larnaca	45	91.76
+CWTB	Larnaca	50	101.32
+CWTB	Larnaca	55	110.56
+CWTB	Larnaca	60	120.00
+CWTB	Larnaca	65	129.47
+CWTB	Larnaca	70	138.79
+CWTB	Larnaca	75	148.69
+CWTB	Larnaca	80	158.92
+CWTB	Larnaca	85	169.70
+CWTB	Larnaca	90	180.10
+CWTB	Larnaca	95	190.61
+CWTB	Larnaca	100	200.89
+CWTB	Larnaca	105	209.60
+CWTB	Larnaca	110	219.69
+CWTB	Larnaca	115	229.54
+CWTB	Larnaca	120	238.53
+CWTB	Larnaca	125	248.40
+CWTB	Larnaca	130	258.38
+CWTB	Larnaca	135	267.18
+CWTB	Larnaca	140	277.21
+CWTB	Larnaca	145	287.14
+CWTB	Laguna de Apoyo	10	20.69
+CWTB	Laguna de Apoyo	15	28.29
+CWTB	Laguna de Apoyo	20	35.94
+CWTB	Laguna de Apoyo	25	45.24
+CWTB	Laguna de Apoyo	30	54.60
+CWTB	Laguna de Apoyo	35	63.54
+CWTB	Laguna de Apoyo	40	72.69
+CWTB	Laguna de Apoyo	45	81.41
+CWTB	Laguna de Apoyo	50	90.27
+CWTB	Laguna de Apoyo	55	99.21
+CWTB	Laguna de Apoyo	60	108.02
+CWTB	Laguna de Apoyo	65	117.00
+CWTB	Laguna de Apoyo	70	126.10
+CWTB	Laguna de Apoyo	75	135.71
+CWTB	Laguna de Apoyo	80	145.53
+CWTB	Laguna de Apoyo	85	156.62
+CWTB	Laguna de Apoyo	90	167.10
+CWTB	Laguna de Apoyo	95	178.31
+CWTB	Laguna de Apoyo	100	188.14
+CWTB	Laguna de Apoyo	105	197.88
+CWTB	Laguna de Apoyo	110	207.41
+CWTB	Laguna de Apoyo	115	217.36
+CWTB	Laguna de Apoyo	120	227.14
+CWTB	Laguna de Apoyo	125	236.58
+CWTB	Laguna de Apoyo	130	245.87
+CWTB	Laguna de Apoyo	135	255.54
+CWTB	Laguna de Apoyo	140	265.23
+CWTB	Laguna de Apoyo	145	274.69
+CWTB	Laguna de Apoyo	150	284.41
+CWTB	San Andrés	10	22.31
+CWTB	San Andrés	15	31.86
+CWTB	San Andrés	20	40.14
+CWTB	San Andrés	25	51.47
+CWTB	San Andrés	30	62.90
+CWTB	San Andrés	35	73.23
+CWTB	San Andrés	40	83.46
+CWTB	San Andrés	45	93.27
+CWTB	San Andrés	50	102.73
+CWTB	San Andrés	55	112.43
+CWTB	San Andrés	60	121.80
+CWTB	San Andrés	65	131.24
+CWTB	San Andrés	70	141.36
+CWTB	San Andrés	75	150.78
+CWTB	San Andrés	80	160.97
+CWTB	San Andrés	85	171.51
+CWTB	San Andrés	90	182.22
+CWTB	San Andrés	95	192.93
+CWTB	San Andrés	100	203.36
+CWTB	San Andrés	105	213.21
+CWTB	San Andrés	110	222.97
+CWTB	San Andrés	115	232.19
+CWTB	San Andrés	120	242.60
+CWTB	San Andrés	125	252.52
+CWTB	San Andrés	130	261.41
+CWTB	San Andrés	135	271.43
+CWTB	San Andrés	140	281.90
+CWTB	San Andrés	145	290.83
+CWTB	San Andrés	150	300.28
+CWTB	Cebu	10	22.21
+CWTB	Cebu	15	31.68
+CWTB	Cebu	20	39.97
+CWTB	Cebu	25	51.19
+CWTB	Cebu	30	62.51
+CWTB	Cebu	35	72.88
+CWTB	Cebu	40	83.04
+CWTB	Cebu	45	92.78
+CWTB	Cebu	50	102.27
+CWTB	Cebu	55	111.69
+CWTB	Cebu	60	121.28
+CWTB	Cebu	65	130.64
+CWTB	Cebu	70	140.36
+CWTB	Cebu	75	150.13
+CWTB	Cebu	80	160.44
+CWTB	Cebu	85	170.94
+CWTB	Cebu	90	181.60
+CWTB	Cebu	95	192.20
+CWTB	Cebu	100	202.19
+CWTB	Cebu	105	213.11
+CWTB	Cebu	110	221.50
+CWTB	Cebu	115	231.41
+CWTB	Cebu	120	241.79
+CWTB	Cebu	125	250.40
+CWTB	Cebu	130	260.16
+CWTB	Cebu	135	270.98
+CWTB	Cebu	140	279.50
+CWTB	Cebu	145	289.00
+CWTB	Cebu	150	299.16
+CWTB	Y-40 The Deep Joy	10	22.19
+CWTB	Y-40 The Deep Joy	15	36.47
+CWTB	Y-40 The Deep Joy	20	44.99
+CWTB	Y-40 The Deep Joy	25	59.01
+CWTB	Y-40 The Deep Joy	30	71.98
+CWTB	Y-40 The Deep Joy	35	83.72
+CWTB	Y-40 The Deep Joy	40	94.61
+CWTB	Deep Dive Dubai	10	22.19
+CWTB	Deep Dive Dubai	15	36.47
+CWTB	Deep Dive Dubai	20	44.99
+CWTB	Deep Dive Dubai	25	59.01
+CWTB	Deep Dive Dubai	30	71.98
+CWTB	Deep Dive Dubai	35	83.72
+CWTB	Deep Dive Dubai	40	94.61
+CWTB	Deep Dive Dubai	45	105.52
+CWTB	Deep Dive Dubai	50	116.08
+CWTB	Deep Dive Dubai	55	126.72
+CWTB	Deepspot	10	22.19
+CWTB	Deepspot	15	36.47
+CWTB	Deepspot	20	44.99
+CWTB	Deepspot	25	59.01
+CWTB	Deepspot	30	71.98
+CWTB	Deepspot	35	83.72
+CWTB	Deepspot	40	94.61
+CWTB	Nemo 33	10	22.19
+CWTB	Nemo 33	15	36.47
+CWTB	Nemo 33	20	44.99
+CWTB	Nemo 33	25	59.01
+CWTB	Nemo 33	30	71.98
+CWTB	Lake Garda	10	22.22
+CWTB	Lake Garda	15	30.83
+CWTB	Lake Garda	20	39.00
+CWTB	Lake Garda	25	49.43
+CWTB	Lake Garda	30	59.74
+CWTB	Lake Garda	35	69.46
+CWTB	Lake Garda	40	79.10
+CWTB	Lake Garda	45	88.48
+CWTB	Lake Garda	50	97.64
+CWTB	Lake Garda	55	106.80
+CWTB	Lake Garda	60	116.01
+CWTB	Lake Garda	65	125.17
+CWTB	Lake Garda	70	134.67
+CWTB	Lake Garda	75	144.51
+CWTB	Lake Garda	80	154.56
+CWTB	Lake Garda	85	165.74
+CWTB	Lake Garda	90	176.32
+CWTB	Lake Garda	95	187.89
+CWTB	Lake Garda	100	197.94
+CWTB	Lake Taupō	10	22.33
+CWTB	Lake Taupō	15	36.89
+CWTB	Lake Taupō	20	45.47
+CWTB	Lake Taupō	25	59.79
+CWTB	Lake Taupō	30	73.06
+CWTB	Lake Taupō	35	84.86
+CWTB	Lake Taupō	40	96.02
+CWTB	Lake Taupō	45	106.84
+CWTB	Lake Taupō	50	117.64
+CWTB	Lake Taupō	55	128.41
+CWTB	Lake Taupō	60	138.94
+CWTB	Lake Taupō	65	149.50
+CWTB	Lake Taupō	70	160.37
+CWTB	Lake Taupō	75	171.19
+CWTB	Lake Taupō	80	182.47
+CWTB	Barracuda Lake	10	22.19
+CWTB	Barracuda Lake	15	36.47
+CWTB	Barracuda Lake	20	44.99
+CWTB	Barracuda Lake	25	59.01
+CWTB	Barracuda Lake	30	71.98
+CWTB	Villefranche	10	22.31
+CWTB	Villefranche	15	31.16
+CWTB	Villefranche	20	39.44
+CWTB	Villefranche	25	50.06
+CWTB	Villefranche	30	60.43
+CWTB	Villefranche	35	70.46
+CWTB	Villefranche	40	79.84
+CWTB	Villefranche	45	89.30
+CWTB	Villefranche	50	98.61
+CWTB	Villefranche	55	107.82
+CWTB	Villefranche	60	117.09
+CWTB	Villefranche	65	126.41
+CWTB	Villefranche	70	136.04
+CWTB	Villefranche	75	146.06
+CWTB	Villefranche	80	156.37
+CWTB	Villefranche	85	167.18
+CWTB	Villefranche	90	178.96
+CWTB	Villefranche	95	189.84
+CWTB	Villefranche	100	200.58
+CWTB	Villefranche	105	210.58
+CWTB	Villefranche	110	220.42
+CWTB	Villefranche	115	230.29
+CWTB	Villefranche	120	240.19
+CWTB	Villefranche	125	250.06
+CWTB	Villefranche	130	260.28
+CWTB	Limassol	10	22.09
+CWTB	Limassol	15	31.42
+CWTB	Limassol	20	39.67
+CWTB	Limassol	25	50.81
+CWTB	Limassol	30	61.98
+CWTB	Limassol	35	72.38
+CWTB	Limassol	40	82.40
+CWTB	Limassol	45	92.08
+CWTB	Limassol	50	101.62
+CWTB	Limassol	55	110.83
+CWTB	Limassol	60	120.42
+CWTB	Limassol	65	129.89
+CWTB	Limassol	70	139.16
+CWTB	Limassol	75	149.23
+CWTB	Limassol	80	159.30
+CWTB	Limassol	85	169.86
+CWTB	Limassol	90	180.32
+CWTB	Limassol	95	190.94
+CWTB	Limassol	100	201.32
+CWTB	Limassol	105	210.52
+CWTB	Limassol	110	220.00
+CWTB	Limassol	115	230.74
+CWTB	Limassol	120	239.18
+CWTB	Limassol	125	248.94
+CWTB	Limassol	130	259.44
+CWTB	Limassol	135	267.90
+CWTB	Limassol	140	277.56
+CWTB	Limassol	145	288.01
+CWTB	Sharm El Sheikh	10	22.11
+CWTB	Sharm El Sheikh	15	31.49
+CWTB	Sharm El Sheikh	20	39.76
+CWTB	Sharm El Sheikh	25	50.91
+CWTB	Sharm El Sheikh	30	62.13
+CWTB	Sharm El Sheikh	35	72.50
+CWTB	Sharm El Sheikh	40	82.58
+CWTB	Sharm El Sheikh	45	92.29
+CWTB	Sharm El Sheikh	50	101.81
+CWTB	Sharm El Sheikh	55	111.07
+CWTB	Sharm El Sheikh	60	120.72
+CWTB	Sharm El Sheikh	65	130.12
+CWTB	Sharm El Sheikh	70	139.48
+CWTB	Sharm El Sheikh	75	149.54
+CWTB	Sharm El Sheikh	80	159.70
+CWTB	Sharm El Sheikh	85	170.21
+CWTB	Sharm El Sheikh	90	180.72
+CWTB	Sharm El Sheikh	95	191.11
+CWTB	Sharm El Sheikh	100	201.68
+CWTB	Sharm El Sheikh	105	211.23
+CWTB	Sharm El Sheikh	110	220.41
+CWTB	Sharm El Sheikh	115	230.89
+CWTB	Sharm El Sheikh	120	239.89
+CWTB	Sharm El Sheikh	125	249.46
+CWTB	Sharm El Sheikh	130	259.43
+CWTB	Sharm El Sheikh	135	268.82
+CWTB	Sharm El Sheikh	140	278.21
+CWTB	Sharm El Sheikh	145	287.96
+CWTB	Sharm El Sheikh	150	298.08
+CWTB	Bonaire	10	22.34
+CWTB	Bonaire	15	31.89
+CWTB	Bonaire	20	40.24
+CWTB	Bonaire	25	51.58
+CWTB	Bonaire	30	63.08
+CWTB	Bonaire	35	73.37
+CWTB	Bonaire	40	83.61
+CWTB	Bonaire	45	93.41
+CWTB	Bonaire	50	102.92
+CWTB	Bonaire	55	112.71
+CWTB	Bonaire	60	122.02
+CWTB	Bonaire	65	131.54
+CWTB	Bonaire	70	141.62
+CWTB	Bonaire	75	151.16
+CWTB	Bonaire	80	161.30
+CWTB	Bonaire	85	171.92
+CWTB	Bonaire	90	182.69
+CWTB	Bonaire	95	193.24
+CWTB	Bonaire	100	203.60
+CWTB	Tenerife	10	22.51
+CWTB	Tenerife	15	31.48
+CWTB	Tenerife	20	39.81
+CWTB	Tenerife	25	50.62
+CWTB	Tenerife	30	61.12
+CWTB	Tenerife	35	71.28
+CWTB	Tenerife	40	80.80
+CWTB	Tenerife	45	90.23
+CWTB	Tenerife	50	99.61
+CWTB	Tenerife	55	109.06
+CWTB	Tenerife	60	118.41
+CWTB	Tenerife	65	127.89
+CWTB	Tenerife	70	137.51
+CWTB	Tenerife	75	147.66
+CWTB	Tenerife	80	158.07
+CWTB	Tenerife	85	168.72
+CWTB	Tenerife	90	180.32
+CWTB	Tenerife	95	191.79
+CWTB	Tenerife	100	202.27
+CWTB	Tenerife	105	212.23
+CWTB	Tenerife	110	222.43
+CWTB	Tenerife	115	233.04
+CWTB	Tenerife	120	243.16
+CWTB	Dwejra	10	22.21
+CWTB	Dwejra	15	36.62
+CWTB	Amed	10	22.40
+CWTB	Amed	15	37.16
+CWTB	Amed	20	45.76
+CWTB	Amed	25	60.21
+CWTB	Amed	30	73.54
+CWTB	Amed	35	85.30
+CWTB	Amed	40	96.89
+CWTB	Amed	45	107.87
+CWTB	Koh Tao	10	22.32
+CWTB	Koh Tao	15	36.94
+CWTB	Koh Tao	20	45.53
+CWTB	Koh Tao	25	59.83
+CWTB	Koh Tao	30	73.12
+CWTB	Koh Tao	35	84.81
+CWTB	La Jolla Cove	10	22.32
+CWTB	La Jolla Cove	15	36.94
+CWTB	La Jolla Shores	10	22.51
+CWTB	La Jolla Shores	15	37.48
+CWTB	La Jolla Shores	20	46.11
+CWTB	La Jolla Shores	25	60.74
+CWTB	La Jolla Shores	30	74.20
+CWTB	La Jolla Shores	35	86.10
+CWTB	La Jolla Shores	40	97.70
+CWTB	La Jolla Shores	45	108.78
+CWTB	La Jolla Shores	50	119.42
+CWTB	La Jolla Shores	55	130.43
+CWTB	La Jolla Shores	60	141.13
+CWTB	La Jolla Shores	65	151.60
+CWTB	Blue Grotto	10	22.19
+CWTB	Devil’s Den	10	22.19
+CWTB	Devil’s Den	15	36.47
+CWTB	Spiegel Grove	10	22.61
+CWTB	Spiegel Grove	15	37.81
+CWTB	Spiegel Grove	20	46.46
+CWTB	Spiegel Grove	25	61.29
+CWTB	Spiegel Grove	30	74.84
+CWTB	Spiegel Grove	35	86.94
+CWTB	Cenote El Pit	10	22.19
+CWTB	Cenote El Pit	15	32.39
+CWTB	Cenote El Pit	20	43.36
+CWTB	Cenote El Pit	25	59.37
+CWTB	Cenote El Pit	30	75.33
+CWTB	Cenote Carwash	10	22.19
+CWTB	Cenote Zapote	10	22.19
+CWTB	Cenote Zapote	15	36.47
+CWTB	Cenote Zapote	20	44.99
+CWTB	Cenote Zapote	25	59.01
+CWTB	Cenote Zapote	30	71.98
+CWTB	Cenote Zapote	35	83.72
+CWTB	Cenote Kin Ha	10	22.19
+CWTB	Cenote Kin Ha	15	36.47
+CWTB	Cenote Kin Ha	20	44.99
+CWTB	Cenote Kin Ha	25	59.01
+CWTB	Casino Point	10	22.27
+CWTB	Casino Point	15	36.79
+CWTB	Casino Point	20	45.34
+CWTB	Molokini Crater	10	22.43
+CWTB	Molokini Crater	15	37.27
+CWTB	Molokini Crater	20	45.86
+CWTB	Molokini Crater	25	60.39
+CWTB	Molokini Crater	30	73.78
+CWTB	Molokini Crater	35	85.57
+CWTB	Molokini Crater	40	97.16
+CWTB	Molokini Crater	45	108.17
+CWTB	Molokini Crater	50	118.79
+CWTB	Molokini Crater	55	129.64
+CWTB	Molokini Crater	60	140.18
+CWTB	Kealakekua Bay	10	22.30
+CWTB	Kealakekua Bay	15	36.89
+CWTB	Kealakekua Bay	20	45.47
+CWTB	Kealakekua Bay	25	59.78
+CWTB	Kealakekua Bay	30	73.01
+CWTB	Kealakekua Bay	35	84.69
+CWTB	Kealakekua Bay	40	96.12
+CWTB	Great Blue Hole	10	22.27
+CWTB	Great Blue Hole	15	36.79
+CWTB	Great Blue Hole	20	45.34
+CWTB	Great Blue Hole	25	59.60
+CWTB	Great Blue Hole	30	72.79
+CWTB	Great Blue Hole	35	84.44
+CWTB	Great Blue Hole	40	95.81
+CWTB	Great Blue Hole	45	106.60
+CWTB	Great Blue Hole	50	117.40
+CWTB	Great Blue Hole	55	127.73
+CWTB	Great Blue Hole	60	138.43
+CWTB	Great Blue Hole	65	148.98
+CWTB	Great Blue Hole	70	159.59
+CWTB	Great Blue Hole	75	170.78
+CWTB	Great Blue Hole	80	181.88
+CWTB	Great Blue Hole	85	193.70
+CWTB	Great Blue Hole	90	206.58
+CWTB	Manta Point	10	22.54
+CWTB	Manta Point	15	37.59
+CWTB	Manta Point	20	46.21
+CWTB	Moalboal	10	22.46
+CWTB	Moalboal	15	37.32
+CWTB	Moalboal	20	45.92
+CWTB	Moalboal	25	60.47
+CWTB	Moalboal	30	73.88
+CWTB	Moalboal	35	85.70
+CWTB	Moalboal	40	97.30
+CWTB	Moalboal	45	108.33
+CWTB	Shark Reef	10	22.66
+CWTB	Shark Reef	15	37.93
+CWTB	Shark Reef	20	46.57
+CWTB	Shark Reef	25	61.50
+CWTB	Shark Reef	30	75.06
+CWTB	Shark Reef	35	87.27
+CWTB	Shark Reef	40	98.77
+CWTB	Shark Reef	45	109.91
+CWTB	Shark Reef	50	121.02
+CWTB	Shark Reef	55	131.74
+CWTB	Shark Reef	60	142.59
+CWTB	Shark Reef	65	153.69
+CWTB	Blue Corner	10	22.77
+CWTB	Blue Corner	15	38.26
+CWTB	Blue Corner	20	46.98
+CWTB	Blue Corner	25	62.19
+CWTB	Blue Corner	30	75.84
+CWTB	Blue Corner	35	88.32
+CWTB	Blue Corner	40	99.78
+CWTB	Blue Corner	45	111.03
+CWTB	Blue Corner	50	122.37
+CWTB	Blue Corner	55	133.09
+CWTB	Blue Corner	60	143.96
+CWTB	Cabo Pulmo	10	22.49
+CWTB	Cabo Pulmo	15	37.42
+CWTB	Cabo Pulmo	20	46.04
+CWTB	Cabo Pulmo	25	60.64
+CWTB	Cabo Pulmo	30	74.10
+CWTB	Cygnus C-41	10	22.19
+CWTB	Cygnus C-41	15	36.47
+CWTB	Cygnus C-41	20	44.99
+CWTB	Cygnus C-41	25	59.01
+CWTB	Cygnus C-41	30	71.98
+CWTB	Cygnus C-41	35	83.72
+CWTB	Rucker Park SSR	10	22.19
+CWTB	X·Water	10	22.19
+CWTB	X·Water	15	36.47
+CWTB	X·Water	20	44.99
+CWTB	X·Water	25	59.01
+CWTB	X·Water	30	71.98
+CWTB	X·Water	35	83.72
+CWTB	X·Water	40	94.61
+CWTB	DiveHub 46	10	22.19
+CWTB	DiveHub 46	15	36.47
+CWTB	DiveHub 46	20	44.99
+CWTB	DiveHub 46	25	59.01
+CWTB	DiveHub 46	30	71.98
+CWTB	DiveHub 46	35	83.72
+CWTB	DiveHub 46	40	94.61
+CWTB	Deep Station	10	22.19
+CWTB	Deep Station	15	36.47
+CWTB	Deep Station	20	44.99
+CWTB	Deep Station	25	59.01
+CWTB	Deep Station	30	71.98
+CWTB	Paradive 35	10	22.19
+CWTB	Paradive 35	15	36.47
+CWTB	Paradive 35	20	44.99
+CWTB	Paradive 35	25	59.01
+CWTB	Paradive 35	30	71.98
+CWTB	K-26	10	22.19
+CWTB	K-26	15	36.47
+CWTB	K-26	20	44.99
+CWTB	Divecube	10	22.19
+CWTB	Divecube	15	36.47
+CWTB	dive4life	10	22.19
+CWTB	dive4life	15	36.47
+CWTB	NEMO33 Genève	10	22.19
+CWTB	NEMO33 Genève	15	36.47
+CWTB	YoBuceo	10	22.19
+CWTB	YoBuceo	15	36.47
+CWTB	Espace Plongée	10	22.19
+CWTB	Espace Plongée	15	36.47
+CWTB	Aqua 92	10	22.19
+CWTB	Aqua 92	15	36.47
+CWTB	Abysséa	10	22.19
+CWTB	Abysséa	15	36.47
+CWTB	Dijon Olympique	10	22.19
+CWTB	Dijon Olympique	15	36.47
+CWTB	Conflans	10	22.19
+CWTB	Conflans	15	36.47
+CWTB	TODI	5	11.08
+CWTB	monte mare	5	11.08
+CWTB	Just Diving Shenzhen	10	22.19
+CWTB	Just Diving Shenzhen	15	36.47
+CWTB	Just Diving Shenzhen	20	44.99
+CWTB	Just Diving Shenzhen	25	59.01
+CWTB	Just Diving Shenzhen	30	71.98
+CWTB	A30	10	22.19
+CWTB	A30	15	36.47
+CWTB	A30	20	44.99
+CWTB	A30	25	59.01
+CWTB	Just Diving Beijing	10	22.19
+CWTB	KUNKUN	10	22.19
+CWTB	KUNKUN	15	36.47
+CWTB	Children’s Pool · Offshore	10	22.43
+CWTB	Es Vedrà	10	22.54
+CWTB	Es Vedrà	15	37.59
+CWTB	Es Vedrà	20	46.21
+CWTB	Es Vedrà	25	60.93
+CWTB	Es Vedrà	30	74.43
+CWTB	Es Vedrà	35	86.40
+CWTB	Es Vedrà	40	97.96
+CWTB	Es Vedrà	45	109.08
+CWTB	Es Vedrà	50	119.79
+CWTB	Es Vedrà	55	130.81
+CWT	Dean’s Blue Hole	10	20.56
+CWT	Dean’s Blue Hole	15	28.87
+CWT	Dean’s Blue Hole	20	36.53
+CWT	Dean’s Blue Hole	25	46.93
+CWT	Dean’s Blue Hole	30	56.89
+CWT	Dean’s Blue Hole	35	66.59
+CWT	Dean’s Blue Hole	40	76.43
+CWT	Dean’s Blue Hole	45	84.86
+CWT	Dean’s Blue Hole	50	94.40
+CWT	Dean’s Blue Hole	55	102.61
+CWT	Dean’s Blue Hole	60	111.60
+CWT	Dean’s Blue Hole	65	120.18
+CWT	Dean’s Blue Hole	70	129.31
+CWT	Dean’s Blue Hole	75	138.16
+CWT	Dean’s Blue Hole	80	147.11
+CWT	Dean’s Blue Hole	85	157.31
+CWT	Dean’s Blue Hole	90	167.00
+CWT	Dean’s Blue Hole	95	176.99
+CWT	Dean’s Blue Hole	100	185.68
+CWT	Dean’s Blue Hole	105	195.59
+CWT	Dean’s Blue Hole	110	204.26
+CWT	Dean’s Blue Hole	115	211.93
+CWT	Dean’s Blue Hole	120	221.73
+CWT	Dean’s Blue Hole	125	230.70
+CWT	Dean’s Blue Hole	130	238.22
+CWT	Dean’s Blue Hole	135	248.11
+CWT	Dean’s Blue Hole	140	256.79
+CWT	Dean’s Blue Hole	145	264.52
+CWT	Dean’s Blue Hole	150	274.71
+CWT	Blue Hole	10	20.88
+CWT	Blue Hole	15	34.38
+CWT	Blue Hole	20	42.28
+CWT	Blue Hole	25	55.13
+CWT	Blue Hole	30	68.07
+CWT	Blue Hole	35	78.86
+CWT	Blue Hole	40	90.04
+CWT	Blue Hole	45	100.40
+CWT	Blue Hole	50	110.28
+CWT	Blue Hole	55	120.16
+CWT	Blue Hole	60	130.06
+CWT	Blue Hole	65	139.82
+CWT	Blue Hole	70	149.27
+CWT	Blue Hole	75	159.73
+CWT	Blue Hole	80	170.06
+CWT	Blue Hole	85	181.99
+CWT	Blue Hole	90	192.76
+CWT	Cenote Angelita	10	20.81
+CWT	Cenote Angelita	15	34.10
+CWT	Cenote Angelita	20	42.00
+CWT	Cenote Angelita	25	54.68
+CWT	Cenote Angelita	30	67.28
+CWT	Cenote Angelita	35	80.99
+CWT	Cenote Angelita	40	97.21
+CWT	West Bay	10	20.88
+CWT	West Bay	15	29.41
+CWT	West Bay	20	37.20
+CWT	West Bay	25	47.80
+CWT	West Bay	30	58.02
+CWT	West Bay	35	68.17
+CWT	West Bay	40	78.02
+CWT	West Bay	45	86.79
+CWT	West Bay	50	96.20
+CWT	West Bay	55	105.07
+CWT	West Bay	60	113.51
+CWT	West Bay	65	123.02
+CWT	West Bay	70	131.71
+CWT	West Bay	75	141.73
+CWT	West Bay	80	149.97
+CWT	West Bay	85	161.68
+CWT	West Bay	90	169.61
+CWT	West Bay	95	180.54
+CWT	West Bay	100	190.24
+CWT	West Bay	105	198.99
+CWT	West Bay	110	207.28
+CWT	West Bay	115	217.17
+CWT	West Bay	120	225.43
+CWT	West Bay	125	234.14
+CWT	West Bay	130	244.38
+CWT	West Bay	135	251.70
+CWT	West Bay	140	260.97
+CWT	West Bay	145	271.91
+CWT	West Bay	150	278.39
+CWT	Kalamata	10	20.76
+CWT	Kalamata	15	28.51
+CWT	Kalamata	20	35.60
+CWT	Kalamata	25	45.70
+CWT	Kalamata	30	55.53
+CWT	Kalamata	35	64.83
+CWT	Kalamata	40	73.34
+CWT	Kalamata	45	82.40
+CWT	Kalamata	50	91.23
+CWT	Kalamata	55	99.48
+CWT	Kalamata	60	107.69
+CWT	Kalamata	65	116.23
+CWT	Kalamata	70	125.02
+CWT	Kalamata	75	134.32
+CWT	Kalamata	80	143.12
+CWT	Kalamata	85	153.58
+CWT	Kalamata	90	163.63
+CWT	Kalamata	95	175.18
+CWT	Kalamata	100	183.09
+CWT	Kalamata	105	192.42
+CWT	Kalamata	110	200.92
+CWT	Kalamata	115	209.96
+CWT	Kalamata	120	218.32
+CWT	Kalamata	125	228.00
+CWT	Kalamata	130	236.03
+CWT	Kalamata	135	246.00
+CWT	Kalamata	140	254.34
+CWT	Kalamata	145	263.01
+CWT	Kalamata	150	272.46
+CWT	Soufrière	10	20.73
+CWT	Soufrière	15	29.20
+CWT	Soufrière	20	36.90
+CWT	Soufrière	25	47.40
+CWT	Soufrière	30	57.51
+CWT	Soufrière	35	67.48
+CWT	Soufrière	40	77.32
+CWT	Soufrière	45	85.93
+CWT	Soufrière	50	95.48
+CWT	Soufrière	55	103.98
+CWT	Soufrière	60	112.66
+CWT	Soufrière	65	121.81
+CWT	Soufrière	70	130.76
+CWT	Soufrière	75	140.17
+CWT	Soufrière	80	148.56
+CWT	Soufrière	85	159.89
+CWT	Soufrière	90	168.30
+CWT	Soufrière	95	178.89
+CWT	Soufrière	100	188.11
+CWT	Soufrière	105	199.09
+CWT	Soufrière	110	205.40
+CWT	Soufrière	115	214.69
+CWT	Soufrière	120	225.68
+CWT	Soufrière	125	231.92
+CWT	Soufrière	130	241.23
+CWT	Soufrière	135	251.44
+CWT	Soufrière	140	258.46
+CWT	Soufrière	145	268.24
+CWT	Soufrière	150	276.89
+CWT	Kaş	10	20.91
+CWT	Kaş	15	28.77
+CWT	Kaş	20	35.87
+CWT	Kaş	25	46.13
+CWT	Kaş	30	55.94
+CWT	Kaş	35	65.48
+CWT	Kaş	40	74.01
+CWT	Kaş	45	82.97
+CWT	Kaş	50	92.00
+CWT	Kaş	55	100.50
+CWT	Kaş	60	108.76
+CWT	Kaş	65	117.06
+CWT	Kaş	70	126.29
+CWT	Kaş	75	135.88
+CWT	Kaş	80	144.60
+CWT	Kaş	85	154.29
+CWT	Kaş	90	165.13
+CWT	Kaş	95	175.22
+CWT	Kaş	100	185.12
+CWT	Kaş	105	193.38
+CWT	Kaş	110	202.67
+CWT	Kaş	115	211.74
+CWT	Kaş	120	220.59
+CWT	Kaş	125	229.37
+CWT	Kaş	130	239.26
+CWT	Panglao	10	20.96
+CWT	Panglao	15	29.57
+CWT	Panglao	20	37.34
+CWT	Panglao	25	48.00
+CWT	Panglao	30	58.30
+CWT	Panglao	35	68.58
+CWT	Panglao	40	78.37
+CWT	Panglao	45	87.31
+CWT	Panglao	50	96.62
+CWT	Panglao	55	105.70
+CWT	Panglao	60	114.06
+CWT	Panglao	65	123.63
+CWT	Panglao	70	132.19
+CWT	Panglao	75	142.18
+CWT	Panglao	80	150.84
+CWT	Panglao	85	161.98
+CWT	Panglao	90	170.56
+CWT	Panglao	95	181.26
+CWT	Panglao	100	191.63
+CWT	Panglao	105	199.30
+CWT	Panglao	110	208.48
+CWT	Panglao	115	218.79
+CWT	Panglao	120	226.00
+CWT	Panglao	125	235.34
+CWT	Panglao	130	246.29
+CWT	Panglao	135	252.86
+CWT	Panglao	140	261.89
+CWT	Panglao	145	271.42
+CWT	Panglao	150	279.98
+CWT	Lighthouse Bay	10	20.91
+CWT	Lighthouse Bay	15	34.47
+CWT	Lighthouse Bay	20	42.39
+CWT	Lighthouse Bay	25	55.29
+CWT	Lighthouse Bay	30	68.30
+CWT	Lighthouse Bay	35	79.08
+CWT	Lighthouse Bay	40	90.30
+CWT	Camotes Islands	10	20.66
+CWT	Camotes Islands	15	29.06
+CWT	Camotes Islands	20	36.76
+CWT	Camotes Islands	25	47.22
+CWT	Camotes Islands	30	57.27
+CWT	Camotes Islands	35	67.09
+CWT	Camotes Islands	40	76.96
+CWT	Camotes Islands	45	85.47
+CWT	Camotes Islands	50	95.04
+CWT	Camotes Islands	55	103.39
+CWT	Camotes Islands	60	112.21
+CWT	Camotes Islands	65	121.12
+CWT	Camotes Islands	70	130.20
+CWT	Camotes Islands	75	139.26
+CWT	Camotes Islands	80	147.89
+CWT	Camotes Islands	85	158.79
+CWT	Camotes Islands	90	167.73
+CWT	Camotes Islands	95	177.96
+CWT	Camotes Islands	100	187.12
+CWT	Camotes Islands	105	197.56
+CWT	Camotes Islands	110	204.74
+CWT	Camotes Islands	115	213.51
+CWT	Camotes Islands	120	223.94
+CWT	Camotes Islands	125	231.18
+CWT	Camotes Islands	130	239.98
+CWT	Camotes Islands	135	250.66
+CWT	Camotes Islands	140	257.40
+CWT	Camotes Islands	145	266.51
+CWT	Camotes Islands	150	277.08
+CWT	Larnaca	10	20.70
+CWT	Larnaca	15	29.11
+CWT	Larnaca	20	36.82
+CWT	Larnaca	25	47.28
+CWT	Larnaca	30	57.37
+CWT	Larnaca	35	67.22
+CWT	Larnaca	40	77.11
+CWT	Larnaca	45	85.66
+CWT	Larnaca	50	95.19
+CWT	Larnaca	55	103.61
+CWT	Larnaca	60	112.37
+CWT	Larnaca	65	121.40
+CWT	Larnaca	70	130.41
+CWT	Larnaca	75	139.61
+CWT	Larnaca	80	148.11
+CWT	Larnaca	85	159.22
+CWT	Larnaca	90	167.93
+CWT	Larnaca	95	178.30
+CWT	Larnaca	100	187.53
+CWT	Larnaca	105	198.14
+CWT	Larnaca	110	204.97
+CWT	Larnaca	115	213.99
+CWT	Larnaca	120	224.62
+CWT	Larnaca	125	231.43
+CWT	Larnaca	130	240.51
+CWT	Larnaca	135	251.42
+CWT	Larnaca	140	257.74
+CWT	Larnaca	145	267.11
+CWT	Laguna de Apoyo	10	19.27
+CWT	Laguna de Apoyo	15	26.18
+CWT	Laguna de Apoyo	20	32.92
+CWT	Laguna de Apoyo	25	41.54
+CWT	Laguna de Apoyo	30	50.58
+CWT	Laguna de Apoyo	35	59.18
+CWT	Laguna de Apoyo	40	67.21
+CWT	Laguna de Apoyo	45	75.97
+CWT	Laguna de Apoyo	50	83.99
+CWT	Laguna de Apoyo	55	91.83
+CWT	Laguna de Apoyo	60	100.18
+CWT	Laguna de Apoyo	65	108.64
+CWT	Laguna de Apoyo	70	117.13
+CWT	Laguna de Apoyo	75	125.64
+CWT	Laguna de Apoyo	80	135.20
+CWT	Laguna de Apoyo	85	144.10
+CWT	Laguna de Apoyo	90	154.17
+CWT	Laguna de Apoyo	95	164.08
+CWT	Laguna de Apoyo	100	174.62
+CWT	Laguna de Apoyo	105	182.20
+CWT	Laguna de Apoyo	110	190.84
+CWT	Laguna de Apoyo	115	199.60
+CWT	Laguna de Apoyo	120	207.61
+CWT	Laguna de Apoyo	125	217.14
+CWT	Laguna de Apoyo	130	224.89
+CWT	Laguna de Apoyo	135	234.83
+CWT	Laguna de Apoyo	140	242.32
+CWT	Laguna de Apoyo	145	252.74
+CWT	Laguna de Apoyo	150	259.76
+CWT	San Andrés	10	20.93
+CWT	San Andrés	15	29.50
+CWT	San Andrés	20	37.29
+CWT	San Andrés	25	47.93
+CWT	San Andrés	30	58.17
+CWT	San Andrés	35	68.42
+CWT	San Andrés	40	78.22
+CWT	San Andrés	45	87.10
+CWT	San Andrés	50	96.47
+CWT	San Andrés	55	105.46
+CWT	San Andrés	60	113.84
+CWT	San Andrés	65	123.39
+CWT	San Andrés	70	131.98
+CWT	San Andrés	75	142.06
+CWT	San Andrés	80	150.50
+CWT	San Andrés	85	161.88
+CWT	San Andrés	90	170.18
+CWT	San Andrés	95	180.99
+CWT	San Andrés	100	191.09
+CWT	San Andrés	105	199.09
+CWT	San Andrés	110	208.01
+CWT	San Andrés	115	218.13
+CWT	San Andrés	120	225.69
+CWT	San Andrés	125	234.92
+CWT	San Andrés	130	245.52
+CWT	San Andrés	135	252.32
+CWT	San Andrés	140	261.57
+CWT	San Andrés	145	271.82
+CWT	San Andrés	150	279.37
+CWT	Cebu	10	20.86
+CWT	Cebu	15	29.36
+CWT	Cebu	20	37.12
+CWT	Cebu	25	47.71
+CWT	Cebu	30	57.92
+CWT	Cebu	35	68.03
+CWT	Cebu	40	77.87
+CWT	Cebu	45	86.60
+CWT	Cebu	50	96.04
+CWT	Cebu	55	104.83
+CWT	Cebu	60	113.33
+CWT	Cebu	65	122.74
+CWT	Cebu	70	131.50
+CWT	Cebu	75	141.50
+CWT	Cebu	80	149.64
+CWT	Cebu	85	161.51
+CWT	Cebu	90	169.30
+CWT	Cebu	95	180.20
+CWT	Cebu	100	189.71
+CWT	Cebu	105	199.03
+CWT	Cebu	110	206.80
+CWT	Cebu	115	216.56
+CWT	Cebu	120	225.41
+CWT	Cebu	125	233.59
+CWT	Cebu	130	243.66
+CWT	Cebu	135	251.43
+CWT	Cebu	140	260.47
+CWT	Cebu	145	271.07
+CWT	Cebu	150	277.81
+CWT	Y-40 The Deep Joy	10	20.81
+CWT	Y-40 The Deep Joy	15	34.10
+CWT	Y-40 The Deep Joy	20	42.00
+CWT	Y-40 The Deep Joy	25	54.68
+CWT	Y-40 The Deep Joy	30	67.28
+CWT	Y-40 The Deep Joy	35	78.18
+CWT	Y-40 The Deep Joy	40	89.27
+CWT	Deep Dive Dubai	10	20.81
+CWT	Deep Dive Dubai	15	34.10
+CWT	Deep Dive Dubai	20	42.00
+CWT	Deep Dive Dubai	25	54.68
+CWT	Deep Dive Dubai	30	67.28
+CWT	Deep Dive Dubai	35	78.18
+CWT	Deep Dive Dubai	40	89.27
+CWT	Deep Dive Dubai	45	99.18
+CWT	Deep Dive Dubai	50	108.91
+CWT	Deep Dive Dubai	55	118.67
+CWT	Deepspot	10	20.81
+CWT	Deepspot	15	34.10
+CWT	Deepspot	20	42.00
+CWT	Deepspot	25	54.68
+CWT	Deepspot	30	67.28
+CWT	Deepspot	35	78.18
+CWT	Deepspot	40	89.27
+CWT	Nemo 33	10	20.81
+CWT	Nemo 33	15	34.10
+CWT	Nemo 33	20	42.00
+CWT	Nemo 33	25	54.68
+CWT	Nemo 33	30	67.28
+CWT	Lake Garda	10	20.83
+CWT	Lake Garda	15	28.54
+CWT	Lake Garda	20	35.58
+CWT	Lake Garda	25	45.69
+CWT	Lake Garda	30	55.48
+CWT	Lake Garda	35	64.76
+CWT	Lake Garda	40	73.29
+CWT	Lake Garda	45	82.42
+CWT	Lake Garda	50	91.16
+CWT	Lake Garda	55	99.33
+CWT	Lake Garda	60	107.56
+CWT	Lake Garda	65	116.31
+CWT	Lake Garda	70	124.80
+CWT	Lake Garda	75	133.94
+CWT	Lake Garda	80	142.93
+CWT	Lake Garda	85	153.64
+CWT	Lake Garda	90	164.04
+CWT	Lake Garda	95	174.73
+CWT	Lake Garda	100	182.48
+CWT	Lake Taupō	10	20.93
+CWT	Lake Taupō	15	34.47
+CWT	Lake Taupō	20	42.39
+CWT	Lake Taupō	25	55.28
+CWT	Lake Taupō	30	68.14
+CWT	Lake Taupō	35	79.08
+CWT	Lake Taupō	40	90.32
+CWT	Lake Taupō	45	100.47
+CWT	Lake Taupō	50	110.29
+CWT	Lake Taupō	55	120.12
+CWT	Lake Taupō	60	130.01
+CWT	Lake Taupō	65	139.74
+CWT	Lake Taupō	70	149.50
+CWT	Lake Taupō	75	159.64
+CWT	Lake Taupō	80	170.49
+CWT	Barracuda Lake	10	20.81
+CWT	Barracuda Lake	15	34.10
+CWT	Barracuda Lake	20	42.00
+CWT	Barracuda Lake	25	54.68
+CWT	Barracuda Lake	30	67.28
+CWT	Villefranche	10	20.89
+CWT	Villefranche	15	28.74
+CWT	Villefranche	20	35.82
+CWT	Villefranche	25	46.08
+CWT	Villefranche	30	55.88
+CWT	Villefranche	35	65.41
+CWT	Villefranche	40	73.92
+CWT	Villefranche	45	82.90
+CWT	Villefranche	50	91.91
+CWT	Villefranche	55	100.39
+CWT	Villefranche	60	108.62
+CWT	Villefranche	65	116.96
+CWT	Villefranche	70	126.17
+CWT	Villefranche	75	135.76
+CWT	Villefranche	80	144.43
+CWT	Villefranche	85	154.19
+CWT	Villefranche	90	164.97
+CWT	Villefranche	95	175.07
+CWT	Villefranche	100	184.86
+CWT	Villefranche	105	193.18
+CWT	Villefranche	110	202.38
+CWT	Villefranche	115	211.52
+CWT	Villefranche	120	220.29
+CWT	Villefranche	125	229.28
+CWT	Villefranche	130	238.88
+CWT	Limassol	10	20.73
+CWT	Limassol	15	29.20
+CWT	Limassol	20	36.90
+CWT	Limassol	25	47.40
+CWT	Limassol	30	57.51
+CWT	Limassol	35	67.48
+CWT	Limassol	40	77.32
+CWT	Limassol	45	85.93
+CWT	Limassol	50	95.48
+CWT	Limassol	55	103.98
+CWT	Limassol	60	112.66
+CWT	Limassol	65	121.81
+CWT	Limassol	70	130.76
+CWT	Limassol	75	140.17
+CWT	Limassol	80	148.56
+CWT	Limassol	85	159.89
+CWT	Limassol	90	168.30
+CWT	Limassol	95	178.89
+CWT	Limassol	100	188.11
+CWT	Limassol	105	199.09
+CWT	Limassol	110	205.40
+CWT	Limassol	115	214.69
+CWT	Limassol	120	225.68
+CWT	Limassol	125	231.92
+CWT	Limassol	130	241.23
+CWT	Limassol	135	251.44
+CWT	Limassol	140	258.46
+CWT	Limassol	145	268.24
+CWT	Sharm El Sheikh	10	20.78
+CWT	Sharm El Sheikh	15	29.24
+CWT	Sharm El Sheikh	20	36.97
+CWT	Sharm El Sheikh	25	47.51
+CWT	Sharm El Sheikh	30	57.64
+CWT	Sharm El Sheikh	35	67.62
+CWT	Sharm El Sheikh	40	77.48
+CWT	Sharm El Sheikh	45	86.12
+CWT	Sharm El Sheikh	50	95.66
+CWT	Sharm El Sheikh	55	104.22
+CWT	Sharm El Sheikh	60	112.82
+CWT	Sharm El Sheikh	65	122.09
+CWT	Sharm El Sheikh	70	130.99
+CWT	Sharm El Sheikh	75	140.53
+CWT	Sharm El Sheikh	80	148.83
+CWT	Sharm El Sheikh	85	160.33
+CWT	Sharm El Sheikh	90	168.54
+CWT	Sharm El Sheikh	95	179.27
+CWT	Sharm El Sheikh	100	188.44
+CWT	Sharm El Sheikh	105	199.29
+CWT	Sharm El Sheikh	110	205.72
+CWT	Sharm El Sheikh	115	215.10
+CWT	Sharm El Sheikh	120	225.63
+CWT	Sharm El Sheikh	125	232.34
+CWT	Sharm El Sheikh	130	241.90
+CWT	Sharm El Sheikh	135	251.36
+CWT	Sharm El Sheikh	140	259.00
+CWT	Sharm El Sheikh	145	269.02
+CWT	Sharm El Sheikh	150	276.92
+CWT	Bonaire	10	20.96
+CWT	Bonaire	15	29.57
+CWT	Bonaire	20	37.34
+CWT	Bonaire	25	48.00
+CWT	Bonaire	30	58.30
+CWT	Bonaire	35	68.58
+CWT	Bonaire	40	78.37
+CWT	Bonaire	45	87.31
+CWT	Bonaire	50	96.62
+CWT	Bonaire	55	105.70
+CWT	Bonaire	60	114.06
+CWT	Bonaire	65	123.63
+CWT	Bonaire	70	132.19
+CWT	Bonaire	75	142.18
+CWT	Bonaire	80	150.84
+CWT	Bonaire	85	161.98
+CWT	Bonaire	90	170.56
+CWT	Bonaire	95	181.26
+CWT	Bonaire	100	191.63
+CWT	Tenerife	10	21.06
+CWT	Tenerife	15	29.00
+CWT	Tenerife	20	36.11
+CWT	Tenerife	25	46.54
+CWT	Tenerife	30	56.33
+CWT	Tenerife	35	66.11
+CWT	Tenerife	40	74.67
+CWT	Tenerife	45	83.52
+CWT	Tenerife	50	92.62
+CWT	Tenerife	55	101.40
+CWT	Tenerife	60	109.80
+CWT	Tenerife	65	118.02
+CWT	Tenerife	70	127.37
+CWT	Tenerife	75	136.70
+CWT	Tenerife	80	145.87
+CWT	Tenerife	85	155.43
+CWT	Tenerife	90	166.14
+CWT	Tenerife	95	176.80
+CWT	Tenerife	100	187.52
+CWT	Tenerife	105	195.18
+CWT	Tenerife	110	205.23
+CWT	Tenerife	115	212.76
+CWT	Tenerife	120	223.71
+CWT	Dwejra	10	20.81
+CWT	Dwejra	15	34.21
+CWT	Amed	10	20.94
+CWT	Amed	15	34.60
+CWT	Amed	20	42.51
+CWT	Amed	25	55.53
+CWT	Amed	30	68.63
+CWT	Amed	35	79.42
+CWT	Amed	40	90.68
+CWT	Amed	45	101.14
+CWT	Koh Tao	10	20.90
+CWT	Koh Tao	15	34.42
+CWT	Koh Tao	20	42.34
+CWT	Koh Tao	25	55.24
+CWT	Koh Tao	30	68.19
+CWT	Koh Tao	35	78.98
+CWT	La Jolla Cove	10	20.90
+CWT	La Jolla Cove	15	34.42
+CWT	La Jolla Shores	10	21.03
+CWT	La Jolla Shores	15	34.88
+CWT	La Jolla Shores	20	42.80
+CWT	La Jolla Shores	25	55.98
+CWT	La Jolla Shores	30	69.29
+CWT	La Jolla Shores	35	80.11
+CWT	La Jolla Shores	40	91.39
+CWT	La Jolla Shores	45	102.04
+CWT	La Jolla Shores	50	112.18
+CWT	La Jolla Shores	55	122.21
+CWT	La Jolla Shores	60	132.11
+CWT	La Jolla Shores	65	142.01
+CWT	Blue Grotto	10	20.81
+CWT	Devil’s Den	10	20.81
+CWT	Devil’s Den	15	34.10
+CWT	Spiegel Grove	10	21.12
+CWT	Spiegel Grove	15	35.16
+CWT	Spiegel Grove	20	43.10
+CWT	Spiegel Grove	25	56.40
+CWT	Spiegel Grove	30	69.93
+CWT	Spiegel Grove	35	80.80
+CWT	Cenote El Pit	10	20.81
+CWT	Cenote El Pit	15	30.26
+CWT	Cenote El Pit	20	39.94
+CWT	Cenote El Pit	25	55.53
+CWT	Cenote El Pit	30	71.12
+CWT	Cenote Carwash	10	20.81
+CWT	Cenote Zapote	10	20.81
+CWT	Cenote Zapote	15	34.10
+CWT	Cenote Zapote	20	42.00
+CWT	Cenote Zapote	25	54.68
+CWT	Cenote Zapote	30	67.28
+CWT	Cenote Zapote	35	78.18
+CWT	Cenote Kin Ha	10	20.81
+CWT	Cenote Kin Ha	15	34.10
+CWT	Cenote Kin Ha	20	42.00
+CWT	Cenote Kin Ha	25	54.68
+CWT	Casino Point	10	20.86
+CWT	Casino Point	15	34.29
+CWT	Casino Point	20	42.19
+CWT	Molokini Crater	10	20.98
+CWT	Molokini Crater	15	34.69
+CWT	Molokini Crater	20	42.60
+CWT	Molokini Crater	25	55.63
+CWT	Molokini Crater	30	68.82
+CWT	Molokini Crater	35	79.62
+CWT	Molokini Crater	40	90.89
+CWT	Molokini Crater	45	101.43
+CWT	Molokini Crater	50	111.49
+CWT	Molokini Crater	55	121.44
+CWT	Molokini Crater	60	131.37
+CWT	Kealakekua Bay	10	20.88
+CWT	Kealakekua Bay	15	34.38
+CWT	Kealakekua Bay	20	42.28
+CWT	Kealakekua Bay	25	55.13
+CWT	Kealakekua Bay	30	68.07
+CWT	Kealakekua Bay	35	78.86
+CWT	Kealakekua Bay	40	90.04
+CWT	Great Blue Hole	10	20.86
+CWT	Great Blue Hole	15	34.29
+CWT	Great Blue Hole	20	42.19
+CWT	Great Blue Hole	25	55.03
+CWT	Great Blue Hole	30	67.88
+CWT	Great Blue Hole	35	78.66
+CWT	Great Blue Hole	40	89.83
+CWT	Great Blue Hole	45	100.11
+CWT	Great Blue Hole	50	109.97
+CWT	Great Blue Hole	55	119.81
+CWT	Great Blue Hole	60	129.69
+CWT	Great Blue Hole	65	139.43
+CWT	Great Blue Hole	70	148.82
+CWT	Great Blue Hole	75	159.30
+CWT	Great Blue Hole	80	169.68
+CWT	Great Blue Hole	85	181.37
+CWT	Great Blue Hole	90	192.11
+CWT	Manta Point	10	21.07
+CWT	Manta Point	15	34.97
+CWT	Manta Point	20	42.89
+CWT	Moalboal	10	20.99
+CWT	Moalboal	15	34.73
+CWT	Moalboal	20	42.67
+CWT	Moalboal	25	55.76
+CWT	Moalboal	30	68.96
+CWT	Moalboal	35	79.76
+CWT	Moalboal	40	91.03
+CWT	Moalboal	45	101.61
+CWT	Shark Reef	10	21.16
+CWT	Shark Reef	15	35.24
+CWT	Shark Reef	20	43.17
+CWT	Shark Reef	25	56.56
+CWT	Shark Reef	30	70.17
+CWT	Shark Reef	35	81.04
+CWT	Shark Reef	40	92.32
+CWT	Shark Reef	45	103.20
+CWT	Shark Reef	50	113.49
+CWT	Shark Reef	55	123.56
+CWT	Shark Reef	60	133.40
+CWT	Shark Reef	65	143.32
+CWT	Blue Corner	10	21.24
+CWT	Blue Corner	15	35.53
+CWT	Blue Corner	20	43.51
+CWT	Blue Corner	25	57.06
+CWT	Blue Corner	30	70.88
+CWT	Blue Corner	35	81.83
+CWT	Blue Corner	40	93.07
+CWT	Blue Corner	45	104.04
+CWT	Blue Corner	50	114.47
+CWT	Blue Corner	55	124.53
+CWT	Blue Corner	60	134.31
+CWT	Cabo Pulmo	10	21.02
+CWT	Cabo Pulmo	15	34.83
+CWT	Cabo Pulmo	20	42.77
+CWT	Cabo Pulmo	25	55.87
+CWT	Cabo Pulmo	30	69.14
+CWT	Cygnus C-41	10	20.81
+CWT	Cygnus C-41	15	34.10
+CWT	Cygnus C-41	20	42.00
+CWT	Cygnus C-41	25	54.68
+CWT	Cygnus C-41	30	67.28
+CWT	Cygnus C-41	35	78.18
+CWT	Rucker Park SSR	10	20.81
+CWT	X·Water	10	20.81
+CWT	X·Water	15	34.10
+CWT	X·Water	20	42.00
+CWT	X·Water	25	54.68
+CWT	X·Water	30	67.28
+CWT	X·Water	35	78.18
+CWT	X·Water	40	89.27
+CWT	DiveHub 46	10	20.81
+CWT	DiveHub 46	15	34.10
+CWT	DiveHub 46	20	42.00
+CWT	DiveHub 46	25	54.68
+CWT	DiveHub 46	30	67.28
+CWT	DiveHub 46	35	78.18
+CWT	DiveHub 46	40	89.27
+CWT	Deep Station	10	20.81
+CWT	Deep Station	15	34.10
+CWT	Deep Station	20	42.00
+CWT	Deep Station	25	54.68
+CWT	Deep Station	30	67.28
+CWT	Paradive 35	10	20.81
+CWT	Paradive 35	15	34.10
+CWT	Paradive 35	20	42.00
+CWT	Paradive 35	25	54.68
+CWT	Paradive 35	30	67.28
+CWT	K-26	10	20.81
+CWT	K-26	15	34.10
+CWT	K-26	20	42.00
+CWT	Divecube	10	20.81
+CWT	Divecube	15	34.10
+CWT	dive4life	10	20.81
+CWT	dive4life	15	34.10
+CWT	NEMO33 Genève	10	20.81
+CWT	NEMO33 Genève	15	34.10
+CWT	YoBuceo	10	20.81
+CWT	YoBuceo	15	34.10
+CWT	Espace Plongée	10	20.81
+CWT	Espace Plongée	15	34.10
+CWT	Aqua 92	10	20.81
+CWT	Aqua 92	15	34.10
+CWT	Abysséa	10	20.81
+CWT	Abysséa	15	34.10
+CWT	Dijon Olympique	10	20.81
+CWT	Dijon Olympique	15	34.10
+CWT	Conflans	10	20.81
+CWT	Conflans	15	34.10
+CWT	TODI	5	10.53
+CWT	monte mare	5	10.53
+CWT	Just Diving Shenzhen	10	20.81
+CWT	Just Diving Shenzhen	15	34.10
+CWT	Just Diving Shenzhen	20	42.00
+CWT	Just Diving Shenzhen	25	54.68
+CWT	Just Diving Shenzhen	30	67.28
+CWT	A30	10	20.81
+CWT	A30	15	34.10
+CWT	A30	20	42.00
+CWT	A30	25	54.68
+CWT	Just Diving Beijing	10	20.81
+CWT	KUNKUN	10	20.81
+CWT	KUNKUN	15	34.10
+CWT	Children’s Pool · Offshore	10	20.98
+CWT	Es Vedrà	10	21.07
+CWT	Es Vedrà	15	34.97
+CWT	Es Vedrà	20	42.89
+CWT	Es Vedrà	25	56.09
+CWT	Es Vedrà	30	69.49
+CWT	Es Vedrà	35	80.33
+CWT	Es Vedrà	40	91.60
+CWT	Es Vedrà	45	102.31
+CWT	Es Vedrà	50	112.51
+CWT	Es Vedrà	55	122.52
+FIM	Dean’s Blue Hole	10	22.34
+FIM	Dean’s Blue Hole	15	31.98
+FIM	Dean’s Blue Hole	20	44.19
+FIM	Dean’s Blue Hole	25	59.83
+FIM	Dean’s Blue Hole	30	74.20
+FIM	Dean’s Blue Hole	35	87.36
+FIM	Dean’s Blue Hole	40	99.97
+FIM	Dean’s Blue Hole	45	111.56
+FIM	Dean’s Blue Hole	50	123.58
+FIM	Dean’s Blue Hole	55	134.22
+FIM	Dean’s Blue Hole	60	145.54
+FIM	Dean’s Blue Hole	65	157.00
+FIM	Dean’s Blue Hole	70	168.06
+FIM	Dean’s Blue Hole	75	180.46
+FIM	Dean’s Blue Hole	80	191.12
+FIM	Dean’s Blue Hole	85	202.90
+FIM	Dean’s Blue Hole	90	217.40
+FIM	Dean’s Blue Hole	95	226.74
+FIM	Dean’s Blue Hole	100	237.09
+FIM	Dean’s Blue Hole	105	248.11
+FIM	Dean’s Blue Hole	110	259.63
+FIM	Dean’s Blue Hole	115	271.22
+FIM	Dean’s Blue Hole	120	280.68
+FIM	Dean’s Blue Hole	125	292.27
+FIM	Dean’s Blue Hole	130	303.52
+FIM	Dean’s Blue Hole	135	313.37
+FIM	Dean’s Blue Hole	140	324.68
+FIM	Blue Hole	10	22.80
+FIM	Blue Hole	15	33.56
+FIM	Blue Hole	20	45.90
+FIM	Blue Hole	25	61.76
+FIM	Blue Hole	30	76.02
+FIM	Blue Hole	35	89.30
+FIM	Blue Hole	40	101.44
+FIM	Blue Hole	45	114.29
+FIM	Blue Hole	50	125.40
+FIM	Blue Hole	55	137.26
+FIM	Blue Hole	60	148.37
+FIM	Blue Hole	65	160.06
+FIM	Blue Hole	70	171.67
+FIM	Blue Hole	75	184.33
+FIM	Blue Hole	80	195.94
+FIM	Blue Hole	85	212.82
+FIM	Blue Hole	90	222.57
+FIM	Cenote Angelita	10	22.69
+FIM	Cenote Angelita	15	33.27
+FIM	Cenote Angelita	20	45.21
+FIM	Cenote Angelita	25	60.41
+FIM	Cenote Angelita	30	74.18
+FIM	Cenote Angelita	35	89.52
+FIM	Cenote Angelita	40	101.84
+FIM	West Bay	10	23.10
+FIM	West Bay	15	32.41
+FIM	West Bay	20	44.40
+FIM	West Bay	25	58.84
+FIM	West Bay	30	73.86
+FIM	West Bay	35	87.60
+FIM	West Bay	40	99.97
+FIM	West Bay	45	112.51
+FIM	West Bay	50	124.30
+FIM	West Bay	55	135.10
+FIM	West Bay	60	147.43
+FIM	West Bay	65	159.12
+FIM	West Bay	70	170.20
+FIM	West Bay	75	182.82
+FIM	West Bay	80	194.32
+FIM	West Bay	85	207.04
+FIM	West Bay	90	220.19
+FIM	West Bay	95	230.23
+FIM	West Bay	100	240.81
+FIM	West Bay	105	252.12
+FIM	West Bay	110	263.67
+FIM	West Bay	115	275.27
+FIM	West Bay	120	286.92
+FIM	West Bay	125	296.99
+FIM	West Bay	130	309.16
+FIM	West Bay	135	319.50
+FIM	West Bay	140	330.84
+FIM	Kalamata	10	22.59
+FIM	Kalamata	15	32.14
+FIM	Kalamata	20	44.74
+FIM	Kalamata	25	58.94
+FIM	Kalamata	30	72.23
+FIM	Kalamata	35	85.62
+FIM	Kalamata	40	98.21
+FIM	Kalamata	45	110.13
+FIM	Kalamata	50	122.26
+FIM	Kalamata	55	132.82
+FIM	Kalamata	60	144.52
+FIM	Kalamata	65	155.87
+FIM	Kalamata	70	167.36
+FIM	Kalamata	75	179.81
+FIM	Kalamata	80	190.66
+FIM	Kalamata	85	202.18
+FIM	Kalamata	90	215.97
+FIM	Kalamata	95	226.66
+FIM	Kalamata	100	237.19
+FIM	Kalamata	105	248.38
+FIM	Kalamata	110	259.57
+FIM	Kalamata	115	270.86
+FIM	Kalamata	120	282.06
+FIM	Kalamata	125	292.37
+FIM	Kalamata	130	303.63
+FIM	Kalamata	135	314.83
+FIM	Kalamata	140	325.10
+FIM	Soufrière	10	22.68
+FIM	Soufrière	15	32.21
+FIM	Soufrière	20	44.92
+FIM	Soufrière	25	58.44
+FIM	Soufrière	30	72.48
+FIM	Soufrière	35	85.96
+FIM	Soufrière	40	98.46
+FIM	Soufrière	45	110.57
+FIM	Soufrière	50	122.62
+FIM	Soufrière	55	133.16
+FIM	Soufrière	60	145.11
+FIM	Soufrière	65	156.52
+FIM	Soufrière	70	168.03
+FIM	Soufrière	75	180.30
+FIM	Soufrière	80	191.46
+FIM	Soufrière	85	203.07
+FIM	Soufrière	90	216.87
+FIM	Soufrière	95	226.58
+FIM	Soufrière	100	237.73
+FIM	Soufrière	105	249.33
+FIM	Soufrière	110	260.60
+FIM	Soufrière	115	271.94
+FIM	Soufrière	120	283.23
+FIM	Soufrière	125	293.59
+FIM	Soufrière	130	304.84
+FIM	Soufrière	135	315.01
+FIM	Soufrière	140	326.42
+FIM	Kaş	10	22.96
+FIM	Kaş	15	32.37
+FIM	Kaş	20	44.53
+FIM	Kaş	25	58.84
+FIM	Kaş	30	73.78
+FIM	Kaş	35	87.48
+FIM	Kaş	40	99.92
+FIM	Kaş	45	112.32
+FIM	Kaş	50	124.21
+FIM	Kaş	55	134.87
+FIM	Kaş	60	147.28
+FIM	Kaş	65	158.79
+FIM	Kaş	70	169.89
+FIM	Kaş	75	182.41
+FIM	Kaş	80	194.09
+FIM	Kaş	85	206.11
+FIM	Kaş	90	219.66
+FIM	Kaş	95	229.83
+FIM	Kaş	100	240.48
+FIM	Kaş	105	251.60
+FIM	Kaş	110	263.28
+FIM	Kaş	115	274.96
+FIM	Kaş	120	286.41
+FIM	Kaş	125	296.39
+FIM	Kaş	130	308.47
+FIM	Panglao	10	22.36
+FIM	Panglao	15	32.54
+FIM	Panglao	20	44.11
+FIM	Panglao	25	58.62
+FIM	Panglao	30	73.78
+FIM	Panglao	35	87.62
+FIM	Panglao	40	99.98
+FIM	Panglao	45	112.74
+FIM	Panglao	50	124.60
+FIM	Panglao	55	135.42
+FIM	Panglao	60	147.59
+FIM	Panglao	65	159.68
+FIM	Panglao	70	170.62
+FIM	Panglao	75	183.56
+FIM	Panglao	80	194.70
+FIM	Panglao	85	211.53
+FIM	Panglao	90	220.88
+FIM	Panglao	95	230.59
+FIM	Panglao	100	241.97
+FIM	Panglao	105	253.34
+FIM	Panglao	110	264.80
+FIM	Panglao	115	276.28
+FIM	Panglao	120	287.71
+FIM	Panglao	125	298.23
+FIM	Panglao	130	309.63
+FIM	Panglao	135	320.61
+FIM	Panglao	140	331.81
+FIM	Lighthouse Bay	10	22.84
+FIM	Lighthouse Bay	15	33.63
+FIM	Lighthouse Bay	20	46.03
+FIM	Lighthouse Bay	25	62.03
+FIM	Lighthouse Bay	30	76.37
+FIM	Lighthouse Bay	35	89.70
+FIM	Lighthouse Bay	40	101.87
+FIM	Camotes Islands	10	22.53
+FIM	Camotes Islands	15	32.12
+FIM	Camotes Islands	20	44.48
+FIM	Camotes Islands	25	59.24
+FIM	Camotes Islands	30	72.24
+FIM	Camotes Islands	35	85.58
+FIM	Camotes Islands	40	98.17
+FIM	Camotes Islands	45	110.01
+FIM	Camotes Islands	50	122.11
+FIM	Camotes Islands	55	132.70
+FIM	Camotes Islands	60	144.28
+FIM	Camotes Islands	65	155.62
+FIM	Camotes Islands	70	167.06
+FIM	Camotes Islands	75	179.64
+FIM	Camotes Islands	80	190.33
+FIM	Camotes Islands	85	201.73
+FIM	Camotes Islands	90	215.71
+FIM	Camotes Islands	95	226.23
+FIM	Camotes Islands	100	236.77
+FIM	Camotes Islands	105	247.87
+FIM	Camotes Islands	110	259.08
+FIM	Camotes Islands	115	270.29
+FIM	Camotes Islands	120	281.67
+FIM	Camotes Islands	125	291.81
+FIM	Camotes Islands	130	302.98
+FIM	Camotes Islands	135	314.19
+FIM	Camotes Islands	140	324.41
+FIM	Larnaca	10	22.59
+FIM	Larnaca	15	32.14
+FIM	Larnaca	20	44.74
+FIM	Larnaca	25	58.94
+FIM	Larnaca	30	72.23
+FIM	Larnaca	35	85.62
+FIM	Larnaca	40	98.21
+FIM	Larnaca	45	110.13
+FIM	Larnaca	50	122.26
+FIM	Larnaca	55	132.82
+FIM	Larnaca	60	144.52
+FIM	Larnaca	65	155.87
+FIM	Larnaca	70	167.36
+FIM	Larnaca	75	179.81
+FIM	Larnaca	80	190.66
+FIM	Larnaca	85	202.18
+FIM	Larnaca	90	215.97
+FIM	Larnaca	95	226.66
+FIM	Larnaca	100	237.19
+FIM	Larnaca	105	248.38
+FIM	Larnaca	110	259.57
+FIM	Larnaca	115	270.86
+FIM	Larnaca	120	282.06
+FIM	Larnaca	125	292.37
+FIM	Larnaca	130	303.63
+FIM	Larnaca	135	314.83
+FIM	Larnaca	140	325.10
+FIM	Laguna de Apoyo	10	22.32
+FIM	Laguna de Apoyo	15	32.09
+FIM	Laguna de Apoyo	20	44.24
+FIM	Laguna de Apoyo	25	60.03
+FIM	Laguna de Apoyo	30	74.72
+FIM	Laguna de Apoyo	35	88.08
+FIM	Laguna de Apoyo	40	100.81
+FIM	Laguna de Apoyo	45	112.49
+FIM	Laguna de Apoyo	50	124.74
+FIM	Laguna de Apoyo	55	135.34
+FIM	Laguna de Apoyo	60	146.70
+FIM	Laguna de Apoyo	65	158.18
+FIM	Laguna de Apoyo	70	169.37
+FIM	Laguna de Apoyo	75	181.82
+FIM	Laguna de Apoyo	80	192.53
+FIM	Laguna de Apoyo	85	204.56
+FIM	Laguna de Apoyo	90	218.58
+FIM	Laguna de Apoyo	95	228.32
+FIM	Laguna de Apoyo	100	239.28
+FIM	Laguna de Apoyo	105	250.36
+FIM	Laguna de Apoyo	110	261.63
+FIM	Laguna de Apoyo	115	271.84
+FIM	Laguna de Apoyo	120	282.89
+FIM	Laguna de Apoyo	125	294.18
+FIM	Laguna de Apoyo	130	305.70
+FIM	Laguna de Apoyo	135	317.07
+FIM	Laguna de Apoyo	140	326.88
+FIM	San Andrés	10	23.40
+FIM	San Andrés	15	32.49
+FIM	San Andrés	20	44.21
+FIM	San Andrés	25	58.71
+FIM	San Andrés	30	73.78
+FIM	San Andrés	35	87.60
+FIM	San Andrés	40	99.93
+FIM	San Andrés	45	112.61
+FIM	San Andrés	50	124.47
+FIM	San Andrés	55	135.28
+FIM	San Andrés	60	147.53
+FIM	San Andrés	65	159.46
+FIM	San Andrés	70	170.46
+FIM	San Andrés	75	183.26
+FIM	San Andrés	80	194.43
+FIM	San Andrés	85	208.12
+FIM	San Andrés	90	220.74
+FIM	San Andrés	95	230.49
+FIM	San Andrés	100	241.47
+FIM	San Andrés	105	252.83
+FIM	San Andrés	110	264.32
+FIM	San Andrés	115	275.69
+FIM	San Andrés	120	287.20
+FIM	San Andrés	125	297.61
+FIM	San Andrés	130	308.99
+FIM	San Andrés	135	320.01
+FIM	San Andrés	140	331.58
+FIM	Cebu	10	22.96
+FIM	Cebu	15	32.37
+FIM	Cebu	20	44.53
+FIM	Cebu	25	58.84
+FIM	Cebu	30	73.78
+FIM	Cebu	35	87.48
+FIM	Cebu	40	99.92
+FIM	Cebu	45	112.32
+FIM	Cebu	50	124.21
+FIM	Cebu	55	134.87
+FIM	Cebu	60	147.28
+FIM	Cebu	65	158.79
+FIM	Cebu	70	169.89
+FIM	Cebu	75	182.41
+FIM	Cebu	80	194.09
+FIM	Cebu	85	206.11
+FIM	Cebu	90	219.66
+FIM	Cebu	95	229.83
+FIM	Cebu	100	240.48
+FIM	Cebu	105	251.60
+FIM	Cebu	110	263.28
+FIM	Cebu	115	274.96
+FIM	Cebu	120	286.41
+FIM	Cebu	125	296.39
+FIM	Cebu	130	308.47
+FIM	Cebu	135	318.80
+FIM	Cebu	140	330.09
+FIM	Y-40 The Deep Joy	10	22.69
+FIM	Y-40 The Deep Joy	15	33.27
+FIM	Y-40 The Deep Joy	20	45.21
+FIM	Y-40 The Deep Joy	25	60.41
+FIM	Y-40 The Deep Joy	30	74.19
+FIM	Y-40 The Deep Joy	35	87.19
+FIM	Y-40 The Deep Joy	40	99.58
+FIM	Deep Dive Dubai	10	22.69
+FIM	Deep Dive Dubai	15	33.27
+FIM	Deep Dive Dubai	20	45.21
+FIM	Deep Dive Dubai	25	60.41
+FIM	Deep Dive Dubai	30	74.19
+FIM	Deep Dive Dubai	35	87.19
+FIM	Deep Dive Dubai	40	99.58
+FIM	Deep Dive Dubai	45	111.83
+FIM	Deep Dive Dubai	50	122.74
+FIM	Deep Dive Dubai	55	134.44
+FIM	Deepspot	10	22.69
+FIM	Deepspot	15	33.27
+FIM	Deepspot	20	45.21
+FIM	Deepspot	25	60.41
+FIM	Deepspot	30	74.19
+FIM	Deepspot	35	87.19
+FIM	Deepspot	40	99.58
+FIM	Nemo 33	10	22.69
+FIM	Nemo 33	15	33.27
+FIM	Nemo 33	20	45.21
+FIM	Nemo 33	25	60.41
+FIM	Nemo 33	30	74.19
+FIM	Lake Garda	10	22.34
+FIM	Lake Garda	15	32.11
+FIM	Lake Garda	20	44.27
+FIM	Lake Garda	25	60.16
+FIM	Lake Garda	30	74.91
+FIM	Lake Garda	35	88.28
+FIM	Lake Garda	40	101.04
+FIM	Lake Garda	45	112.73
+FIM	Lake Garda	50	125.02
+FIM	Lake Garda	55	135.62
+FIM	Lake Garda	60	146.98
+FIM	Lake Garda	65	158.41
+FIM	Lake Garda	70	169.70
+FIM	Lake Garda	75	182.18
+FIM	Lake Garda	80	192.89
+FIM	Lake Garda	85	204.71
+FIM	Lake Garda	90	218.91
+FIM	Lake Garda	95	228.72
+FIM	Lake Garda	100	239.70
+FIM	Lake Taupō	10	22.80
+FIM	Lake Taupō	15	33.49
+FIM	Lake Taupō	20	45.57
+FIM	Lake Taupō	25	61.21
+FIM	Lake Taupō	30	75.46
+FIM	Lake Taupō	35	88.69
+FIM	Lake Taupō	40	101.06
+FIM	Lake Taupō	45	113.60
+FIM	Lake Taupō	50	124.70
+FIM	Lake Taupō	55	136.49
+FIM	Lake Taupō	60	148.30
+FIM	Lake Taupō	65	159.24
+FIM	Lake Taupō	70	172.13
+FIM	Lake Taupō	75	183.70
+FIM	Lake Taupō	80	195.14
+FIM	Barracuda Lake	10	22.69
+FIM	Barracuda Lake	15	33.27
+FIM	Barracuda Lake	20	45.21
+FIM	Barracuda Lake	25	60.41
+FIM	Barracuda Lake	30	74.19
+FIM	Villefranche	10	22.90
+FIM	Villefranche	15	32.34
+FIM	Villefranche	20	44.58
+FIM	Villefranche	25	58.87
+FIM	Villefranche	30	73.79
+FIM	Villefranche	35	87.46
+FIM	Villefranche	40	99.93
+FIM	Villefranche	45	112.27
+FIM	Villefranche	50	124.21
+FIM	Villefranche	55	134.79
+FIM	Villefranche	60	147.17
+FIM	Villefranche	65	158.68
+FIM	Villefranche	70	169.80
+FIM	Villefranche	75	182.24
+FIM	Villefranche	80	193.91
+FIM	Villefranche	85	205.94
+FIM	Villefranche	90	219.48
+FIM	Villefranche	95	229.59
+FIM	Villefranche	100	240.27
+FIM	Villefranche	105	251.40
+FIM	Villefranche	110	263.17
+FIM	Villefranche	115	274.81
+FIM	Villefranche	120	284.86
+FIM	Villefranche	125	296.12
+FIM	Villefranche	130	308.17
+FIM	Limassol	10	22.68
+FIM	Limassol	15	32.21
+FIM	Limassol	20	44.92
+FIM	Limassol	25	58.44
+FIM	Limassol	30	72.48
+FIM	Limassol	35	85.96
+FIM	Limassol	40	98.46
+FIM	Limassol	45	110.57
+FIM	Limassol	50	122.62
+FIM	Limassol	55	133.16
+FIM	Limassol	60	145.11
+FIM	Limassol	65	156.52
+FIM	Limassol	70	168.03
+FIM	Limassol	75	180.30
+FIM	Limassol	80	191.46
+FIM	Limassol	85	203.07
+FIM	Limassol	90	216.87
+FIM	Limassol	95	226.58
+FIM	Limassol	100	237.73
+FIM	Limassol	105	249.33
+FIM	Limassol	110	260.60
+FIM	Limassol	115	271.94
+FIM	Limassol	120	283.23
+FIM	Limassol	125	293.59
+FIM	Limassol	130	304.84
+FIM	Limassol	135	315.01
+FIM	Limassol	140	326.42
+FIM	Sharm El Sheikh	10	22.74
+FIM	Sharm El Sheikh	15	32.26
+FIM	Sharm El Sheikh	20	44.68
+FIM	Sharm El Sheikh	25	58.96
+FIM	Sharm El Sheikh	30	73.77
+FIM	Sharm El Sheikh	35	87.32
+FIM	Sharm El Sheikh	40	99.82
+FIM	Sharm El Sheikh	45	112.00
+FIM	Sharm El Sheikh	50	123.98
+FIM	Sharm El Sheikh	55	134.61
+FIM	Sharm El Sheikh	60	146.67
+FIM	Sharm El Sheikh	65	158.11
+FIM	Sharm El Sheikh	70	169.50
+FIM	Sharm El Sheikh	75	181.74
+FIM	Sharm El Sheikh	80	193.13
+FIM	Sharm El Sheikh	85	204.88
+FIM	Sharm El Sheikh	90	218.62
+FIM	Sharm El Sheikh	95	228.64
+FIM	Sharm El Sheikh	100	239.37
+FIM	Sharm El Sheikh	105	250.96
+FIM	Sharm El Sheikh	110	262.43
+FIM	Sharm El Sheikh	115	273.72
+FIM	Sharm El Sheikh	120	285.10
+FIM	Sharm El Sheikh	125	295.50
+FIM	Sharm El Sheikh	130	306.82
+FIM	Sharm El Sheikh	135	316.67
+FIM	Sharm El Sheikh	140	328.13
+FIM	Bonaire	10	22.36
+FIM	Bonaire	15	32.54
+FIM	Bonaire	20	44.11
+FIM	Bonaire	25	58.62
+FIM	Bonaire	30	73.78
+FIM	Bonaire	35	87.62
+FIM	Bonaire	40	99.98
+FIM	Bonaire	45	112.74
+FIM	Bonaire	50	124.60
+FIM	Bonaire	55	135.42
+FIM	Bonaire	60	147.59
+FIM	Bonaire	65	159.68
+FIM	Bonaire	70	170.62
+FIM	Bonaire	75	183.56
+FIM	Bonaire	80	194.70
+FIM	Bonaire	85	211.53
+FIM	Bonaire	90	220.88
+FIM	Bonaire	95	230.59
+FIM	Bonaire	100	241.97
+FIM	Tenerife	10	22.38
+FIM	Tenerife	15	32.60
+FIM	Tenerife	20	44.04
+FIM	Tenerife	25	58.58
+FIM	Tenerife	30	73.77
+FIM	Tenerife	35	87.70
+FIM	Tenerife	40	100.06
+FIM	Tenerife	45	112.88
+FIM	Tenerife	50	124.78
+FIM	Tenerife	55	135.61
+FIM	Tenerife	60	147.67
+FIM	Tenerife	65	159.93
+FIM	Tenerife	70	170.91
+FIM	Tenerife	75	183.91
+FIM	Tenerife	80	195.01
+FIM	Tenerife	85	211.67
+FIM	Tenerife	90	221.06
+FIM	Tenerife	95	231.00
+FIM	Tenerife	100	242.48
+FIM	Tenerife	105	253.89
+FIM	Tenerife	110	265.31
+FIM	Tenerife	115	276.89
+FIM	Tenerife	120	288.38
+FIM	Dwejra	10	22.72
+FIM	Dwejra	15	33.40
+FIM	Amed	10	22.90
+FIM	Amed	15	33.73
+FIM	Amed	20	46.22
+FIM	Amed	25	59.47
+FIM	Amed	30	73.66
+FIM	Amed	35	87.09
+FIM	Amed	40	99.28
+FIM	Amed	45	112.28
+FIM	Koh Tao	10	22.82
+FIM	Koh Tao	15	33.60
+FIM	Koh Tao	20	45.97
+FIM	Koh Tao	25	61.89
+FIM	Koh Tao	30	76.19
+FIM	Koh Tao	35	89.50
+FIM	La Jolla Cove	10	22.82
+FIM	La Jolla Cove	15	33.60
+FIM	La Jolla Shores	10	23.01
+FIM	La Jolla Shores	15	33.94
+FIM	La Jolla Shores	20	46.64
+FIM	La Jolla Shores	25	59.86
+FIM	La Jolla Shores	30	74.27
+FIM	La Jolla Shores	35	87.91
+FIM	La Jolla Shores	40	100.22
+FIM	La Jolla Shores	45	113.07
+FIM	La Jolla Shores	50	123.93
+FIM	La Jolla Shores	55	136.58
+FIM	La Jolla Shores	60	147.31
+FIM	La Jolla Shores	65	159.86
+FIM	Blue Grotto	10	22.69
+FIM	Devil’s Den	10	22.69
+FIM	Devil’s Den	15	33.27
+FIM	Spiegel Grove	10	23.13
+FIM	Spiegel Grove	15	34.16
+FIM	Spiegel Grove	20	47.04
+FIM	Spiegel Grove	25	60.26
+FIM	Spiegel Grove	30	74.83
+FIM	Spiegel Grove	35	88.48
+FIM	Cenote El Pit	10	22.69
+FIM	Cenote El Pit	15	32.91
+FIM	Cenote El Pit	20	45.48
+FIM	Cenote El Pit	25	57.21
+FIM	Cenote El Pit	30	71.13
+FIM	Cenote Carwash	10	22.69
+FIM	Cenote Zapote	10	22.69
+FIM	Cenote Zapote	15	33.27
+FIM	Cenote Zapote	20	45.21
+FIM	Cenote Zapote	25	60.41
+FIM	Cenote Zapote	30	74.19
+FIM	Cenote Zapote	35	87.19
+FIM	Cenote Kin Ha	10	22.69
+FIM	Cenote Kin Ha	15	33.27
+FIM	Cenote Kin Ha	20	45.21
+FIM	Cenote Kin Ha	25	60.41
+FIM	Casino Point	10	22.78
+FIM	Casino Point	15	33.50
+FIM	Casino Point	20	45.78
+FIM	Molokini Crater	10	22.93
+FIM	Molokini Crater	15	33.80
+FIM	Molokini Crater	20	46.37
+FIM	Molokini Crater	25	59.60
+FIM	Molokini Crater	30	73.89
+FIM	Molokini Crater	35	87.38
+FIM	Molokini Crater	40	99.58
+FIM	Molokini Crater	45	112.60
+FIM	Molokini Crater	50	123.43
+FIM	Molokini Crater	55	135.76
+FIM	Molokini Crater	60	146.76
+FIM	Kealakekua Bay	10	22.80
+FIM	Kealakekua Bay	15	33.56
+FIM	Kealakekua Bay	20	45.90
+FIM	Kealakekua Bay	25	61.76
+FIM	Kealakekua Bay	30	76.02
+FIM	Kealakekua Bay	35	89.30
+FIM	Kealakekua Bay	40	101.44
+FIM	Great Blue Hole	10	22.78
+FIM	Great Blue Hole	15	33.50
+FIM	Great Blue Hole	20	45.78
+FIM	Great Blue Hole	25	61.49
+FIM	Great Blue Hole	30	75.68
+FIM	Great Blue Hole	35	88.90
+FIM	Great Blue Hole	40	101.02
+FIM	Great Blue Hole	45	113.80
+FIM	Great Blue Hole	50	124.90
+FIM	Great Blue Hole	55	136.71
+FIM	Great Blue Hole	60	147.78
+FIM	Great Blue Hole	65	159.46
+FIM	Great Blue Hole	70	171.00
+FIM	Great Blue Hole	75	183.92
+FIM	Great Blue Hole	80	195.42
+FIM	Great Blue Hole	85	212.32
+FIM	Great Blue Hole	90	222.09
+FIM	Manta Point	10	23.04
+FIM	Manta Point	15	34.02
+FIM	Manta Point	20	46.77
+FIM	Moalboal	10	22.96
+FIM	Moalboal	15	33.83
+FIM	Moalboal	20	46.43
+FIM	Moalboal	25	59.60
+FIM	Moalboal	30	73.92
+FIM	Moalboal	35	87.44
+FIM	Moalboal	40	99.67
+FIM	Moalboal	45	112.63
+FIM	Shark Reef	10	23.17
+FIM	Shark Reef	15	34.24
+FIM	Shark Reef	20	47.19
+FIM	Shark Reef	25	60.49
+FIM	Shark Reef	30	75.11
+FIM	Shark Reef	35	88.77
+FIM	Shark Reef	40	101.52
+FIM	Shark Reef	45	114.03
+FIM	Shark Reef	50	125.50
+FIM	Shark Reef	55	137.99
+FIM	Shark Reef	60	149.14
+FIM	Shark Reef	65	161.26
+FIM	Blue Corner	10	23.30
+FIM	Blue Corner	15	34.50
+FIM	Blue Corner	20	47.20
+FIM	Blue Corner	25	61.04
+FIM	Blue Corner	30	75.89
+FIM	Blue Corner	35	89.43
+FIM	Blue Corner	40	102.56
+FIM	Blue Corner	45	115.19
+FIM	Blue Corner	50	126.73
+FIM	Blue Corner	55	139.17
+FIM	Blue Corner	60	150.48
+FIM	Cabo Pulmo	10	22.99
+FIM	Cabo Pulmo	15	33.91
+FIM	Cabo Pulmo	20	46.57
+FIM	Cabo Pulmo	25	59.77
+FIM	Cabo Pulmo	30	74.16
+FIM	Cygnus C-41	10	22.69
+FIM	Cygnus C-41	15	33.27
+FIM	Cygnus C-41	20	45.21
+FIM	Cygnus C-41	25	60.41
+FIM	Cygnus C-41	30	74.19
+FIM	Cygnus C-41	35	87.19
+FIM	Rucker Park SSR	10	22.69
+FIM	X·Water	10	22.69
+FIM	X·Water	15	33.27
+FIM	X·Water	20	45.21
+FIM	X·Water	25	60.41
+FIM	X·Water	30	74.19
+FIM	X·Water	35	87.19
+FIM	X·Water	40	99.58
+FIM	DiveHub 46	10	22.69
+FIM	DiveHub 46	15	33.27
+FIM	DiveHub 46	20	45.21
+FIM	DiveHub 46	25	60.41
+FIM	DiveHub 46	30	74.19
+FIM	DiveHub 46	35	87.19
+FIM	DiveHub 46	40	99.58
+FIM	Deep Station	10	22.69
+FIM	Deep Station	15	33.27
+FIM	Deep Station	20	45.21
+FIM	Deep Station	25	60.41
+FIM	Deep Station	30	74.19
+FIM	Paradive 35	10	22.69
+FIM	Paradive 35	15	33.27
+FIM	Paradive 35	20	45.21
+FIM	Paradive 35	25	60.41
+FIM	Paradive 35	30	74.19
+FIM	K-26	10	22.69
+FIM	K-26	15	33.27
+FIM	K-26	20	45.21
+FIM	Divecube	10	22.69
+FIM	Divecube	15	33.27
+FIM	dive4life	10	22.69
+FIM	dive4life	15	33.27
+FIM	NEMO33 Genève	10	22.69
+FIM	NEMO33 Genève	15	33.27
+FIM	YoBuceo	10	22.69
+FIM	YoBuceo	15	33.27
+FIM	Espace Plongée	10	22.69
+FIM	Espace Plongée	15	33.27
+FIM	Aqua 92	10	22.69
+FIM	Aqua 92	15	33.27
+FIM	Abysséa	10	22.69
+FIM	Abysséa	15	33.27
+FIM	Dijon Olympique	10	22.69
+FIM	Dijon Olympique	15	33.27
+FIM	Conflans	10	22.69
+FIM	Conflans	15	33.27
+FIM	TODI	5	12.82
+FIM	monte mare	5	12.82
+FIM	Just Diving Shenzhen	10	22.69
+FIM	Just Diving Shenzhen	15	33.27
+FIM	Just Diving Shenzhen	20	45.21
+FIM	Just Diving Shenzhen	25	60.41
+FIM	Just Diving Shenzhen	30	74.19
+FIM	A30	10	22.69
+FIM	A30	15	33.27
+FIM	A30	20	45.21
+FIM	A30	25	60.41
+FIM	Just Diving Beijing	10	22.69
+FIM	KUNKUN	10	22.69
+FIM	KUNKUN	15	33.27
+FIM	Children’s Pool · Offshore	10	22.93
+FIM	Es Vedrà	10	23.04
+FIM	Es Vedrà	15	34.02
+FIM	Es Vedrà	20	46.77
+FIM	Es Vedrà	25	59.96
+FIM	Es Vedrà	30	74.41
+FIM	Es Vedrà	35	88.09
+FIM	Es Vedrà	40	100.50
+FIM	Es Vedrà	45	113.26
+FIM	Es Vedrà	50	124.29
+FIM	Es Vedrà	55	137.00
+CNF	Dean’s Blue Hole	10	23.79
+CNF	Dean’s Blue Hole	15	35.43
+CNF	Dean’s Blue Hole	20	50.32
+CNF	Dean’s Blue Hole	25	70.59
+CNF	Dean’s Blue Hole	30	77.43
+CNF	Dean’s Blue Hole	35	89.02
+CNF	Dean’s Blue Hole	40	102.48
+CNF	Dean’s Blue Hole	45	115.70
+CNF	Dean’s Blue Hole	50	129.12
+CNF	Dean’s Blue Hole	55	143.22
+CNF	Dean’s Blue Hole	60	152.44
+CNF	Dean’s Blue Hole	65	163.01
+CNF	Dean’s Blue Hole	70	179.13
+CNF	Dean’s Blue Hole	75	191.00
+CNF	Dean’s Blue Hole	80	203.34
+CNF	Dean’s Blue Hole	85	211.16
+CNF	Dean’s Blue Hole	90	224.03
+CNF	Dean’s Blue Hole	95	237.33
+CNF	Dean’s Blue Hole	100	251.13
+CNF	Dean’s Blue Hole	105	260.09
+CNF	Dean’s Blue Hole	110	274.27
+CNF	Blue Hole	10	24.60
+CNF	Blue Hole	15	39.90
+CNF	Blue Hole	20	45.56
+CNF	Blue Hole	25	58.24
+CNF	Blue Hole	30	71.87
+CNF	Blue Hole	35	85.77
+CNF	Blue Hole	40	95.77
+CNF	Blue Hole	45	106.80
+CNF	Blue Hole	50	123.02
+CNF	Blue Hole	55	131.62
+CNF	Blue Hole	60	145.67
+CNF	Blue Hole	65	156.43
+CNF	Blue Hole	70	172.16
+CNF	Blue Hole	75	183.98
+CNF	Blue Hole	80	196.47
+CNF	Blue Hole	85	209.57
+CNF	Blue Hole	90	218.92
+CNF	Cenote Angelita	10	24.42
+CNF	Cenote Angelita	15	39.36
+CNF	Cenote Angelita	20	45.01
+CNF	Cenote Angelita	25	56.83
+CNF	Cenote Angelita	30	70.06
+CNF	Cenote Angelita	35	82.34
+CNF	Cenote Angelita	40	93.32
+CNF	West Bay	10	24.29
+CNF	West Bay	15	36.26
+CNF	West Bay	20	50.39
+CNF	West Bay	25	73.19
+CNF	West Bay	30	77.67
+CNF	West Bay	35	89.88
+CNF	West Bay	40	103.32
+CNF	West Bay	45	117.31
+CNF	West Bay	50	131.71
+CNF	West Bay	55	140.64
+CNF	West Bay	60	156.30
+CNF	West Bay	65	167.14
+CNF	West Bay	70	179.17
+CNF	West Bay	75	191.84
+CNF	West Bay	80	205.07
+CNF	West Bay	85	218.89
+CNF	West Bay	90	227.46
+CNF	West Bay	95	241.79
+CNF	West Bay	100	257.06
+CNF	West Bay	105	266.34
+CNF	West Bay	110	276.62
+CNF	Kalamata	10	23.98
+CNF	Kalamata	15	35.76
+CNF	Kalamata	20	49.41
+CNF	Kalamata	25	70.58
+CNF	Kalamata	30	76.07
+CNF	Kalamata	35	89.30
+CNF	Kalamata	40	103.18
+CNF	Kalamata	45	116.73
+CNF	Kalamata	50	130.54
+CNF	Kalamata	55	139.56
+CNF	Kalamata	60	154.37
+CNF	Kalamata	65	165.06
+CNF	Kalamata	70	176.73
+CNF	Kalamata	75	188.94
+CNF	Kalamata	80	201.53
+CNF	Kalamata	85	214.51
+CNF	Kalamata	90	227.98
+CNF	Kalamata	95	242.07
+CNF	Kalamata	100	250.81
+CNF	Kalamata	105	265.32
+CNF	Kalamata	110	274.88
+CNF	Soufrière	10	24.04
+CNF	Soufrière	15	35.89
+CNF	Soufrière	20	49.63
+CNF	Soufrière	25	71.18
+CNF	Soufrière	30	76.31
+CNF	Soufrière	35	90.11
+CNF	Soufrière	40	104.14
+CNF	Soufrière	45	117.82
+CNF	Soufrière	50	131.78
+CNF	Soufrière	55	140.78
+CNF	Soufrière	60	155.79
+CNF	Soufrière	65	166.52
+CNF	Soufrière	70	178.29
+CNF	Soufrière	75	190.59
+CNF	Soufrière	80	203.33
+CNF	Soufrière	85	216.48
+CNF	Soufrière	90	230.22
+CNF	Soufrière	95	239.03
+CNF	Soufrière	100	253.17
+CNF	Soufrière	105	268.10
+CNF	Soufrière	110	277.49
+CNF	Kaş	10	24.22
+CNF	Kaş	15	36.17
+CNF	Kaş	20	50.21
+CNF	Kaş	25	72.71
+CNF	Kaş	30	77.30
+CNF	Kaş	35	92.31
+CNF	Kaş	40	106.68
+CNF	Kaş	45	120.68
+CNF	Kaş	50	134.98
+CNF	Kaş	55	143.96
+CNF	Kaş	60	159.47
+CNF	Kaş	65	170.30
+CNF	Kaş	70	182.28
+CNF	Kaş	75	194.87
+CNF	Kaş	80	207.98
+CNF	Kaş	85	221.62
+CNF	Kaş	90	230.30
+CNF	Kaş	95	244.44
+CNF	Kaş	100	259.42
+CNF	Kaş	105	268.82
+CNF	Kaş	110	284.51
+CNF	Panglao	10	24.47
+CNF	Panglao	15	36.46
+CNF	Panglao	20	50.89
+CNF	Panglao	25	74.40
+CNF	Panglao	30	78.70
+CNF	Panglao	35	90.71
+CNF	Panglao	40	104.80
+CNF	Panglao	45	119.06
+CNF	Panglao	50	133.73
+CNF	Panglao	55	142.62
+CNF	Panglao	60	158.71
+CNF	Panglao	65	169.62
+CNF	Panglao	70	181.82
+CNF	Panglao	75	194.76
+CNF	Panglao	80	208.31
+CNF	Panglao	85	222.61
+CNF	Panglao	90	230.83
+CNF	Panglao	95	245.78
+CNF	Panglao	100	255.20
+CNF	Panglao	105	270.81
+CNF	Panglao	110	280.92
+CNF	Lighthouse Bay	10	24.63
+CNF	Lighthouse Bay	15	40.02
+CNF	Lighthouse Bay	20	45.68
+CNF	Lighthouse Bay	25	58.49
+CNF	Lighthouse Bay	30	72.20
+CNF	Lighthouse Bay	35	86.18
+CNF	Lighthouse Bay	40	96.20
+CNF	Camotes Islands	10	23.94
+CNF	Camotes Islands	15	35.68
+CNF	Camotes Islands	20	49.27
+CNF	Camotes Islands	25	70.20
+CNF	Camotes Islands	30	77.17
+CNF	Camotes Islands	35	92.29
+CNF	Camotes Islands	40	106.19
+CNF	Camotes Islands	45	119.70
+CNF	Camotes Islands	50	133.43
+CNF	Camotes Islands	55	142.47
+CNF	Camotes Islands	60	157.16
+CNF	Camotes Islands	65	167.83
+CNF	Camotes Islands	70	179.47
+CNF	Camotes Islands	75	191.59
+CNF	Camotes Islands	80	204.10
+CNF	Camotes Islands	85	216.98
+CNF	Camotes Islands	90	230.31
+CNF	Camotes Islands	95	244.18
+CNF	Camotes Islands	100	253.04
+CNF	Camotes Islands	105	267.31
+CNF	Camotes Islands	110	276.99
+CNF	Larnaca	10	23.98
+CNF	Larnaca	15	35.76
+CNF	Larnaca	20	49.41
+CNF	Larnaca	25	70.58
+CNF	Larnaca	30	76.07
+CNF	Larnaca	35	89.30
+CNF	Larnaca	40	103.18
+CNF	Larnaca	45	116.73
+CNF	Larnaca	50	130.54
+CNF	Larnaca	55	139.56
+CNF	Larnaca	60	154.37
+CNF	Larnaca	65	165.06
+CNF	Larnaca	70	176.73
+CNF	Larnaca	75	188.94
+CNF	Larnaca	80	201.53
+CNF	Larnaca	85	214.51
+CNF	Larnaca	90	227.98
+CNF	Larnaca	95	242.07
+CNF	Larnaca	100	250.81
+CNF	Larnaca	105	265.32
+CNF	Larnaca	110	274.88
+CNF	Laguna de Apoyo	10	23.74
+CNF	Laguna de Apoyo	15	36.89
+CNF	Laguna de Apoyo	20	46.36
+CNF	Laguna de Apoyo	25	58.68
+CNF	Laguna de Apoyo	30	71.41
+CNF	Laguna de Apoyo	35	84.32
+CNF	Laguna de Apoyo	40	97.56
+CNF	Laguna de Apoyo	45	107.12
+CNF	Laguna de Apoyo	50	121.64
+CNF	Laguna de Apoyo	55	132.74
+CNF	Laguna de Apoyo	60	145.04
+CNF	Laguna de Apoyo	65	154.16
+CNF	Laguna de Apoyo	70	167.74
+CNF	Laguna de Apoyo	75	178.10
+CNF	Laguna de Apoyo	80	192.83
+CNF	Laguna de Apoyo	85	203.90
+CNF	Laguna de Apoyo	90	215.52
+CNF	Laguna de Apoyo	95	227.54
+CNF	Laguna de Apoyo	100	239.92
+CNF	Laguna de Apoyo	105	252.61
+CNF	Laguna de Apoyo	110	265.63
+CNF	San Andrés	10	24.40
+CNF	San Andrés	15	36.37
+CNF	San Andrés	20	50.69
+CNF	San Andrés	25	73.97
+CNF	San Andrés	30	78.27
+CNF	San Andrés	35	90.30
+CNF	San Andrés	40	104.19
+CNF	San Andrés	45	118.33
+CNF	San Andrés	50	132.89
+CNF	San Andrés	55	141.80
+CNF	San Andrés	60	157.70
+CNF	San Andrés	65	168.59
+CNF	San Andrés	70	180.73
+CNF	San Andrés	75	193.56
+CNF	San Andrés	80	206.97
+CNF	San Andrés	85	221.06
+CNF	San Andrés	90	229.44
+CNF	San Andrés	95	244.10
+CNF	San Andrés	100	253.63
+CNF	San Andrés	105	268.93
+CNF	San Andrés	110	279.13
+CNF	Cebu	10	24.22
+CNF	Cebu	15	36.17
+CNF	Cebu	20	50.21
+CNF	Cebu	25	72.71
+CNF	Cebu	30	77.30
+CNF	Cebu	35	92.31
+CNF	Cebu	40	106.68
+CNF	Cebu	45	120.68
+CNF	Cebu	50	134.98
+CNF	Cebu	55	143.96
+CNF	Cebu	60	159.47
+CNF	Cebu	65	170.30
+CNF	Cebu	70	182.28
+CNF	Cebu	75	194.87
+CNF	Cebu	80	207.98
+CNF	Cebu	85	221.62
+CNF	Cebu	90	230.30
+CNF	Cebu	95	244.44
+CNF	Cebu	100	259.42
+CNF	Cebu	105	268.82
+CNF	Cebu	110	284.51
+CNF	Y-40 The Deep Joy	10	24.42
+CNF	Y-40 The Deep Joy	15	39.36
+CNF	Y-40 The Deep Joy	20	45.01
+CNF	Y-40 The Deep Joy	25	56.83
+CNF	Y-40 The Deep Joy	30	70.07
+CNF	Y-40 The Deep Joy	35	83.50
+CNF	Y-40 The Deep Joy	40	93.39
+CNF	Deep Dive Dubai	10	24.42
+CNF	Deep Dive Dubai	15	39.36
+CNF	Deep Dive Dubai	20	45.01
+CNF	Deep Dive Dubai	25	56.83
+CNF	Deep Dive Dubai	30	70.07
+CNF	Deep Dive Dubai	35	83.50
+CNF	Deep Dive Dubai	40	93.39
+CNF	Deep Dive Dubai	45	107.94
+CNF	Deep Dive Dubai	50	119.26
+CNF	Deep Dive Dubai	55	131.79
+CNF	Deepspot	10	24.42
+CNF	Deepspot	15	39.36
+CNF	Deepspot	20	45.01
+CNF	Deepspot	25	56.83
+CNF	Deepspot	30	70.07
+CNF	Deepspot	35	83.50
+CNF	Deepspot	40	93.39
+CNF	Nemo 33	10	24.42
+CNF	Nemo 33	15	39.36
+CNF	Nemo 33	20	45.01
+CNF	Nemo 33	25	56.83
+CNF	Nemo 33	30	70.07
+CNF	Lake Garda	10	23.77
+CNF	Lake Garda	15	36.93
+CNF	Lake Garda	20	46.43
+CNF	Lake Garda	25	58.72
+CNF	Lake Garda	30	71.54
+CNF	Lake Garda	35	84.49
+CNF	Lake Garda	40	97.77
+CNF	Lake Garda	45	107.36
+CNF	Lake Garda	50	121.91
+CNF	Lake Garda	55	133.06
+CNF	Lake Garda	60	145.40
+CNF	Lake Garda	65	154.50
+CNF	Lake Garda	70	168.14
+CNF	Lake Garda	75	178.51
+CNF	Lake Garda	80	193.37
+CNF	Lake Garda	85	204.47
+CNF	Lake Garda	90	216.10
+CNF	Lake Garda	95	228.17
+CNF	Lake Garda	100	240.59
+CNF	Lake Taupō	10	24.60
+CNF	Lake Taupō	15	39.86
+CNF	Lake Taupō	20	45.46
+CNF	Lake Taupō	25	57.73
+CNF	Lake Taupō	30	71.27
+CNF	Lake Taupō	35	85.01
+CNF	Lake Taupō	40	94.99
+CNF	Lake Taupō	45	110.08
+CNF	Lake Taupō	50	121.63
+CNF	Lake Taupō	55	134.58
+CNF	Lake Taupō	60	144.03
+CNF	Lake Taupō	65	158.82
+CNF	Lake Taupō	70	169.69
+CNF	Lake Taupō	75	181.32
+CNF	Lake Taupō	80	193.53
+CNF	Barracuda Lake	10	24.42
+CNF	Barracuda Lake	15	39.36
+CNF	Barracuda Lake	20	45.01
+CNF	Barracuda Lake	25	56.83
+CNF	Barracuda Lake	30	70.07
+CNF	Villefranche	10	24.19
+CNF	Villefranche	15	36.13
+CNF	Villefranche	20	50.13
+CNF	Villefranche	25	72.47
+CNF	Villefranche	30	77.12
+CNF	Villefranche	35	91.97
+CNF	Villefranche	40	106.29
+CNF	Villefranche	45	120.24
+CNF	Villefranche	50	134.50
+CNF	Villefranche	55	143.48
+CNF	Villefranche	60	158.90
+CNF	Villefranche	65	169.73
+CNF	Villefranche	70	181.66
+CNF	Villefranche	75	194.22
+CNF	Villefranche	80	207.27
+CNF	Villefranche	85	220.84
+CNF	Villefranche	90	235.13
+CNF	Villefranche	95	243.62
+CNF	Villefranche	100	258.44
+CNF	Villefranche	105	267.92
+CNF	Villefranche	110	283.47
+CNF	Limassol	10	24.04
+CNF	Limassol	15	35.89
+CNF	Limassol	20	49.63
+CNF	Limassol	25	71.18
+CNF	Limassol	30	76.31
+CNF	Limassol	35	90.11
+CNF	Limassol	40	104.14
+CNF	Limassol	45	117.82
+CNF	Limassol	50	131.78
+CNF	Limassol	55	140.78
+CNF	Limassol	60	155.79
+CNF	Limassol	65	166.52
+CNF	Limassol	70	178.29
+CNF	Limassol	75	190.59
+CNF	Limassol	80	203.33
+CNF	Limassol	85	216.48
+CNF	Limassol	90	230.22
+CNF	Limassol	95	239.03
+CNF	Limassol	100	253.17
+CNF	Limassol	105	268.10
+CNF	Limassol	110	277.49
+CNF	Sharm El Sheikh	10	24.09
+CNF	Sharm El Sheikh	15	35.97
+CNF	Sharm El Sheikh	20	49.80
+CNF	Sharm El Sheikh	25	71.58
+CNF	Sharm El Sheikh	30	76.46
+CNF	Sharm El Sheikh	35	90.71
+CNF	Sharm El Sheikh	40	104.83
+CNF	Sharm El Sheikh	45	118.60
+CNF	Sharm El Sheikh	50	132.66
+CNF	Sharm El Sheikh	55	141.66
+CNF	Sharm El Sheikh	60	156.80
+CNF	Sharm El Sheikh	65	167.57
+CNF	Sharm El Sheikh	70	179.38
+CNF	Sharm El Sheikh	75	191.76
+CNF	Sharm El Sheikh	80	204.60
+CNF	Sharm El Sheikh	85	217.90
+CNF	Sharm El Sheikh	90	231.78
+CNF	Sharm El Sheikh	95	240.51
+CNF	Sharm El Sheikh	100	254.82
+CNF	Sharm El Sheikh	105	264.49
+CNF	Sharm El Sheikh	110	279.39
+CNF	Bonaire	10	24.47
+CNF	Bonaire	15	36.46
+CNF	Bonaire	20	50.89
+CNF	Bonaire	25	74.40
+CNF	Bonaire	30	78.70
+CNF	Bonaire	35	90.71
+CNF	Bonaire	40	104.80
+CNF	Bonaire	45	119.06
+CNF	Bonaire	50	133.73
+CNF	Bonaire	55	142.62
+CNF	Bonaire	60	158.71
+CNF	Bonaire	65	169.62
+CNF	Bonaire	70	181.82
+CNF	Bonaire	75	194.76
+CNF	Bonaire	80	208.31
+CNF	Bonaire	85	222.61
+CNF	Bonaire	90	230.83
+CNF	Bonaire	95	245.78
+CNF	Bonaire	100	255.20
+CNF	Tenerife	10	24.52
+CNF	Tenerife	15	36.52
+CNF	Tenerife	20	51.10
+CNF	Tenerife	25	74.77
+CNF	Tenerife	30	79.17
+CNF	Tenerife	35	91.17
+CNF	Tenerife	40	105.47
+CNF	Tenerife	45	119.80
+CNF	Tenerife	50	134.61
+CNF	Tenerife	55	143.48
+CNF	Tenerife	60	159.73
+CNF	Tenerife	65	170.69
+CNF	Tenerife	70	182.97
+CNF	Tenerife	75	196.01
+CNF	Tenerife	80	209.72
+CNF	Tenerife	85	218.01
+CNF	Tenerife	90	232.31
+CNF	Tenerife	95	247.53
+CNF	Tenerife	100	256.86
+CNF	Tenerife	105	272.86
+CNF	Tenerife	110	282.86
+CNF	Dwejra	10	24.49
+CNF	Dwejra	15	39.60
+CNF	Amed	10	24.71
+CNF	Amed	15	40.20
+CNF	Amed	20	45.86
+CNF	Amed	25	58.86
+CNF	Amed	30	72.69
+CNF	Amed	35	86.80
+CNF	Amed	40	96.86
+CNF	Amed	45	108.00
+CNF	Koh Tao	10	24.62
+CNF	Koh Tao	15	39.97
+CNF	Koh Tao	20	45.61
+CNF	Koh Tao	25	58.37
+CNF	Koh Tao	30	72.04
+CNF	Koh Tao	35	85.98
+CNF	La Jolla Cove	10	24.62
+CNF	La Jolla Cove	15	39.97
+CNF	La Jolla Shores	10	24.83
+CNF	La Jolla Shores	15	40.57
+CNF	La Jolla Shores	20	46.24
+CNF	La Jolla Shores	25	59.66
+CNF	La Jolla Shores	30	73.71
+CNF	La Jolla Shores	35	88.12
+CNF	La Jolla Shores	40	98.22
+CNF	La Jolla Shores	45	109.49
+CNF	La Jolla Shores	50	121.79
+CNF	La Jolla Shores	55	135.23
+CNF	La Jolla Shores	60	150.30
+CNF	La Jolla Shores	65	161.12
+CNF	Blue Grotto	10	24.42
+CNF	Devil’s Den	10	24.42
+CNF	Devil’s Den	15	39.36
+CNF	Spiegel Grove	10	24.96
+CNF	Spiegel Grove	15	40.94
+CNF	Spiegel Grove	20	46.66
+CNF	Spiegel Grove	25	60.48
+CNF	Spiegel Grove	30	74.79
+CNF	Spiegel Grove	35	89.50
+CNF	Cenote El Pit	10	24.42
+CNF	Cenote El Pit	15	33.38
+CNF	Cenote El Pit	20	45.23
+CNF	Cenote El Pit	25	55.82
+CNF	Cenote El Pit	30	65.88
+CNF	Cenote Carwash	10	24.42
+CNF	Cenote Zapote	10	24.42
+CNF	Cenote Zapote	15	39.36
+CNF	Cenote Zapote	20	45.01
+CNF	Cenote Zapote	25	56.83
+CNF	Cenote Zapote	30	70.07
+CNF	Cenote Zapote	35	83.50
+CNF	Cenote Kin Ha	10	24.42
+CNF	Cenote Kin Ha	15	39.36
+CNF	Cenote Kin Ha	20	45.01
+CNF	Cenote Kin Ha	25	56.83
+CNF	Casino Point	10	24.56
+CNF	Casino Point	15	39.79
+CNF	Casino Point	20	45.43
+CNF	Molokini Crater	10	24.74
+CNF	Molokini Crater	15	40.32
+CNF	Molokini Crater	20	45.99
+CNF	Molokini Crater	25	59.12
+CNF	Molokini Crater	30	73.02
+CNF	Molokini Crater	35	87.23
+CNF	Molokini Crater	40	97.30
+CNF	Molokini Crater	45	108.49
+CNF	Molokini Crater	50	120.64
+CNF	Molokini Crater	55	133.88
+CNF	Molokini Crater	60	148.51
+CNF	Kealakekua Bay	10	24.60
+CNF	Kealakekua Bay	15	39.90
+CNF	Kealakekua Bay	20	45.56
+CNF	Kealakekua Bay	25	58.24
+CNF	Kealakekua Bay	30	71.87
+CNF	Kealakekua Bay	35	85.77
+CNF	Kealakekua Bay	40	95.77
+CNF	Great Blue Hole	10	24.56
+CNF	Great Blue Hole	15	39.79
+CNF	Great Blue Hole	20	45.43
+CNF	Great Blue Hole	25	58.00
+CNF	Great Blue Hole	30	71.56
+CNF	Great Blue Hole	35	85.36
+CNF	Great Blue Hole	40	95.34
+CNF	Great Blue Hole	45	110.67
+CNF	Great Blue Hole	50	122.36
+CNF	Great Blue Hole	55	131.01
+CNF	Great Blue Hole	60	144.90
+CNF	Great Blue Hole	65	155.66
+CNF	Great Blue Hole	70	171.11
+CNF	Great Blue Hole	75	182.86
+CNF	Great Blue Hole	80	195.23
+CNF	Great Blue Hole	85	208.17
+CNF	Great Blue Hole	90	221.64
+CNF	Manta Point	10	24.87
+CNF	Manta Point	15	40.70
+CNF	Manta Point	20	46.38
+CNF	Moalboal	10	24.77
+CNF	Moalboal	15	40.39
+CNF	Moalboal	20	46.04
+CNF	Moalboal	25	59.24
+CNF	Moalboal	30	73.19
+CNF	Moalboal	35	87.46
+CNF	Moalboal	40	97.52
+CNF	Moalboal	45	108.74
+CNF	Shark Reef	10	25.00
+CNF	Shark Reef	15	41.08
+CNF	Shark Reef	20	46.79
+CNF	Shark Reef	25	60.76
+CNF	Shark Reef	30	75.14
+CNF	Shark Reef	35	89.97
+CNF	Shark Reef	40	100.16
+CNF	Shark Reef	45	111.61
+CNF	Shark Reef	50	124.21
+CNF	Shark Reef	55	138.17
+CNF	Shark Reef	60	148.90
+CNF	Shark Reef	65	165.16
+CNF	Blue Corner	10	25.13
+CNF	Blue Corner	15	41.52
+CNF	Blue Corner	20	47.22
+CNF	Blue Corner	25	61.63
+CNF	Blue Corner	30	76.29
+CNF	Blue Corner	35	91.44
+CNF	Blue Corner	40	101.70
+CNF	Blue Corner	45	113.30
+CNF	Blue Corner	50	126.13
+CNF	Blue Corner	55	140.59
+CNF	Blue Corner	60	151.34
+CNF	Cabo Pulmo	10	24.80
+CNF	Cabo Pulmo	15	40.50
+CNF	Cabo Pulmo	20	46.18
+CNF	Cabo Pulmo	25	59.51
+CNF	Cabo Pulmo	30	73.53
+CNF	Cygnus C-41	10	24.42
+CNF	Cygnus C-41	15	39.36
+CNF	Cygnus C-41	20	45.01
+CNF	Cygnus C-41	25	56.83
+CNF	Cygnus C-41	30	70.07
+CNF	Cygnus C-41	35	83.50
+CNF	Rucker Park SSR	10	24.42
+CNF	X·Water	10	24.42
+CNF	X·Water	15	39.36
+CNF	X·Water	20	45.01
+CNF	X·Water	25	56.83
+CNF	X·Water	30	70.07
+CNF	X·Water	35	83.50
+CNF	X·Water	40	93.39
+CNF	DiveHub 46	10	24.42
+CNF	DiveHub 46	15	39.36
+CNF	DiveHub 46	20	45.01
+CNF	DiveHub 46	25	56.83
+CNF	DiveHub 46	30	70.07
+CNF	DiveHub 46	35	83.50
+CNF	DiveHub 46	40	93.39
+CNF	Deep Station	10	24.42
+CNF	Deep Station	15	39.36
+CNF	Deep Station	20	45.01
+CNF	Deep Station	25	56.83
+CNF	Deep Station	30	70.07
+CNF	Paradive 35	10	24.42
+CNF	Paradive 35	15	39.36
+CNF	Paradive 35	20	45.01
+CNF	Paradive 35	25	56.83
+CNF	Paradive 35	30	70.07
+CNF	K-26	10	24.42
+CNF	K-26	15	39.36
+CNF	K-26	20	45.01
+CNF	Divecube	10	24.42
+CNF	Divecube	15	39.36
+CNF	dive4life	10	24.42
+CNF	dive4life	15	39.36
+CNF	NEMO33 Genève	10	24.42
+CNF	NEMO33 Genève	15	39.36
+CNF	YoBuceo	10	24.42
+CNF	YoBuceo	15	39.36
+CNF	Espace Plongée	10	24.42
+CNF	Espace Plongée	15	39.36
+CNF	Aqua 92	10	24.42
+CNF	Aqua 92	15	39.36
+CNF	Abysséa	10	24.42
+CNF	Abysséa	15	39.36
+CNF	Dijon Olympique	10	24.42
+CNF	Dijon Olympique	15	39.36
+CNF	Conflans	10	24.42
+CNF	Conflans	15	39.36
+CNF	TODI	5	12.51
+CNF	monte mare	5	12.51
+CNF	Just Diving Shenzhen	10	24.42
+CNF	Just Diving Shenzhen	15	39.36
+CNF	Just Diving Shenzhen	20	45.01
+CNF	Just Diving Shenzhen	25	56.83
+CNF	Just Diving Shenzhen	30	70.07
+CNF	A30	10	24.42
+CNF	A30	15	39.36
+CNF	A30	20	45.01
+CNF	A30	25	56.83
+CNF	Just Diving Beijing	10	24.42
+CNF	KUNKUN	10	24.42
+CNF	KUNKUN	15	39.36
+CNF	Children’s Pool · Offshore	10	24.74
+CNF	Es Vedrà	10	24.87
+CNF	Es Vedrà	15	40.70
+CNF	Es Vedrà	20	46.38
+CNF	Es Vedrà	25	59.91
+CNF	Es Vedrà	30	74.07
+CNF	Es Vedrà	35	88.58
+CNF	Es Vedrà	40	98.69
+CNF	Es Vedrà	45	110.01
+CNF	Es Vedrà	50	122.37
+CNF	Es Vedrà	55	135.96
+VWT	Dean’s Blue Hole	10	17.53
+VWT	Dean’s Blue Hole	15	29.06
+VWT	Dean’s Blue Hole	20	37.80
+VWT	Dean’s Blue Hole	25	44.19
+VWT	Dean’s Blue Hole	30	51.33
+VWT	Dean’s Blue Hole	35	58.06
+VWT	Dean’s Blue Hole	40	65.33
+VWT	Dean’s Blue Hole	45	72.19
+VWT	Dean’s Blue Hole	50	79.20
+VWT	Dean’s Blue Hole	55	86.43
+VWT	Dean’s Blue Hole	60	93.52
+VWT	Dean’s Blue Hole	65	100.62
+VWT	Dean’s Blue Hole	70	108.36
+VWT	Dean’s Blue Hole	75	116.03
+VWT	Dean’s Blue Hole	80	124.27
+VWT	Dean’s Blue Hole	85	132.89
+VWT	Dean’s Blue Hole	90	140.90
+VWT	Dean’s Blue Hole	95	150.10
+VWT	Dean’s Blue Hole	100	160.24
+VWT	Dean’s Blue Hole	105	166.23
+VWT	Dean’s Blue Hole	110	175.70
+VWT	Dean’s Blue Hole	115	182.01
+VWT	Dean’s Blue Hole	120	191.83
+VWT	Dean’s Blue Hole	125	197.86
+VWT	Dean’s Blue Hole	130	207.78
+VWT	Dean’s Blue Hole	135	213.93
+VWT	Dean’s Blue Hole	140	223.98
+VWT	Dean’s Blue Hole	145	230.06
+VWT	Dean’s Blue Hole	150	239.39
+VWT	Dean’s Blue Hole	155	246.13
+VWT	Dean’s Blue Hole	160	255.08
+VWT	Dean’s Blue Hole	165	262.43
+VWT	Dean’s Blue Hole	170	270.84
+VWT	Blue Hole	10	18.86
+VWT	Blue Hole	15	32.74
+VWT	Blue Hole	20	38.63
+VWT	Blue Hole	25	46.39
+VWT	Blue Hole	30	54.02
+VWT	Blue Hole	35	61.42
+VWT	Blue Hole	40	69.28
+VWT	Blue Hole	45	76.97
+VWT	Blue Hole	50	84.88
+VWT	Blue Hole	55	92.81
+VWT	Blue Hole	60	101.02
+VWT	Blue Hole	65	109.32
+VWT	Blue Hole	70	117.71
+VWT	Blue Hole	75	126.70
+VWT	Blue Hole	80	136.31
+VWT	Blue Hole	85	145.86
+VWT	Blue Hole	90	156.12
+VWT	Cenote Angelita	10	18.83
+VWT	Cenote Angelita	15	32.41
+VWT	Cenote Angelita	20	38.38
+VWT	Cenote Angelita	25	45.93
+VWT	Cenote Angelita	30	53.46
+VWT	Cenote Angelita	35	60.96
+VWT	Cenote Angelita	40	68.50
+VWT	West Bay	10	17.74
+VWT	West Bay	15	29.67
+VWT	West Bay	20	38.77
+VWT	West Bay	25	45.13
+VWT	West Bay	30	52.23
+VWT	West Bay	35	59.21
+VWT	West Bay	40	66.39
+VWT	West Bay	45	73.59
+VWT	West Bay	50	80.72
+VWT	West Bay	55	87.66
+VWT	West Bay	60	94.97
+VWT	West Bay	65	102.53
+VWT	West Bay	70	109.86
+VWT	West Bay	75	117.72
+VWT	West Bay	80	126.02
+VWT	West Bay	85	134.93
+VWT	West Bay	90	144.48
+VWT	West Bay	95	152.16
+VWT	West Bay	100	160.66
+VWT	West Bay	105	169.58
+VWT	West Bay	110	176.90
+VWT	West Bay	115	186.09
+VWT	West Bay	120	193.02
+VWT	West Bay	125	202.53
+VWT	West Bay	130	209.12
+VWT	West Bay	135	219.36
+VWT	West Bay	140	225.22
+VWT	West Bay	145	234.72
+VWT	West Bay	150	241.74
+VWT	Kalamata	10	17.62
+VWT	Kalamata	15	29.31
+VWT	Kalamata	20	38.19
+VWT	Kalamata	25	44.61
+VWT	Kalamata	30	51.73
+VWT	Kalamata	35	58.51
+VWT	Kalamata	40	65.80
+VWT	Kalamata	45	72.82
+VWT	Kalamata	50	79.91
+VWT	Kalamata	55	87.06
+VWT	Kalamata	60	93.98
+VWT	Kalamata	65	101.41
+VWT	Kalamata	70	108.87
+VWT	Kalamata	75	116.54
+VWT	Kalamata	80	124.68
+VWT	Kalamata	85	134.54
+VWT	Kalamata	90	142.07
+VWT	Kalamata	95	150.99
+VWT	Kalamata	100	159.76
+VWT	Kalamata	105	167.27
+VWT	Kalamata	110	176.16
+VWT	Kalamata	115	182.94
+VWT	Kalamata	120	192.07
+VWT	Kalamata	125	199.07
+VWT	Kalamata	130	207.96
+VWT	Kalamata	135	215.22
+VWT	Kalamata	140	223.97
+VWT	Kalamata	145	232.19
+VWT	Kalamata	150	239.98
+VWT	Soufrière	10	17.66
+VWT	Soufrière	15	29.40
+VWT	Soufrière	20	38.33
+VWT	Soufrière	25	44.73
+VWT	Soufrière	30	51.87
+VWT	Soufrière	35	58.69
+VWT	Soufrière	40	65.94
+VWT	Soufrière	45	73.03
+VWT	Soufrière	50	80.13
+VWT	Soufrière	55	87.23
+VWT	Soufrière	60	94.17
+VWT	Soufrière	65	101.71
+VWT	Soufrière	70	109.02
+VWT	Soufrière	75	116.76
+VWT	Soufrière	80	124.92
+VWT	Soufrière	85	134.98
+VWT	Soufrière	90	142.62
+VWT	Soufrière	95	151.43
+VWT	Soufrière	100	160.14
+VWT	Soufrière	105	167.64
+VWT	Soufrière	110	175.94
+VWT	Soufrière	115	183.51
+VWT	Soufrière	120	192.02
+VWT	Soufrière	125	199.49
+VWT	Soufrière	130	208.01
+VWT	Soufrière	135	216.13
+VWT	Soufrière	140	224.03
+VWT	Soufrière	145	233.24
+VWT	Soufrière	150	240.14
+VWT	Kaş	10	17.73
+VWT	Kaş	15	29.60
+VWT	Kaş	20	38.67
+VWT	Kaş	25	45.06
+VWT	Kaş	30	52.16
+VWT	Kaş	35	59.09
+VWT	Kaş	40	66.28
+VWT	Kaş	45	73.48
+VWT	Kaş	50	80.60
+VWT	Kaş	55	87.58
+VWT	Kaş	60	94.77
+VWT	Kaş	65	102.40
+VWT	Kaş	70	109.62
+VWT	Kaş	75	117.44
+VWT	Kaş	80	125.82
+VWT	Kaş	85	135.01
+VWT	Kaş	90	144.04
+VWT	Kaş	95	151.87
+VWT	Kaş	100	160.50
+VWT	Kaş	105	169.08
+VWT	Kaş	110	176.83
+VWT	Kaş	115	185.47
+VWT	Kaş	120	192.90
+VWT	Kaş	125	201.80
+VWT	Kaş	130	209.06
+VWT	Panglao	10	17.80
+VWT	Panglao	15	29.81
+VWT	Panglao	20	39.01
+VWT	Panglao	25	45.37
+VWT	Panglao	30	52.47
+VWT	Panglao	35	59.52
+VWT	Panglao	40	66.66
+VWT	Panglao	45	73.87
+VWT	Panglao	50	80.96
+VWT	Panglao	55	87.96
+VWT	Panglao	60	95.49
+VWT	Panglao	65	102.84
+VWT	Panglao	70	110.44
+VWT	Panglao	75	118.44
+VWT	Panglao	80	126.44
+VWT	Panglao	85	135.23
+VWT	Panglao	90	145.58
+VWT	Panglao	95	153.28
+VWT	Panglao	100	161.50
+VWT	Panglao	105	170.88
+VWT	Panglao	110	177.32
+VWT	Panglao	115	187.70
+VWT	Panglao	120	193.48
+VWT	Panglao	125	204.13
+VWT	Panglao	130	209.89
+VWT	Panglao	135	218.76
+VWT	Panglao	140	226.32
+VWT	Panglao	145	234.84
+VWT	Panglao	150	243.83
+VWT	Panglao	155	250.99
+VWT	Panglao	160	261.70
+VWT	Panglao	165	267.60
+VWT	Panglao	170	276.29
+VWT	Lighthouse Bay	10	18.88
+VWT	Lighthouse Bay	15	32.86
+VWT	Lighthouse Bay	20	38.73
+VWT	Lighthouse Bay	25	46.50
+VWT	Lighthouse Bay	30	54.14
+VWT	Lighthouse Bay	35	61.57
+VWT	Lighthouse Bay	40	69.39
+VWT	Camotes Islands	10	17.61
+VWT	Camotes Islands	15	29.26
+VWT	Camotes Islands	20	38.10
+VWT	Camotes Islands	25	44.51
+VWT	Camotes Islands	30	51.61
+VWT	Camotes Islands	35	58.40
+VWT	Camotes Islands	40	65.72
+VWT	Camotes Islands	45	72.69
+VWT	Camotes Islands	50	79.76
+VWT	Camotes Islands	55	86.94
+VWT	Camotes Islands	60	93.87
+VWT	Camotes Islands	65	101.20
+VWT	Camotes Islands	70	108.78
+VWT	Camotes Islands	75	116.44
+VWT	Camotes Islands	80	124.60
+VWT	Camotes Islands	85	134.16
+VWT	Camotes Islands	90	141.80
+VWT	Camotes Islands	95	150.66
+VWT	Camotes Islands	100	159.74
+VWT	Camotes Islands	105	166.89
+VWT	Camotes Islands	110	176.22
+VWT	Camotes Islands	115	182.80
+VWT	Camotes Islands	120	191.83
+VWT	Camotes Islands	125	198.98
+VWT	Camotes Islands	130	207.62
+VWT	Camotes Islands	135	215.11
+VWT	Camotes Islands	140	223.56
+VWT	Camotes Islands	145	231.56
+VWT	Camotes Islands	150	239.76
+VWT	Larnaca	10	17.62
+VWT	Larnaca	15	29.31
+VWT	Larnaca	20	38.19
+VWT	Larnaca	25	44.61
+VWT	Larnaca	30	51.73
+VWT	Larnaca	35	58.51
+VWT	Larnaca	40	65.80
+VWT	Larnaca	45	72.82
+VWT	Larnaca	50	79.91
+VWT	Larnaca	55	87.06
+VWT	Larnaca	60	93.98
+VWT	Larnaca	65	101.41
+VWT	Larnaca	70	108.87
+VWT	Larnaca	75	116.54
+VWT	Larnaca	80	124.68
+VWT	Larnaca	85	134.54
+VWT	Larnaca	90	142.07
+VWT	Larnaca	95	150.99
+VWT	Larnaca	100	159.76
+VWT	Larnaca	105	167.27
+VWT	Larnaca	110	176.16
+VWT	Larnaca	115	182.94
+VWT	Larnaca	120	192.07
+VWT	Larnaca	125	199.07
+VWT	Larnaca	130	207.96
+VWT	Larnaca	135	215.22
+VWT	Larnaca	140	223.97
+VWT	Larnaca	145	232.19
+VWT	Laguna de Apoyo	10	17.68
+VWT	Laguna de Apoyo	15	29.32
+VWT	Laguna de Apoyo	20	38.19
+VWT	Laguna de Apoyo	25	44.69
+VWT	Laguna de Apoyo	30	51.80
+VWT	Laguna de Apoyo	35	58.54
+VWT	Laguna de Apoyo	40	65.78
+VWT	Laguna de Apoyo	45	72.57
+VWT	Laguna de Apoyo	50	79.59
+VWT	Laguna de Apoyo	55	86.81
+VWT	Laguna de Apoyo	60	94.13
+VWT	Laguna de Apoyo	65	101.31
+VWT	Laguna de Apoyo	70	108.83
+VWT	Laguna de Apoyo	75	116.47
+VWT	Laguna de Apoyo	80	124.73
+VWT	Laguna de Apoyo	85	133.60
+VWT	Laguna de Apoyo	90	141.63
+VWT	Laguna de Apoyo	95	150.79
+VWT	Laguna de Apoyo	100	160.84
+VWT	Laguna de Apoyo	105	166.89
+VWT	Laguna de Apoyo	110	176.60
+VWT	Laguna de Apoyo	115	182.48
+VWT	Laguna de Apoyo	120	192.37
+VWT	Laguna de Apoyo	125	198.59
+VWT	Laguna de Apoyo	130	208.21
+VWT	Laguna de Apoyo	135	214.73
+VWT	Laguna de Apoyo	140	224.78
+VWT	Laguna de Apoyo	145	230.86
+VWT	Laguna de Apoyo	150	239.80
+VWT	Laguna de Apoyo	155	246.93
+VWT	Laguna de Apoyo	160	255.72
+VWT	San Andrés	10	17.77
+VWT	San Andrés	15	29.77
+VWT	San Andrés	20	38.91
+VWT	San Andrés	25	45.29
+VWT	San Andrés	30	52.38
+VWT	San Andrés	35	59.39
+VWT	San Andrés	40	66.53
+VWT	San Andrés	45	73.78
+VWT	San Andrés	50	80.84
+VWT	San Andrés	55	87.81
+VWT	San Andrés	60	95.28
+VWT	San Andrés	65	102.72
+VWT	San Andrés	70	110.22
+VWT	San Andrés	75	118.12
+VWT	San Andrés	80	126.31
+VWT	San Andrés	85	135.01
+VWT	San Andrés	90	145.13
+VWT	San Andrés	95	152.81
+VWT	San Andrés	100	161.13
+VWT	San Andrés	105	170.33
+VWT	San Andrés	110	177.01
+VWT	San Andrés	115	187.04
+VWT	San Andrés	120	193.14
+VWT	San Andrés	125	203.70
+VWT	San Andrés	130	209.40
+VWT	San Andrés	135	219.32
+VWT	San Andrés	140	225.94
+VWT	San Andrés	145	234.41
+VWT	San Andrés	150	242.94
+VWT	Cebu	10	17.73
+VWT	Cebu	15	29.60
+VWT	Cebu	20	38.67
+VWT	Cebu	25	45.06
+VWT	Cebu	30	52.16
+VWT	Cebu	35	59.09
+VWT	Cebu	40	66.28
+VWT	Cebu	45	73.48
+VWT	Cebu	50	80.60
+VWT	Cebu	55	87.58
+VWT	Cebu	60	94.77
+VWT	Cebu	65	102.40
+VWT	Cebu	70	109.62
+VWT	Cebu	75	117.44
+VWT	Cebu	80	125.82
+VWT	Cebu	85	135.01
+VWT	Cebu	90	144.04
+VWT	Cebu	95	151.87
+VWT	Cebu	100	160.50
+VWT	Cebu	105	169.08
+VWT	Cebu	110	176.83
+VWT	Cebu	115	185.47
+VWT	Cebu	120	192.90
+VWT	Cebu	125	201.80
+VWT	Cebu	130	209.06
+VWT	Cebu	135	218.57
+VWT	Cebu	140	225.13
+VWT	Cebu	145	234.70
+VWT	Cebu	150	241.23
+VWT	Cebu	155	250.11
+VWT	Cebu	160	258.14
+VWT	Cebu	165	266.33
+VWT	Cebu	170	275.86
+VWT	Y-40 The Deep Joy	10	18.83
+VWT	Y-40 The Deep Joy	15	32.41
+VWT	Y-40 The Deep Joy	20	38.38
+VWT	Y-40 The Deep Joy	25	45.93
+VWT	Y-40 The Deep Joy	30	53.47
+VWT	Y-40 The Deep Joy	35	61.22
+VWT	Y-40 The Deep Joy	40	68.82
+VWT	Deep Dive Dubai	10	18.83
+VWT	Deep Dive Dubai	15	32.41
+VWT	Deep Dive Dubai	20	38.38
+VWT	Deep Dive Dubai	25	45.93
+VWT	Deep Dive Dubai	30	53.47
+VWT	Deep Dive Dubai	35	61.22
+VWT	Deep Dive Dubai	40	68.82
+VWT	Deep Dive Dubai	45	76.56
+VWT	Deep Dive Dubai	50	84.37
+VWT	Deep Dive Dubai	55	92.10
+VWT	Deepspot	10	18.83
+VWT	Deepspot	15	32.41
+VWT	Deepspot	20	38.38
+VWT	Deepspot	25	45.93
+VWT	Deepspot	30	53.47
+VWT	Deepspot	35	61.22
+VWT	Deepspot	40	68.82
+VWT	Nemo 33	10	18.83
+VWT	Nemo 33	15	32.41
+VWT	Nemo 33	20	38.38
+VWT	Nemo 33	25	45.93
+VWT	Nemo 33	30	53.47
+VWT	Lake Garda	10	17.69
+VWT	Lake Garda	15	29.36
+VWT	Lake Garda	20	38.24
+VWT	Lake Garda	25	44.70
+VWT	Lake Garda	30	51.86
+VWT	Lake Garda	35	58.60
+VWT	Lake Garda	40	65.86
+VWT	Lake Garda	45	72.63
+VWT	Lake Garda	50	79.67
+VWT	Lake Garda	55	86.90
+VWT	Lake Garda	60	94.22
+VWT	Lake Garda	65	101.43
+VWT	Lake Garda	70	108.94
+VWT	Lake Garda	75	116.59
+VWT	Lake Garda	80	124.87
+VWT	Lake Garda	85	133.78
+VWT	Lake Garda	90	141.64
+VWT	Lake Garda	95	150.89
+VWT	Lake Garda	100	160.79
+VWT	Lake Taupō	10	18.94
+VWT	Lake Taupō	15	32.81
+VWT	Lake Taupō	20	38.72
+VWT	Lake Taupō	25	46.40
+VWT	Lake Taupō	30	54.00
+VWT	Lake Taupō	35	61.63
+VWT	Lake Taupō	40	69.42
+VWT	Lake Taupō	45	77.17
+VWT	Lake Taupō	50	84.78
+VWT	Lake Taupō	55	92.99
+VWT	Lake Taupō	60	100.88
+VWT	Lake Taupō	65	108.99
+VWT	Lake Taupō	70	117.59
+VWT	Lake Taupō	75	126.72
+VWT	Lake Taupō	80	136.77
+VWT	Barracuda Lake	10	18.83
+VWT	Barracuda Lake	15	32.41
+VWT	Barracuda Lake	20	38.38
+VWT	Barracuda Lake	25	45.93
+VWT	Barracuda Lake	30	53.47
+VWT	Villefranche	10	17.72
+VWT	Villefranche	15	29.58
+VWT	Villefranche	20	38.61
+VWT	Villefranche	25	45.01
+VWT	Villefranche	30	52.10
+VWT	Villefranche	35	59.04
+VWT	Villefranche	40	66.23
+VWT	Villefranche	45	73.42
+VWT	Villefranche	50	80.53
+VWT	Villefranche	55	87.52
+VWT	Villefranche	60	94.68
+VWT	Villefranche	65	102.30
+VWT	Villefranche	70	109.51
+VWT	Villefranche	75	117.34
+VWT	Villefranche	80	125.68
+VWT	Villefranche	85	135.03
+VWT	Villefranche	90	143.83
+VWT	Villefranche	95	151.82
+VWT	Villefranche	100	160.50
+VWT	Villefranche	105	168.84
+VWT	Villefranche	110	176.74
+VWT	Villefranche	115	185.17
+VWT	Villefranche	120	192.76
+VWT	Villefranche	125	201.43
+VWT	Villefranche	130	208.91
+VWT	Limassol	10	17.66
+VWT	Limassol	15	29.40
+VWT	Limassol	20	38.33
+VWT	Limassol	25	44.73
+VWT	Limassol	30	51.87
+VWT	Limassol	35	58.69
+VWT	Limassol	40	65.94
+VWT	Limassol	45	73.03
+VWT	Limassol	50	80.13
+VWT	Limassol	55	87.23
+VWT	Limassol	60	94.17
+VWT	Limassol	65	101.71
+VWT	Limassol	70	109.02
+VWT	Limassol	75	116.76
+VWT	Limassol	80	124.92
+VWT	Limassol	85	134.98
+VWT	Limassol	90	142.62
+VWT	Limassol	95	151.43
+VWT	Limassol	100	160.14
+VWT	Limassol	105	167.64
+VWT	Limassol	110	175.94
+VWT	Limassol	115	183.51
+VWT	Limassol	120	192.02
+VWT	Limassol	125	199.49
+VWT	Limassol	130	208.01
+VWT	Limassol	135	216.13
+VWT	Limassol	140	224.03
+VWT	Limassol	145	233.24
+VWT	Sharm El Sheikh	10	17.68
+VWT	Sharm El Sheikh	15	29.47
+VWT	Sharm El Sheikh	20	38.42
+VWT	Sharm El Sheikh	25	44.83
+VWT	Sharm El Sheikh	30	51.94
+VWT	Sharm El Sheikh	35	58.80
+VWT	Sharm El Sheikh	40	66.07
+VWT	Sharm El Sheikh	45	73.17
+VWT	Sharm El Sheikh	50	80.28
+VWT	Sharm El Sheikh	55	87.32
+VWT	Sharm El Sheikh	60	94.31
+VWT	Sharm El Sheikh	65	101.92
+VWT	Sharm El Sheikh	70	109.16
+VWT	Sharm El Sheikh	75	116.90
+VWT	Sharm El Sheikh	80	125.16
+VWT	Sharm El Sheikh	85	135.10
+VWT	Sharm El Sheikh	90	143.02
+VWT	Sharm El Sheikh	95	151.64
+VWT	Sharm El Sheikh	100	160.41
+VWT	Sharm El Sheikh	105	167.90
+VWT	Sharm El Sheikh	110	176.09
+VWT	Sharm El Sheikh	115	183.99
+VWT	Sharm El Sheikh	120	192.02
+VWT	Sharm El Sheikh	125	200.10
+VWT	Sharm El Sheikh	130	208.08
+VWT	Sharm El Sheikh	135	216.78
+VWT	Sharm El Sheikh	140	224.26
+VWT	Sharm El Sheikh	145	233.97
+VWT	Sharm El Sheikh	150	240.68
+VWT	Bonaire	10	17.80
+VWT	Bonaire	15	29.81
+VWT	Bonaire	20	39.01
+VWT	Bonaire	25	45.37
+VWT	Bonaire	30	52.47
+VWT	Bonaire	35	59.52
+VWT	Bonaire	40	66.66
+VWT	Bonaire	45	73.87
+VWT	Bonaire	50	80.96
+VWT	Bonaire	55	87.96
+VWT	Bonaire	60	95.49
+VWT	Bonaire	65	102.84
+VWT	Bonaire	70	110.44
+VWT	Bonaire	75	118.44
+VWT	Bonaire	80	126.44
+VWT	Bonaire	85	135.23
+VWT	Bonaire	90	145.58
+VWT	Bonaire	95	153.28
+VWT	Bonaire	100	161.50
+VWT	Tenerife	10	17.81
+VWT	Tenerife	15	29.88
+VWT	Tenerife	20	39.10
+VWT	Tenerife	25	45.48
+VWT	Tenerife	30	52.59
+VWT	Tenerife	35	59.64
+VWT	Tenerife	40	66.71
+VWT	Tenerife	45	73.98
+VWT	Tenerife	50	81.06
+VWT	Tenerife	55	88.07
+VWT	Tenerife	60	95.68
+VWT	Tenerife	65	102.92
+VWT	Tenerife	70	110.66
+VWT	Tenerife	75	118.78
+VWT	Tenerife	80	126.50
+VWT	Tenerife	85	135.51
+VWT	Tenerife	90	146.04
+VWT	Tenerife	95	153.74
+VWT	Tenerife	100	161.72
+VWT	Tenerife	105	171.43
+VWT	Tenerife	110	177.76
+VWT	Tenerife	115	188.39
+VWT	Tenerife	120	193.94
+VWT	Dwejra	10	18.79
+VWT	Dwejra	15	32.50
+VWT	Amed	10	18.91
+VWT	Amed	15	33.00
+VWT	Amed	20	38.87
+VWT	Amed	25	46.69
+VWT	Amed	30	54.33
+VWT	Amed	35	61.72
+VWT	Amed	40	69.52
+VWT	Amed	45	77.26
+VWT	Koh Tao	10	18.87
+VWT	Koh Tao	15	32.81
+VWT	Koh Tao	20	38.69
+VWT	Koh Tao	25	46.46
+VWT	Koh Tao	30	54.08
+VWT	Koh Tao	35	61.51
+VWT	La Jolla Cove	10	18.87
+VWT	La Jolla Cove	15	32.81
+VWT	La Jolla Shores	10	19.00
+VWT	La Jolla Shores	15	33.31
+VWT	La Jolla Shores	20	39.16
+VWT	La Jolla Shores	25	47.03
+VWT	La Jolla Shores	30	54.71
+VWT	La Jolla Shores	35	62.10
+VWT	La Jolla Shores	40	69.87
+VWT	La Jolla Shores	45	77.72
+VWT	La Jolla Shores	50	85.93
+VWT	La Jolla Shores	55	93.83
+VWT	La Jolla Shores	60	101.90
+VWT	La Jolla Shores	65	110.12
+VWT	Blue Grotto	10	18.83
+VWT	Devil’s Den	10	18.83
+VWT	Devil’s Den	15	32.41
+VWT	Spiegel Grove	10	19.08
+VWT	Spiegel Grove	15	33.62
+VWT	Spiegel Grove	20	39.44
+VWT	Spiegel Grove	25	47.40
+VWT	Spiegel Grove	30	55.08
+VWT	Spiegel Grove	35	62.53
+VWT	Cenote El Pit	10	18.83
+VWT	Cenote El Pit	15	27.80
+VWT	Cenote El Pit	20	34.66
+VWT	Cenote El Pit	25	41.91
+VWT	Cenote El Pit	30	49.07
+VWT	Cenote Carwash	10	18.83
+VWT	Cenote Zapote	10	18.83
+VWT	Cenote Zapote	15	32.41
+VWT	Cenote Zapote	20	38.38
+VWT	Cenote Zapote	25	45.93
+VWT	Cenote Zapote	30	53.47
+VWT	Cenote Zapote	35	61.22
+VWT	Cenote Kin Ha	10	18.83
+VWT	Cenote Kin Ha	15	32.41
+VWT	Cenote Kin Ha	20	38.38
+VWT	Cenote Kin Ha	25	45.93
+VWT	Casino Point	10	18.82
+VWT	Casino Point	15	32.66
+VWT	Casino Point	20	38.53
+VWT	Molokini Crater	10	18.96
+VWT	Molokini Crater	15	33.10
+VWT	Molokini Crater	20	38.97
+VWT	Molokini Crater	25	46.81
+VWT	Molokini Crater	30	54.47
+VWT	Molokini Crater	35	61.84
+VWT	Molokini Crater	40	69.64
+VWT	Molokini Crater	45	77.40
+VWT	Molokini Crater	50	85.61
+VWT	Molokini Crater	55	93.34
+VWT	Molokini Crater	60	101.47
+VWT	Kealakekua Bay	10	18.86
+VWT	Kealakekua Bay	15	32.74
+VWT	Kealakekua Bay	20	38.63
+VWT	Kealakekua Bay	25	46.39
+VWT	Kealakekua Bay	30	54.02
+VWT	Kealakekua Bay	35	61.42
+VWT	Kealakekua Bay	40	69.28
+VWT	Great Blue Hole	10	18.82
+VWT	Great Blue Hole	15	32.66
+VWT	Great Blue Hole	20	38.53
+VWT	Great Blue Hole	25	46.28
+VWT	Great Blue Hole	30	53.90
+VWT	Great Blue Hole	35	61.33
+VWT	Great Blue Hole	40	69.20
+VWT	Great Blue Hole	45	76.87
+VWT	Great Blue Hole	50	84.66
+VWT	Great Blue Hole	55	92.72
+VWT	Great Blue Hole	60	100.90
+VWT	Great Blue Hole	65	109.07
+VWT	Great Blue Hole	70	117.40
+VWT	Great Blue Hole	75	126.38
+VWT	Great Blue Hole	80	136.00
+VWT	Great Blue Hole	85	145.86
+VWT	Great Blue Hole	90	155.90
+VWT	Manta Point	10	19.03
+VWT	Manta Point	15	33.41
+VWT	Manta Point	20	39.27
+VWT	Moalboal	10	18.97
+VWT	Moalboal	15	33.16
+VWT	Moalboal	20	39.02
+VWT	Moalboal	25	46.87
+VWT	Moalboal	30	54.53
+VWT	Moalboal	35	61.90
+VWT	Moalboal	40	69.68
+VWT	Moalboal	45	77.47
+VWT	Shark Reef	10	19.12
+VWT	Shark Reef	15	33.72
+VWT	Shark Reef	20	39.57
+VWT	Shark Reef	25	47.52
+VWT	Shark Reef	30	55.21
+VWT	Shark Reef	35	62.70
+VWT	Shark Reef	40	70.43
+VWT	Shark Reef	45	78.53
+VWT	Shark Reef	50	86.39
+VWT	Shark Reef	55	94.70
+VWT	Shark Reef	60	102.90
+VWT	Shark Reef	65	111.28
+VWT	Blue Corner	10	19.20
+VWT	Blue Corner	15	34.04
+VWT	Blue Corner	20	39.88
+VWT	Blue Corner	25	47.90
+VWT	Blue Corner	30	55.56
+VWT	Blue Corner	35	63.20
+VWT	Blue Corner	40	70.99
+VWT	Blue Corner	45	79.10
+VWT	Blue Corner	50	86.79
+VWT	Blue Corner	55	95.04
+VWT	Blue Corner	60	103.27
+VWT	Cabo Pulmo	10	18.99
+VWT	Cabo Pulmo	15	33.26
+VWT	Cabo Pulmo	20	39.10
+VWT	Cabo Pulmo	25	46.98
+VWT	Cabo Pulmo	30	54.66
+VWT	Cygnus C-41	10	18.83
+VWT	Cygnus C-41	15	32.41
+VWT	Cygnus C-41	20	38.38
+VWT	Cygnus C-41	25	45.93
+VWT	Cygnus C-41	30	53.47
+VWT	Cygnus C-41	35	61.22
+VWT	Rucker Park SSR	10	18.83
+VWT	X·Water	10	18.83
+VWT	X·Water	15	32.41
+VWT	X·Water	20	38.38
+VWT	X·Water	25	45.93
+VWT	X·Water	30	53.47
+VWT	X·Water	35	61.22
+VWT	X·Water	40	68.82
+VWT	DiveHub 46	10	18.83
+VWT	DiveHub 46	15	32.41
+VWT	DiveHub 46	20	38.38
+VWT	DiveHub 46	25	45.93
+VWT	DiveHub 46	30	53.47
+VWT	DiveHub 46	35	61.22
+VWT	DiveHub 46	40	68.82
+VWT	Deep Station	10	18.83
+VWT	Deep Station	15	32.41
+VWT	Deep Station	20	38.38
+VWT	Deep Station	25	45.93
+VWT	Deep Station	30	53.47
+VWT	Paradive 35	10	18.83
+VWT	Paradive 35	15	32.41
+VWT	Paradive 35	20	38.38
+VWT	Paradive 35	25	45.93
+VWT	Paradive 35	30	53.47
+VWT	K-26	10	18.83
+VWT	K-26	15	32.41
+VWT	K-26	20	38.38
+VWT	Divecube	10	18.83
+VWT	Divecube	15	32.41
+VWT	dive4life	10	18.83
+VWT	dive4life	15	32.41
+VWT	NEMO33 Genève	10	18.83
+VWT	NEMO33 Genève	15	32.41
+VWT	YoBuceo	10	18.83
+VWT	YoBuceo	15	32.41
+VWT	Espace Plongée	10	18.83
+VWT	Espace Plongée	15	32.41
+VWT	Aqua 92	10	18.83
+VWT	Aqua 92	15	32.41
+VWT	Abysséa	10	18.83
+VWT	Abysséa	15	32.41
+VWT	Dijon Olympique	10	18.83
+VWT	Dijon Olympique	15	32.41
+VWT	Conflans	10	18.83
+VWT	Conflans	15	32.41
+VWT	TODI	5	8.96
+VWT	monte mare	5	8.96
+VWT	Just Diving Shenzhen	10	18.83
+VWT	Just Diving Shenzhen	15	32.41
+VWT	Just Diving Shenzhen	20	38.38
+VWT	Just Diving Shenzhen	25	45.93
+VWT	Just Diving Shenzhen	30	53.47
+VWT	A30	10	18.83
+VWT	A30	15	32.41
+VWT	A30	20	38.38
+VWT	A30	25	45.93
+VWT	Just Diving Beijing	10	18.83
+VWT	KUNKUN	10	18.83
+VWT	KUNKUN	15	32.41
+VWT	Children’s Pool · Offshore	10	18.96
+VWT	Es Vedrà	10	19.03
+VWT	Es Vedrà	15	33.41
+VWT	Es Vedrà	20	39.27
+VWT	Es Vedrà	25	47.17
+VWT	Es Vedrà	30	54.84
+VWT	Es Vedrà	35	62.23
+VWT	Es Vedrà	40	69.99
+VWT	Es Vedrà	45	77.91
+VWT	Es Vedrà	50	86.04
+VWT	Es Vedrà	55	94.08
+NLT	Dean’s Blue Hole	10	17.53
+NLT	Dean’s Blue Hole	15	29.06
+NLT	Dean’s Blue Hole	20	38.08
+NLT	Dean’s Blue Hole	25	44.33
+NLT	Dean’s Blue Hole	30	50.87
+NLT	Dean’s Blue Hole	35	57.40
+NLT	Dean’s Blue Hole	40	63.92
+NLT	Dean’s Blue Hole	45	70.43
+NLT	Dean’s Blue Hole	50	76.97
+NLT	Dean’s Blue Hole	55	83.49
+NLT	Dean’s Blue Hole	60	90.02
+NLT	Dean’s Blue Hole	65	96.53
+NLT	Dean’s Blue Hole	70	103.07
+NLT	Dean’s Blue Hole	75	109.60
+NLT	Dean’s Blue Hole	80	116.11
+NLT	Dean’s Blue Hole	85	122.64
+NLT	Dean’s Blue Hole	90	129.18
+NLT	Dean’s Blue Hole	95	135.68
+NLT	Dean’s Blue Hole	100	142.20
+NLT	Dean’s Blue Hole	105	148.74
+NLT	Dean’s Blue Hole	110	155.24
+NLT	Dean’s Blue Hole	115	161.78
+NLT	Dean’s Blue Hole	120	168.31
+NLT	Dean’s Blue Hole	125	174.82
+NLT	Dean’s Blue Hole	130	181.33
+NLT	Dean’s Blue Hole	135	187.88
+NLT	Dean’s Blue Hole	140	194.41
+NLT	Dean’s Blue Hole	145	200.93
+NLT	Dean’s Blue Hole	150	207.43
+NLT	Dean’s Blue Hole	155	213.96
+NLT	Dean’s Blue Hole	160	220.49
+NLT	Dean’s Blue Hole	165	227.01
+NLT	Dean’s Blue Hole	170	233.54
+NLT	Dean’s Blue Hole	175	240.06
+NLT	Dean’s Blue Hole	180	246.58
+NLT	Dean’s Blue Hole	185	253.12
+NLT	Dean’s Blue Hole	190	259.63
+NLT	Dean’s Blue Hole	195	266.17
+NLT	Dean’s Blue Hole	200	272.68
+NLT	Blue Hole	10	18.86
+NLT	Blue Hole	15	32.74
+NLT	Blue Hole	20	37.64
+NLT	Blue Hole	25	44.20
+NLT	Blue Hole	30	50.77
+NLT	Blue Hole	35	57.32
+NLT	Blue Hole	40	63.92
+NLT	Blue Hole	45	70.46
+NLT	Blue Hole	50	77.02
+NLT	Blue Hole	55	83.56
+NLT	Blue Hole	60	90.11
+NLT	Blue Hole	65	96.64
+NLT	Blue Hole	70	103.23
+NLT	Blue Hole	75	109.77
+NLT	Blue Hole	80	116.33
+NLT	Blue Hole	85	122.88
+NLT	Blue Hole	90	129.42
+NLT	Cenote Angelita	10	18.83
+NLT	Cenote Angelita	15	32.41
+NLT	Cenote Angelita	20	37.41
+NLT	Cenote Angelita	25	43.96
+NLT	Cenote Angelita	30	50.50
+NLT	Cenote Angelita	35	56.93
+NLT	Cenote Angelita	40	63.44
+NLT	West Bay	10	17.74
+NLT	West Bay	15	29.67
+NLT	West Bay	20	38.98
+NLT	West Bay	25	45.28
+NLT	West Bay	30	51.88
+NLT	West Bay	35	58.46
+NLT	West Bay	40	65.04
+NLT	West Bay	45	71.63
+NLT	West Bay	50	78.21
+NLT	West Bay	55	84.78
+NLT	West Bay	60	91.36
+NLT	West Bay	65	97.94
+NLT	West Bay	70	104.51
+NLT	West Bay	75	111.09
+NLT	West Bay	80	117.68
+NLT	West Bay	85	124.26
+NLT	West Bay	90	130.83
+NLT	West Bay	95	137.41
+NLT	West Bay	100	144.00
+NLT	West Bay	105	150.57
+NLT	West Bay	110	157.14
+NLT	West Bay	115	163.71
+NLT	West Bay	120	170.30
+NLT	West Bay	125	176.89
+NLT	West Bay	130	183.46
+NLT	West Bay	135	190.04
+NLT	West Bay	140	196.62
+NLT	West Bay	145	203.19
+NLT	West Bay	150	209.79
+NLT	Kalamata	10	17.62
+NLT	Kalamata	15	29.31
+NLT	Kalamata	20	38.47
+NLT	Kalamata	25	44.73
+NLT	Kalamata	30	51.30
+NLT	Kalamata	35	57.86
+NLT	Kalamata	40	64.40
+NLT	Kalamata	45	70.93
+NLT	Kalamata	50	77.50
+NLT	Kalamata	55	84.04
+NLT	Kalamata	60	90.58
+NLT	Kalamata	65	97.14
+NLT	Kalamata	70	103.67
+NLT	Kalamata	75	110.23
+NLT	Kalamata	80	116.78
+NLT	Kalamata	85	123.33
+NLT	Kalamata	90	129.86
+NLT	Kalamata	95	136.42
+NLT	Kalamata	100	142.96
+NLT	Kalamata	105	149.52
+NLT	Kalamata	110	156.06
+NLT	Kalamata	115	162.59
+NLT	Kalamata	120	169.16
+NLT	Kalamata	125	175.69
+NLT	Kalamata	130	182.24
+NLT	Kalamata	135	188.79
+NLT	Kalamata	140	195.33
+NLT	Kalamata	145	201.89
+NLT	Kalamata	150	208.41
+NLT	Soufrière	10	17.66
+NLT	Soufrière	15	29.40
+NLT	Soufrière	20	38.58
+NLT	Soufrière	25	44.87
+NLT	Soufrière	30	51.44
+NLT	Soufrière	35	57.99
+NLT	Soufrière	40	64.56
+NLT	Soufrière	45	71.11
+NLT	Soufrière	50	77.67
+NLT	Soufrière	55	84.22
+NLT	Soufrière	60	90.78
+NLT	Soufrière	65	97.33
+NLT	Soufrière	70	103.88
+NLT	Soufrière	75	110.43
+NLT	Soufrière	80	116.99
+NLT	Soufrière	85	123.57
+NLT	Soufrière	90	130.11
+NLT	Soufrière	95	136.66
+NLT	Soufrière	100	143.22
+NLT	Soufrière	105	149.77
+NLT	Soufrière	110	156.34
+NLT	Soufrière	115	162.89
+NLT	Soufrière	120	169.44
+NLT	Soufrière	125	176.00
+NLT	Soufrière	130	182.52
+NLT	Soufrière	135	189.10
+NLT	Soufrière	140	195.66
+NLT	Soufrière	145	202.21
+NLT	Soufrière	150	208.76
+NLT	Kaş	10	17.73
+NLT	Kaş	15	29.60
+NLT	Kaş	20	38.91
+NLT	Kaş	25	45.17
+NLT	Kaş	30	51.76
+NLT	Kaş	35	58.34
+NLT	Kaş	40	64.93
+NLT	Kaş	45	71.50
+NLT	Kaş	50	78.08
+NLT	Kaş	55	84.64
+NLT	Kaş	60	91.24
+NLT	Kaş	65	97.82
+NLT	Kaş	70	104.38
+NLT	Kaş	75	110.94
+NLT	Kaş	80	117.52
+NLT	Kaş	85	124.11
+NLT	Kaş	90	130.68
+NLT	Kaş	95	137.23
+NLT	Kaş	100	143.82
+NLT	Kaş	105	150.38
+NLT	Kaş	110	156.97
+NLT	Kaş	115	163.52
+NLT	Kaş	120	170.10
+NLT	Kaş	125	176.67
+NLT	Kaş	130	183.26
+NLT	Panglao	10	17.80
+NLT	Panglao	15	29.81
+NLT	Panglao	20	39.23
+NLT	Panglao	25	45.51
+NLT	Panglao	30	52.12
+NLT	Panglao	35	58.73
+NLT	Panglao	40	65.33
+NLT	Panglao	45	71.91
+NLT	Panglao	50	78.53
+NLT	Panglao	55	85.09
+NLT	Panglao	60	91.70
+NLT	Panglao	65	98.29
+NLT	Panglao	70	104.90
+NLT	Panglao	75	111.48
+NLT	Panglao	80	118.08
+NLT	Panglao	85	124.64
+NLT	Panglao	90	131.26
+NLT	Panglao	95	137.84
+NLT	Panglao	100	144.43
+NLT	Panglao	105	151.03
+NLT	Panglao	110	157.61
+NLT	Panglao	115	164.22
+NLT	Panglao	120	170.81
+NLT	Panglao	125	177.39
+NLT	Panglao	130	183.99
+NLT	Panglao	135	190.58
+NLT	Panglao	140	197.16
+NLT	Panglao	145	203.77
+NLT	Panglao	150	210.34
+NLT	Panglao	155	216.96
+NLT	Panglao	160	223.53
+NLT	Panglao	165	230.13
+NLT	Panglao	170	236.71
+NLT	Panglao	175	243.31
+NLT	Panglao	180	249.91
+NLT	Panglao	185	256.50
+NLT	Panglao	190	263.11
+NLT	Panglao	195	269.68
+NLT	Panglao	200	276.29
+NLT	Lighthouse Bay	10	18.88
+NLT	Lighthouse Bay	15	32.86
+NLT	Lighthouse Bay	20	37.73
+NLT	Lighthouse Bay	25	44.31
+NLT	Lighthouse Bay	30	50.89
+NLT	Lighthouse Bay	35	57.43
+NLT	Lighthouse Bay	40	63.99
+NLT	Camotes Islands	10	17.61
+NLT	Camotes Islands	15	29.26
+NLT	Camotes Islands	20	38.38
+NLT	Camotes Islands	25	44.63
+NLT	Camotes Islands	30	51.18
+NLT	Camotes Islands	35	57.74
+NLT	Camotes Islands	40	64.29
+NLT	Camotes Islands	45	70.84
+NLT	Camotes Islands	50	77.37
+NLT	Camotes Islands	55	83.92
+NLT	Camotes Islands	60	90.48
+NLT	Camotes Islands	65	97.00
+NLT	Camotes Islands	70	103.54
+NLT	Camotes Islands	75	110.09
+NLT	Camotes Islands	80	116.62
+NLT	Camotes Islands	85	123.16
+NLT	Camotes Islands	90	129.71
+NLT	Camotes Islands	95	136.27
+NLT	Camotes Islands	100	142.79
+NLT	Camotes Islands	105	149.32
+NLT	Camotes Islands	110	155.87
+NLT	Camotes Islands	115	162.41
+NLT	Camotes Islands	120	168.97
+NLT	Camotes Islands	125	175.49
+NLT	Camotes Islands	130	182.04
+NLT	Camotes Islands	135	188.58
+NLT	Camotes Islands	140	195.12
+NLT	Camotes Islands	145	201.67
+NLT	Camotes Islands	150	208.20
+NLT	Larnaca	10	17.62
+NLT	Larnaca	15	29.31
+NLT	Larnaca	20	38.47
+NLT	Larnaca	25	44.73
+NLT	Larnaca	30	51.30
+NLT	Larnaca	35	57.86
+NLT	Larnaca	40	64.40
+NLT	Larnaca	45	70.93
+NLT	Larnaca	50	77.50
+NLT	Larnaca	55	84.04
+NLT	Larnaca	60	90.58
+NLT	Larnaca	65	97.14
+NLT	Larnaca	70	103.67
+NLT	Larnaca	75	110.23
+NLT	Larnaca	80	116.78
+NLT	Larnaca	85	123.33
+NLT	Larnaca	90	129.86
+NLT	Larnaca	95	136.42
+NLT	Larnaca	100	142.96
+NLT	Larnaca	105	149.52
+NLT	Larnaca	110	156.06
+NLT	Larnaca	115	162.59
+NLT	Larnaca	120	169.16
+NLT	Larnaca	125	175.69
+NLT	Larnaca	130	182.24
+NLT	Larnaca	135	188.79
+NLT	Larnaca	140	195.33
+NLT	Larnaca	145	201.89
+NLT	Laguna de Apoyo	10	17.68
+NLT	Laguna de Apoyo	15	29.32
+NLT	Laguna de Apoyo	20	38.52
+NLT	Laguna de Apoyo	25	44.74
+NLT	Laguna de Apoyo	30	51.29
+NLT	Laguna de Apoyo	35	57.86
+NLT	Laguna de Apoyo	40	64.37
+NLT	Laguna de Apoyo	45	70.92
+NLT	Laguna de Apoyo	50	77.44
+NLT	Laguna de Apoyo	55	83.99
+NLT	Laguna de Apoyo	60	90.51
+NLT	Laguna de Apoyo	65	97.04
+NLT	Laguna de Apoyo	70	103.59
+NLT	Laguna de Apoyo	75	110.12
+NLT	Laguna de Apoyo	80	116.66
+NLT	Laguna de Apoyo	85	123.18
+NLT	Laguna de Apoyo	90	129.72
+NLT	Laguna de Apoyo	95	136.24
+NLT	Laguna de Apoyo	100	142.79
+NLT	Laguna de Apoyo	105	149.33
+NLT	Laguna de Apoyo	110	155.84
+NLT	Laguna de Apoyo	115	162.40
+NLT	Laguna de Apoyo	120	168.92
+NLT	Laguna de Apoyo	125	175.46
+NLT	Laguna de Apoyo	130	181.99
+NLT	Laguna de Apoyo	135	188.52
+NLT	Laguna de Apoyo	140	195.04
+NLT	Laguna de Apoyo	145	201.58
+NLT	Laguna de Apoyo	150	208.10
+NLT	Laguna de Apoyo	155	214.66
+NLT	Laguna de Apoyo	160	221.18
+NLT	San Andrés	10	17.77
+NLT	San Andrés	15	29.77
+NLT	San Andrés	20	39.12
+NLT	San Andrés	25	45.41
+NLT	San Andrés	30	52.03
+NLT	San Andrés	35	58.62
+NLT	San Andrés	40	65.21
+NLT	San Andrés	45	71.78
+NLT	San Andrés	50	78.38
+NLT	San Andrés	55	84.96
+NLT	San Andrés	60	91.56
+NLT	San Andrés	65	98.13
+NLT	San Andrés	70	104.73
+NLT	San Andrés	75	111.33
+NLT	San Andrés	80	117.91
+NLT	San Andrés	85	124.50
+NLT	San Andrés	90	131.09
+NLT	San Andrés	95	137.67
+NLT	San Andrés	100	144.24
+NLT	San Andrés	105	150.83
+NLT	San Andrés	110	157.43
+NLT	San Andrés	115	164.02
+NLT	San Andrés	120	170.59
+NLT	San Andrés	125	177.17
+NLT	San Andrés	130	183.78
+NLT	San Andrés	135	190.37
+NLT	San Andrés	140	196.96
+NLT	San Andrés	145	203.56
+NLT	San Andrés	150	210.11
+NLT	Cebu	10	17.73
+NLT	Cebu	15	29.60
+NLT	Cebu	20	38.91
+NLT	Cebu	25	45.17
+NLT	Cebu	30	51.76
+NLT	Cebu	35	58.34
+NLT	Cebu	40	64.93
+NLT	Cebu	45	71.50
+NLT	Cebu	50	78.08
+NLT	Cebu	55	84.64
+NLT	Cebu	60	91.24
+NLT	Cebu	65	97.82
+NLT	Cebu	70	104.38
+NLT	Cebu	75	110.94
+NLT	Cebu	80	117.52
+NLT	Cebu	85	124.11
+NLT	Cebu	90	130.68
+NLT	Cebu	95	137.23
+NLT	Cebu	100	143.82
+NLT	Cebu	105	150.38
+NLT	Cebu	110	156.97
+NLT	Cebu	115	163.52
+NLT	Cebu	120	170.10
+NLT	Cebu	125	176.67
+NLT	Cebu	130	183.26
+NLT	Cebu	135	189.83
+NLT	Cebu	140	196.41
+NLT	Cebu	145	202.97
+NLT	Cebu	150	209.53
+NLT	Cebu	155	216.13
+NLT	Cebu	160	222.70
+NLT	Cebu	165	229.27
+NLT	Cebu	170	235.84
+NLT	Y-40 The Deep Joy	10	18.83
+NLT	Y-40 The Deep Joy	15	32.41
+NLT	Y-40 The Deep Joy	20	37.41
+NLT	Y-40 The Deep Joy	25	43.96
+NLT	Y-40 The Deep Joy	30	50.48
+NLT	Y-40 The Deep Joy	35	57.02
+NLT	Y-40 The Deep Joy	40	63.53
+NLT	Deep Dive Dubai	10	18.83
+NLT	Deep Dive Dubai	15	32.41
+NLT	Deep Dive Dubai	20	37.41
+NLT	Deep Dive Dubai	25	43.96
+NLT	Deep Dive Dubai	30	50.48
+NLT	Deep Dive Dubai	35	57.02
+NLT	Deep Dive Dubai	40	63.53
+NLT	Deep Dive Dubai	45	70.06
+NLT	Deep Dive Dubai	50	76.61
+NLT	Deep Dive Dubai	55	83.13
+NLT	Deepspot	10	18.83
+NLT	Deepspot	15	32.41
+NLT	Deepspot	20	37.41
+NLT	Deepspot	25	43.96
+NLT	Deepspot	30	50.48
+NLT	Deepspot	35	57.02
+NLT	Deepspot	40	63.53
+NLT	Nemo 33	10	18.83
+NLT	Nemo 33	15	32.41
+NLT	Nemo 33	20	37.41
+NLT	Nemo 33	25	43.96
+NLT	Nemo 33	30	50.48
+NLT	Lake Garda	10	17.69
+NLT	Lake Garda	15	29.36
+NLT	Lake Garda	20	38.58
+NLT	Lake Garda	25	44.80
+NLT	Lake Garda	30	51.36
+NLT	Lake Garda	35	57.88
+NLT	Lake Garda	40	64.43
+NLT	Lake Garda	45	70.97
+NLT	Lake Garda	50	77.50
+NLT	Lake Garda	55	84.04
+NLT	Lake Garda	60	90.58
+NLT	Lake Garda	65	97.12
+NLT	Lake Garda	70	103.64
+NLT	Lake Garda	75	110.18
+NLT	Lake Garda	80	116.72
+NLT	Lake Garda	85	123.27
+NLT	Lake Garda	90	129.80
+NLT	Lake Garda	95	136.32
+NLT	Lake Garda	100	142.87
+NLT	Lake Taupō	10	18.94
+NLT	Lake Taupō	15	32.81
+NLT	Lake Taupō	20	37.74
+NLT	Lake Taupō	25	44.31
+NLT	Lake Taupō	30	50.86
+NLT	Lake Taupō	35	57.42
+NLT	Lake Taupō	40	63.96
+NLT	Lake Taupō	45	70.50
+NLT	Lake Taupō	50	77.07
+NLT	Lake Taupō	55	83.62
+NLT	Lake Taupō	60	90.16
+NLT	Lake Taupō	65	96.70
+NLT	Lake Taupō	70	103.21
+NLT	Lake Taupō	75	109.79
+NLT	Lake Taupō	80	116.33
+NLT	Barracuda Lake	10	18.83
+NLT	Barracuda Lake	15	32.41
+NLT	Barracuda Lake	20	37.41
+NLT	Barracuda Lake	25	43.96
+NLT	Barracuda Lake	30	50.48
+NLT	Villefranche	10	17.72
+NLT	Villefranche	15	29.58
+NLT	Villefranche	20	38.86
+NLT	Villefranche	25	45.14
+NLT	Villefranche	30	51.72
+NLT	Villefranche	35	58.32
+NLT	Villefranche	40	64.89
+NLT	Villefranche	45	71.46
+NLT	Villefranche	50	78.01
+NLT	Villefranche	55	84.59
+NLT	Villefranche	60	91.18
+NLT	Villefranche	65	97.74
+NLT	Villefranche	70	104.30
+NLT	Villefranche	75	110.89
+NLT	Villefranche	80	117.46
+NLT	Villefranche	85	124.01
+NLT	Villefranche	90	130.60
+NLT	Villefranche	95	137.16
+NLT	Villefranche	100	143.73
+NLT	Villefranche	105	150.31
+NLT	Villefranche	110	156.87
+NLT	Villefranche	115	163.44
+NLT	Villefranche	120	170.01
+NLT	Villefranche	125	176.57
+NLT	Villefranche	130	183.16
+NLT	Limassol	10	17.66
+NLT	Limassol	15	29.40
+NLT	Limassol	20	38.58
+NLT	Limassol	25	44.87
+NLT	Limassol	30	51.44
+NLT	Limassol	35	57.99
+NLT	Limassol	40	64.56
+NLT	Limassol	45	71.11
+NLT	Limassol	50	77.67
+NLT	Limassol	55	84.22
+NLT	Limassol	60	90.78
+NLT	Limassol	65	97.33
+NLT	Limassol	70	103.88
+NLT	Limassol	75	110.43
+NLT	Limassol	80	116.99
+NLT	Limassol	85	123.57
+NLT	Limassol	90	130.11
+NLT	Limassol	95	136.66
+NLT	Limassol	100	143.22
+NLT	Limassol	105	149.77
+NLT	Limassol	110	156.34
+NLT	Limassol	115	162.89
+NLT	Limassol	120	169.44
+NLT	Limassol	125	176.00
+NLT	Limassol	130	182.52
+NLT	Limassol	135	189.10
+NLT	Limassol	140	195.66
+NLT	Limassol	145	202.21
+NLT	Sharm El Sheikh	10	17.68
+NLT	Sharm El Sheikh	15	29.47
+NLT	Sharm El Sheikh	20	38.68
+NLT	Sharm El Sheikh	25	44.97
+NLT	Sharm El Sheikh	30	51.52
+NLT	Sharm El Sheikh	35	58.08
+NLT	Sharm El Sheikh	40	64.67
+NLT	Sharm El Sheikh	45	71.23
+NLT	Sharm El Sheikh	50	77.80
+NLT	Sharm El Sheikh	55	84.34
+NLT	Sharm El Sheikh	60	90.90
+NLT	Sharm El Sheikh	65	97.48
+NLT	Sharm El Sheikh	70	104.03
+NLT	Sharm El Sheikh	75	110.60
+NLT	Sharm El Sheikh	80	117.14
+NLT	Sharm El Sheikh	85	123.70
+NLT	Sharm El Sheikh	90	130.27
+NLT	Sharm El Sheikh	95	136.83
+NLT	Sharm El Sheikh	100	143.38
+NLT	Sharm El Sheikh	105	149.96
+NLT	Sharm El Sheikh	110	156.51
+NLT	Sharm El Sheikh	115	163.07
+NLT	Sharm El Sheikh	120	169.63
+NLT	Sharm El Sheikh	125	176.18
+NLT	Sharm El Sheikh	130	182.76
+NLT	Sharm El Sheikh	135	189.30
+NLT	Sharm El Sheikh	140	195.86
+NLT	Sharm El Sheikh	145	202.41
+NLT	Sharm El Sheikh	150	208.98
+NLT	Bonaire	10	17.80
+NLT	Bonaire	15	29.81
+NLT	Bonaire	20	39.23
+NLT	Bonaire	25	45.51
+NLT	Bonaire	30	52.12
+NLT	Bonaire	35	58.73
+NLT	Bonaire	40	65.33
+NLT	Bonaire	45	71.91
+NLT	Bonaire	50	78.53
+NLT	Bonaire	55	85.09
+NLT	Bonaire	60	91.70
+NLT	Bonaire	65	98.29
+NLT	Bonaire	70	104.90
+NLT	Bonaire	75	111.48
+NLT	Bonaire	80	118.08
+NLT	Bonaire	85	124.64
+NLT	Bonaire	90	131.26
+NLT	Bonaire	95	137.84
+NLT	Bonaire	100	144.43
+NLT	Tenerife	10	17.81
+NLT	Tenerife	15	29.88
+NLT	Tenerife	20	39.32
+NLT	Tenerife	25	45.59
+NLT	Tenerife	30	52.21
+NLT	Tenerife	35	58.83
+NLT	Tenerife	40	65.44
+NLT	Tenerife	45	72.06
+NLT	Tenerife	50	78.64
+NLT	Tenerife	55	85.24
+NLT	Tenerife	60	91.83
+NLT	Tenerife	65	98.41
+NLT	Tenerife	70	105.03
+NLT	Tenerife	75	111.63
+NLT	Tenerife	80	118.23
+NLT	Tenerife	85	124.81
+NLT	Tenerife	90	131.41
+NLT	Tenerife	95	138.01
+NLT	Tenerife	100	144.61
+NLT	Tenerife	105	151.21
+NLT	Tenerife	110	157.80
+NLT	Tenerife	115	164.39
+NLT	Tenerife	120	170.98
+NLT	Dwejra	10	18.79
+NLT	Dwejra	15	32.50
+NLT	Amed	10	18.91
+NLT	Amed	15	33.00
+NLT	Amed	20	37.86
+NLT	Amed	25	44.44
+NLT	Amed	30	51.00
+NLT	Amed	35	57.60
+NLT	Amed	40	64.16
+NLT	Amed	45	70.72
+NLT	Koh Tao	10	18.87
+NLT	Koh Tao	15	32.81
+NLT	Koh Tao	20	37.69
+NLT	Koh Tao	25	44.27
+NLT	Koh Tao	30	50.82
+NLT	Koh Tao	35	57.40
+NLT	La Jolla Cove	10	18.87
+NLT	La Jolla Cove	15	32.81
+NLT	La Jolla Shores	10	19.00
+NLT	La Jolla Shores	15	33.31
+NLT	La Jolla Shores	20	38.13
+NLT	La Jolla Shores	25	44.70
+NLT	La Jolla Shores	30	51.31
+NLT	La Jolla Shores	35	57.91
+NLT	La Jolla Shores	40	64.50
+NLT	La Jolla Shores	45	71.08
+NLT	La Jolla Shores	50	77.66
+NLT	La Jolla Shores	55	84.23
+NLT	La Jolla Shores	60	90.80
+NLT	La Jolla Shores	65	97.38
+NLT	Blue Grotto	10	18.83
+NLT	Devil’s Den	10	18.83
+NLT	Devil’s Den	15	32.41
+NLT	Spiegel Grove	10	19.08
+NLT	Spiegel Grove	15	33.62
+NLT	Spiegel Grove	20	38.39
+NLT	Spiegel Grove	25	45.00
+NLT	Spiegel Grove	30	51.61
+NLT	Spiegel Grove	35	58.22
+NLT	Cenote El Pit	10	18.83
+NLT	Cenote El Pit	15	27.93
+NLT	Cenote El Pit	20	33.97
+NLT	Cenote El Pit	25	40.53
+NLT	Cenote El Pit	30	47.08
+NLT	Cenote Carwash	10	18.83
+NLT	Cenote Zapote	10	18.83
+NLT	Cenote Zapote	15	32.41
+NLT	Cenote Zapote	20	37.41
+NLT	Cenote Zapote	25	43.96
+NLT	Cenote Zapote	30	50.48
+NLT	Cenote Zapote	35	57.02
+NLT	Cenote Kin Ha	10	18.83
+NLT	Cenote Kin Ha	15	32.41
+NLT	Cenote Kin Ha	20	37.41
+NLT	Cenote Kin Ha	25	43.96
+NLT	Casino Point	10	18.82
+NLT	Casino Point	15	32.66
+NLT	Casino Point	20	37.59
+NLT	Molokini Crater	10	18.96
+NLT	Molokini Crater	15	33.10
+NLT	Molokini Crater	20	37.93
+NLT	Molokini Crater	25	44.54
+NLT	Molokini Crater	30	51.12
+NLT	Molokini Crater	35	57.70
+NLT	Molokini Crater	40	64.27
+NLT	Molokini Crater	45	70.86
+NLT	Molokini Crater	50	77.42
+NLT	Molokini Crater	55	83.98
+NLT	Molokini Crater	60	90.57
+NLT	Kealakekua Bay	10	18.86
+NLT	Kealakekua Bay	15	32.74
+NLT	Kealakekua Bay	20	37.64
+NLT	Kealakekua Bay	25	44.20
+NLT	Kealakekua Bay	30	50.77
+NLT	Kealakekua Bay	35	57.32
+NLT	Kealakekua Bay	40	63.92
+NLT	Great Blue Hole	10	18.82
+NLT	Great Blue Hole	15	32.66
+NLT	Great Blue Hole	20	37.59
+NLT	Great Blue Hole	25	44.13
+NLT	Great Blue Hole	30	50.69
+NLT	Great Blue Hole	35	57.27
+NLT	Great Blue Hole	40	63.80
+NLT	Great Blue Hole	45	70.36
+NLT	Great Blue Hole	50	76.90
+NLT	Great Blue Hole	55	83.43
+NLT	Great Blue Hole	60	89.99
+NLT	Great Blue Hole	65	96.54
+NLT	Great Blue Hole	70	103.08
+NLT	Great Blue Hole	75	109.62
+NLT	Great Blue Hole	80	116.18
+NLT	Great Blue Hole	85	122.71
+NLT	Great Blue Hole	90	129.28
+NLT	Manta Point	10	19.03
+NLT	Manta Point	15	33.41
+NLT	Manta Point	20	38.20
+NLT	Moalboal	10	18.97
+NLT	Moalboal	15	33.16
+NLT	Moalboal	20	37.99
+NLT	Moalboal	25	44.57
+NLT	Moalboal	30	51.16
+NLT	Moalboal	35	57.73
+NLT	Moalboal	40	64.31
+NLT	Moalboal	45	70.90
+NLT	Shark Reef	10	19.12
+NLT	Shark Reef	15	33.72
+NLT	Shark Reef	20	38.46
+NLT	Shark Reef	25	45.08
+NLT	Shark Reef	30	51.70
+NLT	Shark Reef	35	58.30
+NLT	Shark Reef	40	64.91
+NLT	Shark Reef	45	71.52
+NLT	Shark Reef	50	78.14
+NLT	Shark Reef	55	84.74
+NLT	Shark Reef	60	91.34
+NLT	Shark Reef	65	97.93
+NLT	Blue Corner	10	19.20
+NLT	Blue Corner	15	34.04
+NLT	Blue Corner	20	38.73
+NLT	Blue Corner	25	45.36
+NLT	Blue Corner	30	51.99
+NLT	Blue Corner	35	58.62
+NLT	Blue Corner	40	65.24
+NLT	Blue Corner	45	71.89
+NLT	Blue Corner	50	78.50
+NLT	Blue Corner	55	85.11
+NLT	Blue Corner	60	91.74
+NLT	Cabo Pulmo	10	18.99
+NLT	Cabo Pulmo	15	33.26
+NLT	Cabo Pulmo	20	38.09
+NLT	Cabo Pulmo	25	44.68
+NLT	Cabo Pulmo	30	51.24
+NLT	Cygnus C-41	10	18.83
+NLT	Cygnus C-41	15	32.41
+NLT	Cygnus C-41	20	37.41
+NLT	Cygnus C-41	25	43.96
+NLT	Cygnus C-41	30	50.48
+NLT	Cygnus C-41	35	57.02
+NLT	Rucker Park SSR	10	18.83
+NLT	X·Water	10	18.83
+NLT	X·Water	15	32.41
+NLT	X·Water	20	37.41
+NLT	X·Water	25	43.96
+NLT	X·Water	30	50.48
+NLT	X·Water	35	57.02
+NLT	X·Water	40	63.53
+NLT	DiveHub 46	10	18.83
+NLT	DiveHub 46	15	32.41
+NLT	DiveHub 46	20	37.41
+NLT	DiveHub 46	25	43.96
+NLT	DiveHub 46	30	50.48
+NLT	DiveHub 46	35	57.02
+NLT	DiveHub 46	40	63.53
+NLT	Deep Station	10	18.83
+NLT	Deep Station	15	32.41
+NLT	Deep Station	20	37.41
+NLT	Deep Station	25	43.96
+NLT	Deep Station	30	50.48
+NLT	Paradive 35	10	18.83
+NLT	Paradive 35	15	32.41
+NLT	Paradive 35	20	37.41
+NLT	Paradive 35	25	43.96
+NLT	Paradive 35	30	50.48
+NLT	K-26	10	18.83
+NLT	K-26	15	32.41
+NLT	K-26	20	37.41
+NLT	Divecube	10	18.83
+NLT	Divecube	15	32.41
+NLT	dive4life	10	18.83
+NLT	dive4life	15	32.41
+NLT	NEMO33 Genève	10	18.83
+NLT	NEMO33 Genève	15	32.41
+NLT	YoBuceo	10	18.83
+NLT	YoBuceo	15	32.41
+NLT	Espace Plongée	10	18.83
+NLT	Espace Plongée	15	32.41
+NLT	Aqua 92	10	18.83
+NLT	Aqua 92	15	32.41
+NLT	Abysséa	10	18.83
+NLT	Abysséa	15	32.41
+NLT	Dijon Olympique	10	18.83
+NLT	Dijon Olympique	15	32.41
+NLT	Conflans	10	18.83
+NLT	Conflans	15	32.41
+NLT	TODI	5	8.96
+NLT	monte mare	5	8.96
+NLT	Just Diving Shenzhen	10	18.83
+NLT	Just Diving Shenzhen	15	32.41
+NLT	Just Diving Shenzhen	20	37.41
+NLT	Just Diving Shenzhen	25	43.96
+NLT	Just Diving Shenzhen	30	50.48
+NLT	A30	10	18.83
+NLT	A30	15	32.41
+NLT	A30	20	37.41
+NLT	A30	25	43.96
+NLT	Just Diving Beijing	10	18.83
+NLT	KUNKUN	10	18.83
+NLT	KUNKUN	15	32.41
+NLT	Children’s Pool · Offshore	10	18.96
+NLT	Es Vedrà	10	19.03
+NLT	Es Vedrà	15	33.41
+NLT	Es Vedrà	20	38.20
+NLT	Es Vedrà	25	44.81
+NLT	Es Vedrà	30	51.39
+NLT	Es Vedrà	35	58.01
+NLT	Es Vedrà	40	64.59
+NLT	Es Vedrà	45	71.18
+NLT	Es Vedrà	50	77.77
+NLT	Es Vedrà	55	84.37
+SKA	Dean’s Blue Hole	10	18.19
+SKA	Dean’s Blue Hole	15	30.28
+SKA	Dean’s Blue Hole	20	41.03
+SKA	Dean’s Blue Hole	25	50.43
+SKA	Dean’s Blue Hole	30	58.96
+SKA	Dean’s Blue Hole	35	67.44
+SKA	Dean’s Blue Hole	40	76.69
+SKA	Dean’s Blue Hole	45	85.87
+SKA	Dean’s Blue Hole	50	94.17
+SKA	Dean’s Blue Hole	55	104.21
+SKA	Dean’s Blue Hole	60	114.18
+SKA	Dean’s Blue Hole	65	123.56
+SKA	Dean’s Blue Hole	70	132.83
+SKA	Dean’s Blue Hole	75	142.17
+SKA	Dean’s Blue Hole	80	151.59
+SKA	Dean’s Blue Hole	85	161.08
+SKA	Dean’s Blue Hole	90	170.62
+SKA	Blue Hole	10	18.31
+SKA	Blue Hole	15	30.61
+SKA	Blue Hole	20	41.64
+SKA	Blue Hole	25	51.29
+SKA	Blue Hole	30	59.52
+SKA	Blue Hole	35	68.62
+SKA	Blue Hole	40	77.19
+SKA	Blue Hole	45	87.40
+SKA	Blue Hole	50	95.60
+SKA	Blue Hole	55	104.74
+SKA	Blue Hole	60	114.79
+SKA	Blue Hole	65	124.81
+SKA	Blue Hole	70	134.60
+SKA	Blue Hole	75	144.30
+SKA	Blue Hole	80	154.01
+SKA	Blue Hole	85	163.68
+SKA	Blue Hole	90	173.28
+SKA	Cenote Angelita	10	19.47
+SKA	Cenote Angelita	15	33.61
+SKA	Cenote Angelita	20	41.19
+SKA	Cenote Angelita	25	50.98
+SKA	Cenote Angelita	30	58.79
+SKA	Cenote Angelita	35	67.78
+SKA	Cenote Angelita	40	77.09
+SKA	West Bay	10	18.42
+SKA	West Bay	15	30.92
+SKA	West Bay	20	42.21
+SKA	West Bay	25	52.11
+SKA	West Bay	30	60.08
+SKA	West Bay	35	69.80
+SKA	West Bay	40	77.83
+SKA	West Bay	45	88.48
+SKA	West Bay	50	97.33
+SKA	West Bay	55	106.08
+SKA	West Bay	60	115.53
+SKA	West Bay	65	125.30
+SKA	West Bay	70	135.01
+SKA	West Bay	75	144.79
+SKA	West Bay	80	154.58
+SKA	West Bay	85	164.48
+SKA	West Bay	90	174.47
+SKA	Kalamata	10	18.29
+SKA	Kalamata	15	30.56
+SKA	Kalamata	20	41.52
+SKA	Kalamata	25	51.12
+SKA	Kalamata	30	59.42
+SKA	Kalamata	35	68.40
+SKA	Kalamata	40	77.09
+SKA	Kalamata	45	87.14
+SKA	Kalamata	50	95.29
+SKA	Kalamata	55	104.60
+SKA	Kalamata	60	114.74
+SKA	Kalamata	65	124.73
+SKA	Kalamata	70	134.50
+SKA	Kalamata	75	144.20
+SKA	Kalamata	80	153.87
+SKA	Kalamata	85	163.53
+SKA	Kalamata	90	173.20
+SKA	Soufrière	10	18.32
+SKA	Soufrière	15	30.64
+SKA	Soufrière	20	41.68
+SKA	Soufrière	25	51.37
+SKA	Soufrière	30	59.57
+SKA	Soufrière	35	68.74
+SKA	Soufrière	40	77.23
+SKA	Soufrière	45	87.52
+SKA	Soufrière	50	95.74
+SKA	Soufrière	55	104.82
+SKA	Soufrière	60	114.80
+SKA	Soufrière	65	124.81
+SKA	Soufrière	70	134.58
+SKA	Soufrière	75	144.32
+SKA	Soufrière	80	154.01
+SKA	Soufrière	85	163.66
+SKA	Soufrière	90	173.27
+SKA	Kaş	10	18.40
+SKA	Kaş	15	30.87
+SKA	Kaş	20	42.10
+SKA	Kaş	25	51.94
+SKA	Kaş	30	59.96
+SKA	Kaş	35	69.56
+SKA	Kaş	40	77.67
+SKA	Kaş	45	88.30
+SKA	Kaş	50	96.97
+SKA	Kaş	55	105.74
+SKA	Kaş	60	115.30
+SKA	Kaş	65	125.09
+SKA	Kaş	70	134.80
+SKA	Kaş	75	144.49
+SKA	Kaş	80	154.22
+SKA	Kaş	85	163.99
+SKA	Kaş	90	173.84
+SKA	Panglao	10	18.48
+SKA	Panglao	15	31.09
+SKA	Panglao	20	42.51
+SKA	Panglao	25	52.53
+SKA	Panglao	30	60.33
+SKA	Panglao	35	70.40
+SKA	Panglao	40	78.23
+SKA	Panglao	45	88.79
+SKA	Panglao	50	98.26
+SKA	Panglao	55	107.04
+SKA	Panglao	60	116.42
+SKA	Panglao	65	126.21
+SKA	Panglao	70	136.04
+SKA	Panglao	75	145.99
+SKA	Panglao	80	156.06
+SKA	Panglao	85	166.22
+SKA	Panglao	90	176.43
+SKA	Lighthouse Bay	10	19.53
+SKA	Lighthouse Bay	15	34.08
+SKA	Lighthouse Bay	20	41.74
+SKA	Lighthouse Bay	25	51.80
+SKA	Lighthouse Bay	30	59.28
+SKA	Lighthouse Bay	35	69.60
+SKA	Lighthouse Bay	40	77.39
+SKA	Camotes Islands	10	18.28
+SKA	Camotes Islands	15	30.49
+SKA	Camotes Islands	20	41.40
+SKA	Camotes Islands	25	50.97
+SKA	Camotes Islands	30	59.33
+SKA	Camotes Islands	35	68.19
+SKA	Camotes Islands	40	76.97
+SKA	Camotes Islands	45	86.87
+SKA	Camotes Islands	50	95.01
+SKA	Camotes Islands	55	104.47
+SKA	Camotes Islands	60	114.69
+SKA	Camotes Islands	65	124.63
+SKA	Camotes Islands	70	134.30
+SKA	Camotes Islands	75	143.92
+SKA	Camotes Islands	80	153.54
+SKA	Camotes Islands	85	163.20
+SKA	Camotes Islands	90	172.89
+SKA	Larnaca	10	18.29
+SKA	Larnaca	15	30.56
+SKA	Larnaca	20	41.52
+SKA	Larnaca	25	51.12
+SKA	Larnaca	30	59.42
+SKA	Larnaca	35	68.40
+SKA	Larnaca	40	77.09
+SKA	Larnaca	45	87.14
+SKA	Larnaca	50	95.29
+SKA	Larnaca	55	104.60
+SKA	Larnaca	60	114.74
+SKA	Larnaca	65	124.73
+SKA	Larnaca	70	134.50
+SKA	Larnaca	75	144.20
+SKA	Larnaca	80	153.87
+SKA	Larnaca	85	163.53
+SKA	Larnaca	90	173.20
+SKA	Laguna de Apoyo	10	18.33
+SKA	Laguna de Apoyo	15	30.54
+SKA	Laguna de Apoyo	20	41.52
+SKA	Laguna de Apoyo	25	50.88
+SKA	Laguna de Apoyo	30	59.59
+SKA	Laguna de Apoyo	35	67.99
+SKA	Laguna de Apoyo	40	77.26
+SKA	Laguna de Apoyo	45	86.54
+SKA	Laguna de Apoyo	50	94.81
+SKA	Laguna de Apoyo	55	104.76
+SKA	Laguna de Apoyo	60	114.91
+SKA	Laguna de Apoyo	65	124.46
+SKA	Laguna de Apoyo	70	133.83
+SKA	Laguna de Apoyo	75	143.24
+SKA	Laguna de Apoyo	80	152.73
+SKA	Laguna de Apoyo	85	162.27
+SKA	Laguna de Apoyo	90	171.88
+SKA	San Andrés	10	18.46
+SKA	San Andrés	15	31.03
+SKA	San Andrés	20	42.38
+SKA	San Andrés	25	52.38
+SKA	San Andrés	30	60.23
+SKA	San Andrés	35	70.16
+SKA	San Andrés	40	78.04
+SKA	San Andrés	45	88.66
+SKA	San Andrés	50	97.89
+SKA	San Andrés	55	106.64
+SKA	San Andrés	60	116.03
+SKA	San Andrés	65	125.80
+SKA	San Andrés	70	135.57
+SKA	San Andrés	75	145.42
+SKA	San Andrés	80	155.39
+SKA	San Andrés	85	165.46
+SKA	San Andrés	90	175.63
+SKA	Cebu	10	18.40
+SKA	Cebu	15	30.87
+SKA	Cebu	20	42.10
+SKA	Cebu	25	51.94
+SKA	Cebu	30	59.96
+SKA	Cebu	35	69.56
+SKA	Cebu	40	77.67
+SKA	Cebu	45	88.30
+SKA	Cebu	50	96.97
+SKA	Cebu	55	105.74
+SKA	Cebu	60	115.30
+SKA	Cebu	65	125.09
+SKA	Cebu	70	134.80
+SKA	Cebu	75	144.49
+SKA	Cebu	80	154.22
+SKA	Cebu	85	163.99
+SKA	Cebu	90	173.84
+SKA	Y-40 The Deep Joy	10	19.47
+SKA	Y-40 The Deep Joy	15	33.61
+SKA	Y-40 The Deep Joy	20	41.19
+SKA	Y-40 The Deep Joy	25	50.98
+SKA	Y-40 The Deep Joy	30	58.76
+SKA	Y-40 The Deep Joy	35	68.37
+SKA	Y-40 The Deep Joy	40	76.47
+SKA	Deep Dive Dubai	10	19.47
+SKA	Deep Dive Dubai	15	33.61
+SKA	Deep Dive Dubai	20	41.19
+SKA	Deep Dive Dubai	25	50.98
+SKA	Deep Dive Dubai	30	58.76
+SKA	Deep Dive Dubai	35	68.37
+SKA	Deep Dive Dubai	40	76.47
+SKA	Deep Dive Dubai	45	86.77
+SKA	Deep Dive Dubai	50	95.27
+SKA	Deep Dive Dubai	55	104.10
+SKA	Deepspot	10	19.47
+SKA	Deepspot	15	33.61
+SKA	Deepspot	20	41.19
+SKA	Deepspot	25	50.98
+SKA	Deepspot	30	58.76
+SKA	Deepspot	35	68.37
+SKA	Deepspot	40	76.47
+SKA	Nemo 33	10	19.47
+SKA	Nemo 33	15	33.61
+SKA	Nemo 33	20	41.19
+SKA	Nemo 33	25	50.98
+SKA	Nemo 33	30	58.76
+SKA	Lake Garda	10	18.36
+SKA	Lake Garda	15	30.59
+SKA	Lake Garda	20	41.57
+SKA	Lake Garda	25	50.96
+SKA	Lake Garda	30	59.64
+SKA	Lake Garda	35	68.10
+SKA	Lake Garda	40	77.30
+SKA	Lake Garda	45	86.70
+SKA	Lake Garda	50	94.92
+SKA	Lake Garda	55	104.78
+SKA	Lake Garda	60	114.99
+SKA	Lake Garda	65	124.64
+SKA	Lake Garda	70	134.08
+SKA	Lake Garda	75	143.53
+SKA	Lake Garda	80	153.04
+SKA	Lake Garda	85	162.60
+SKA	Lake Garda	90	172.23
+SKA	Lake Taupō	10	18.38
+SKA	Lake Taupō	15	30.68
+SKA	Lake Taupō	20	41.74
+SKA	Lake Taupō	25	51.20
+SKA	Lake Taupō	30	59.79
+SKA	Lake Taupō	35	68.42
+SKA	Lake Taupō	40	77.47
+SKA	Lake Taupō	45	87.13
+SKA	Lake Taupō	50	95.29
+SKA	Lake Taupō	55	104.89
+SKA	Lake Taupō	60	115.19
+SKA	Lake Taupō	65	125.08
+SKA	Lake Taupō	70	134.68
+SKA	Lake Taupō	75	144.28
+SKA	Lake Taupō	80	153.88
+SKA	Barracuda Lake	10	19.47
+SKA	Barracuda Lake	15	33.61
+SKA	Barracuda Lake	20	41.19
+SKA	Barracuda Lake	25	50.98
+SKA	Barracuda Lake	30	58.76
+SKA	Villefranche	10	18.39
+SKA	Villefranche	15	30.83
+SKA	Villefranche	20	42.04
+SKA	Villefranche	25	51.87
+SKA	Villefranche	30	59.91
+SKA	Villefranche	35	69.43
+SKA	Villefranche	40	77.60
+SKA	Villefranche	45	88.20
+SKA	Villefranche	50	96.79
+SKA	Villefranche	55	105.59
+SKA	Villefranche	60	115.19
+SKA	Villefranche	65	124.99
+SKA	Villefranche	70	134.72
+SKA	Villefranche	75	144.41
+SKA	Villefranche	80	154.10
+SKA	Villefranche	85	163.82
+SKA	Villefranche	90	173.61
+SKA	Limassol	10	18.32
+SKA	Limassol	15	30.64
+SKA	Limassol	20	41.68
+SKA	Limassol	25	51.37
+SKA	Limassol	30	59.57
+SKA	Limassol	35	68.74
+SKA	Limassol	40	77.23
+SKA	Limassol	45	87.52
+SKA	Limassol	50	95.74
+SKA	Limassol	55	104.82
+SKA	Limassol	60	114.80
+SKA	Limassol	65	124.81
+SKA	Limassol	70	134.58
+SKA	Limassol	75	144.32
+SKA	Limassol	80	154.01
+SKA	Limassol	85	163.66
+SKA	Limassol	90	173.27
+SKA	Sharm El Sheikh	10	18.34
+SKA	Sharm El Sheikh	15	30.71
+SKA	Sharm El Sheikh	20	41.80
+SKA	Sharm El Sheikh	25	51.52
+SKA	Sharm El Sheikh	30	59.67
+SKA	Sharm El Sheikh	35	68.97
+SKA	Sharm El Sheikh	40	77.33
+SKA	Sharm El Sheikh	45	87.79
+SKA	Sharm El Sheikh	50	96.08
+SKA	Sharm El Sheikh	55	105.04
+SKA	Sharm El Sheikh	60	114.88
+SKA	Sharm El Sheikh	65	124.82
+SKA	Sharm El Sheikh	70	134.60
+SKA	Sharm El Sheikh	75	144.31
+SKA	Sharm El Sheikh	80	153.97
+SKA	Sharm El Sheikh	85	163.60
+SKA	Sharm El Sheikh	90	173.20
+SKA	Bonaire	10	18.48
+SKA	Bonaire	15	31.09
+SKA	Bonaire	20	42.51
+SKA	Bonaire	25	52.53
+SKA	Bonaire	30	60.33
+SKA	Bonaire	35	70.40
+SKA	Bonaire	40	78.23
+SKA	Bonaire	45	88.79
+SKA	Bonaire	50	98.26
+SKA	Bonaire	55	107.04
+SKA	Bonaire	60	116.42
+SKA	Bonaire	65	126.21
+SKA	Bonaire	70	136.04
+SKA	Bonaire	75	145.99
+SKA	Bonaire	80	156.06
+SKA	Bonaire	85	166.22
+SKA	Bonaire	90	176.43
+SKA	Tenerife	10	18.50
+SKA	Tenerife	15	31.16
+SKA	Tenerife	20	42.63
+SKA	Tenerife	25	52.71
+SKA	Tenerife	30	60.44
+SKA	Tenerife	35	70.63
+SKA	Tenerife	40	78.41
+SKA	Tenerife	45	88.88
+SKA	Tenerife	50	98.61
+SKA	Tenerife	55	107.48
+SKA	Tenerife	60	116.86
+SKA	Tenerife	65	126.68
+SKA	Tenerife	70	136.59
+SKA	Tenerife	75	146.62
+SKA	Tenerife	80	156.77
+SKA	Tenerife	85	166.97
+SKA	Tenerife	90	177.10
+SKA	Dwejra	10	19.43
+SKA	Dwejra	15	33.71
+SKA	Amed	10	19.57
+SKA	Amed	15	34.22
+SKA	Amed	20	41.92
+SKA	Amed	25	52.04
+SKA	Amed	30	59.48
+SKA	Amed	35	69.89
+SKA	Amed	40	77.72
+SKA	Amed	45	87.27
+SKA	Koh Tao	10	19.51
+SKA	Koh Tao	15	34.02
+SKA	Koh Tao	20	41.68
+SKA	Koh Tao	25	51.72
+SKA	Koh Tao	30	59.21
+SKA	Koh Tao	35	69.50
+SKA	La Jolla Cove	10	19.51
+SKA	La Jolla Cove	15	34.02
+SKA	La Jolla Shores	10	19.67
+SKA	La Jolla Shores	15	34.54
+SKA	La Jolla Shores	20	42.29
+SKA	La Jolla Shores	25	52.52
+SKA	La Jolla Shores	30	59.91
+SKA	La Jolla Shores	35	70.46
+SKA	La Jolla Shores	40	78.48
+SKA	La Jolla Shores	45	87.59
+SKA	La Jolla Shores	50	98.04
+SKA	La Jolla Shores	55	107.92
+SKA	La Jolla Shores	60	117.58
+SKA	La Jolla Shores	65	127.33
+SKA	Blue Grotto	10	19.47
+SKA	Devil’s Den	10	19.47
+SKA	Devil’s Den	15	33.61
+SKA	Spiegel Grove	10	19.74
+SKA	Spiegel Grove	15	34.87
+SKA	Spiegel Grove	20	42.68
+SKA	Spiegel Grove	25	53.00
+SKA	Spiegel Grove	30	60.38
+SKA	Spiegel Grove	35	70.92
+SKA	Cenote El Pit	10	19.47
+SKA	Cenote El Pit	15	29.79
+SKA	Cenote El Pit	20	37.86
+SKA	Cenote El Pit	25	46.79
+SKA	Cenote El Pit	30	55.80
+SKA	Cenote Carwash	10	19.47
+SKA	Cenote Zapote	10	19.47
+SKA	Cenote Zapote	15	33.61
+SKA	Cenote Zapote	20	41.19
+SKA	Cenote Zapote	25	50.98
+SKA	Cenote Zapote	30	58.76
+SKA	Cenote Zapote	35	68.37
+SKA	Cenote Kin Ha	10	19.47
+SKA	Cenote Kin Ha	15	33.61
+SKA	Cenote Kin Ha	20	41.19
+SKA	Cenote Kin Ha	25	50.98
+SKA	Casino Point	10	19.48
+SKA	Casino Point	15	33.87
+SKA	Casino Point	20	41.49
+SKA	Molokini Crater	10	19.61
+SKA	Molokini Crater	15	34.33
+SKA	Molokini Crater	20	42.03
+SKA	Molokini Crater	25	52.20
+SKA	Molokini Crater	30	59.62
+SKA	Molokini Crater	35	70.09
+SKA	Molokini Crater	40	77.97
+SKA	Molokini Crater	45	87.38
+SKA	Molokini Crater	50	97.80
+SKA	Molokini Crater	55	107.23
+SKA	Molokini Crater	60	116.67
+SKA	Kealakekua Bay	10	19.50
+SKA	Kealakekua Bay	15	33.97
+SKA	Kealakekua Bay	20	41.62
+SKA	Kealakekua Bay	25	51.63
+SKA	Kealakekua Bay	30	59.16
+SKA	Kealakekua Bay	35	69.39
+SKA	Kealakekua Bay	40	77.18
+SKA	Great Blue Hole	10	18.29
+SKA	Great Blue Hole	15	30.56
+SKA	Great Blue Hole	20	41.52
+SKA	Great Blue Hole	25	51.12
+SKA	Great Blue Hole	30	59.42
+SKA	Great Blue Hole	35	68.40
+SKA	Great Blue Hole	40	77.09
+SKA	Great Blue Hole	45	87.14
+SKA	Great Blue Hole	50	95.29
+SKA	Great Blue Hole	55	104.60
+SKA	Great Blue Hole	60	114.74
+SKA	Great Blue Hole	65	124.73
+SKA	Great Blue Hole	70	134.50
+SKA	Great Blue Hole	75	144.20
+SKA	Great Blue Hole	80	153.87
+SKA	Great Blue Hole	85	163.53
+SKA	Great Blue Hole	90	173.20
+SKA	Manta Point	10	19.69
+SKA	Manta Point	15	34.66
+SKA	Manta Point	20	42.41
+SKA	Moalboal	10	19.62
+SKA	Moalboal	15	34.38
+SKA	Moalboal	20	42.10
+SKA	Moalboal	25	52.28
+SKA	Moalboal	30	59.69
+SKA	Moalboal	35	70.19
+SKA	Moalboal	40	78.09
+SKA	Moalboal	45	87.41
+SKA	Shark Reef	10	19.79
+SKA	Shark Reef	15	34.97
+SKA	Shark Reef	20	42.80
+SKA	Shark Reef	25	53.17
+SKA	Shark Reef	30	60.54
+SKA	Shark Reef	35	71.07
+SKA	Shark Reef	40	79.62
+SKA	Shark Reef	45	88.21
+SKA	Shark Reef	50	98.26
+SKA	Shark Reef	55	108.57
+SKA	Shark Reef	60	118.53
+SKA	Shark Reef	65	128.19
+SKA	Blue Corner	10	19.87
+SKA	Blue Corner	15	35.30
+SKA	Blue Corner	20	43.20
+SKA	Blue Corner	25	53.66
+SKA	Blue Corner	30	61.06
+SKA	Blue Corner	35	71.38
+SKA	Blue Corner	40	80.57
+SKA	Blue Corner	45	88.97
+SKA	Blue Corner	50	98.52
+SKA	Blue Corner	55	108.64
+SKA	Blue Corner	60	118.57
+SKA	Cabo Pulmo	10	19.66
+SKA	Cabo Pulmo	15	34.49
+SKA	Cabo Pulmo	20	42.23
+SKA	Cabo Pulmo	25	52.46
+SKA	Cabo Pulmo	30	59.83
+SKA	Cygnus C-41	10	19.47
+SKA	Cygnus C-41	15	33.61
+SKA	Cygnus C-41	20	41.19
+SKA	Cygnus C-41	25	50.98
+SKA	Cygnus C-41	30	58.76
+SKA	Cygnus C-41	35	68.37
+SKA	Rucker Park SSR	10	19.47
+SKA	X·Water	10	19.47
+SKA	X·Water	15	33.61
+SKA	X·Water	20	41.19
+SKA	X·Water	25	50.98
+SKA	X·Water	30	58.76
+SKA	X·Water	35	68.37
+SKA	X·Water	40	76.47
+SKA	DiveHub 46	10	19.47
+SKA	DiveHub 46	15	33.61
+SKA	DiveHub 46	20	41.19
+SKA	DiveHub 46	25	50.98
+SKA	DiveHub 46	30	58.76
+SKA	DiveHub 46	35	68.37
+SKA	DiveHub 46	40	76.47
+SKA	Deep Station	10	19.47
+SKA	Deep Station	15	33.61
+SKA	Deep Station	20	41.19
+SKA	Deep Station	25	50.98
+SKA	Deep Station	30	58.76
+SKA	Paradive 35	10	19.47
+SKA	Paradive 35	15	33.61
+SKA	Paradive 35	20	41.19
+SKA	Paradive 35	25	50.98
+SKA	Paradive 35	30	58.76
+SKA	K-26	10	19.47
+SKA	K-26	15	33.61
+SKA	K-26	20	41.19
+SKA	Divecube	10	19.47
+SKA	Divecube	15	33.61
+SKA	dive4life	10	19.47
+SKA	dive4life	15	33.61
+SKA	NEMO33 Genève	10	19.47
+SKA	NEMO33 Genève	15	33.61
+SKA	YoBuceo	10	19.47
+SKA	YoBuceo	15	33.61
+SKA	Espace Plongée	10	19.47
+SKA	Espace Plongée	15	33.61
+SKA	Aqua 92	10	19.47
+SKA	Aqua 92	15	33.61
+SKA	Abysséa	10	19.47
+SKA	Abysséa	15	33.61
+SKA	Dijon Olympique	10	19.47
+SKA	Dijon Olympique	15	33.61
+SKA	Conflans	10	19.47
+SKA	Conflans	15	33.61
+SKA	TODI	5	9.02
+SKA	monte mare	5	9.02
+SKA	Just Diving Shenzhen	10	19.47
+SKA	Just Diving Shenzhen	15	33.61
+SKA	Just Diving Shenzhen	20	41.19
+SKA	Just Diving Shenzhen	25	50.98
+SKA	Just Diving Shenzhen	30	58.76
+SKA	A30	10	19.47
+SKA	A30	15	33.61
+SKA	A30	20	41.19
+SKA	A30	25	50.98
+SKA	Just Diving Beijing	10	19.47
+SKA	KUNKUN	10	19.47
+SKA	KUNKUN	15	33.61
+SKA	Children’s Pool · Offshore	10	19.61
+SKA	Es Vedrà	10	19.69
+SKA	Es Vedrà	15	34.66
+SKA	Es Vedrà	20	42.41
+SKA	Es Vedrà	25	52.69
+SKA	Es Vedrà	30	60.07
+SKA	Es Vedrà	35	70.63
+SKA	Es Vedrà	40	78.76
+SKA	Es Vedrà	45	87.69
+SKA	Es Vedrà	50	98.12
+SKA	Es Vedrà	55	108.19
+DYNB	Competition Pool	25	20.13
+DYNB	Competition Pool	50	39.98
+DYNB	Competition Pool	75	62.07
+DYNB	Competition Pool	100	82.04
+DYNB	Competition Pool	125	104.19
+DYNB	Competition Pool	150	124.19
+DYNB	Competition Pool	175	146.34
+DYNB	Competition Pool	200	166.36
+DYNB	Competition Pool	225	188.51
+DYNB	Competition Pool	250	208.52
+DYNB	Competition Pool	275	230.68
+DYNB	Competition Pool	300	250.69
+DYNB	Competition Pool	325	272.84
+DYNB	Competition Pool	350	292.86
+DYN	Competition Pool	25	18.81
+DYN	Competition Pool	50	37.17
+DYN	Competition Pool	75	57.91
+DYN	Competition Pool	100	76.41
+DYN	Competition Pool	125	97.22
+DYN	Competition Pool	150	115.74
+DYN	Competition Pool	175	136.58
+DYN	Competition Pool	200	155.10
+DYN	Competition Pool	225	175.92
+DYN	Competition Pool	250	194.46
+DYN	Competition Pool	275	215.27
+DYN	Competition Pool	300	233.80
+DYN	Competition Pool	325	254.61
+DYN	Competition Pool	350	273.14
+DNF	Competition Pool	25	26.38
+DNF	Competition Pool	50	54.11
+DNF	Competition Pool	75	81.94
+DNF	Competition Pool	100	109.93
+DNF	Competition Pool	125	137.83
+DNF	Competition Pool	150	165.86
+DNF	Competition Pool	175	193.76
+DNF	Competition Pool	200	221.79
+DNF	Competition Pool	225	249.69
+DNF	Competition Pool	250	277.72
+DNF	Competition Pool	275	305.62
+STA	Competition Pool	30	30.00
+STA	Competition Pool	45	45.00
+STA	Competition Pool	60	60.00
+STA	Competition Pool	75	75.00
+STA	Competition Pool	90	90.00
+STA	Competition Pool	105	105.00
+STA	Competition Pool	120	120.00
+STA	Competition Pool	135	135.00
+STA	Competition Pool	150	150.00
+STA	Competition Pool	165	165.00
+STA	Competition Pool	180	180.00
+STA	Competition Pool	195	195.00
+STA	Competition Pool	210	210.00
+STA	Competition Pool	225	225.00
+STA	Competition Pool	240	240.00
+STA	Competition Pool	255	255.00
+STA	Competition Pool	270	270.00
+STA	Competition Pool	285	285.00
+STA	Competition Pool	300	300.00
+STA	Competition Pool	315	315.00
+STA	Competition Pool	330	330.00
+STA	Competition Pool	345	345.00
+STA	Competition Pool	360	360.00
+STA	Competition Pool	375	375.00
+STA	Competition Pool	390	390.00
+STA	Competition Pool	405	405.00
+STA	Competition Pool	420	420.00
+STA	Competition Pool	435	435.00
+STA	Competition Pool	450	450.00
+STA	Competition Pool	465	465.00
+STA	Competition Pool	480	480.00
+STA	Competition Pool	495	495.00
+STA	Competition Pool	510	510.00
+STA	Competition Pool	525	525.00
+STA	Competition Pool	540	540.00
+STA	Competition Pool	555	555.00
+STA	Competition Pool	570	570.00
+STA	Competition Pool	585	585.00
+STA	Competition Pool	600	600.00
+STA	Competition Pool	615	615.00
+STA	Competition Pool	630	630.00
+STA	Competition Pool	645	645.00
+STA	Competition Pool	660	660.00
+STA	Competition Pool	675	675.00
+STA	Competition Pool	690	690.00
+STA	Competition Pool	705	705.00
+STA	Competition Pool	720	720.00
+2×50	Competition Pool	100	42.83
+4×50	Competition Pool	200	118.90
+8×50	Competition Pool	400	291.57
+16×50	Competition Pool	800	712.24

@@ -1,0 +1,56 @@
+code	name	m	real_down_s	real_post_touch_s	real_total_s	pace	game_down_s	game_post_touch_s	game_total_s	card	down_error_pct	post_touch_error_pct	total_error_pct	note	source
+FIM	William Trubridge	116	124	125	249	reference	105.57	144.77	250.34	white	-14.86	15.82	0.54	Reported tag delay included in both returns	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-22-1109-Results-and-report-from-Day-5/
+FIM	William Trubridge	116	124	125	249	hold	94.91			red	-23.46			Reported tag delay included in both returns	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-22-1109-Results-and-report-from-Day-5/
+FIM	William Trubridge	116	124	125	249	longer glide	105.57	165.58	271.16	white	-14.86	32.47	8.9	Reported tag delay included in both returns	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-22-1109-Results-and-report-from-Day-5/
+FIM	William Trubridge	116	124	125	249	stock belt	122.52	134.17	256.69	white	-1.2	7.34	3.09	Reported tag delay included in both returns	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-22-1109-Results-and-report-from-Day-5/
+FIM	William Trubridge	116	124	125	249	default	128.82	136.94	265.77	white	3.89	9.55	6.73	Reported tag delay included in both returns	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-22-1109-Results-and-report-from-Day-5/
+FIM	Herbert Nitsch	118	137	141	278	reference	107.19	141.91	249.1	white	-21.76	0.64	-10.4	Motion only, disqualified at surface	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-23-1316-Report-from-Day-6-of-Vertical-Blue-2010/
+FIM	Herbert Nitsch	118	137	141	278	hold	96.41	146.82	243.23	white	-29.62	4.13	-12.51	Motion only, disqualified at surface	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-23-1316-Report-from-Day-6-of-Vertical-Blue-2010/
+FIM	Herbert Nitsch	118	137	141	278	longer glide	107.19	163.42	270.61	white	-21.76	15.9	-2.66	Motion only, disqualified at surface	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-23-1316-Report-from-Day-6-of-Vertical-Blue-2010/
+FIM	Herbert Nitsch	118	137	141	278	stock belt	124.36	131.03	255.39	white	-9.23	-7.07	-8.13	Motion only, disqualified at surface	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-23-1316-Report-from-Day-6-of-Vertical-Blue-2010/
+FIM	Herbert Nitsch	118	137	141	278	default	130.7	134.44	265.13	white	-4.6	-4.65	-4.63	Motion only, disqualified at surface	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2010-04-23-1316-Report-from-Day-6-of-Vertical-Blue-2010/
+CNF	William Trubridge	84	95	105	200	reference	105.89	88.59	194.48	white	11.47	-15.63	-2.76	Rounded by athlete	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2008-04-04-1332-DAY-FOUR-First-World-Record/
+CNF	William Trubridge	84	95	105	200	hold	69.58	90.51	160.09	white	-26.76	-13.8	-19.96	Rounded by athlete	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2008-04-04-1332-DAY-FOUR-First-World-Record/
+CNF	William Trubridge	84	95	105	200	longer glide	105.89	98.5	204.39	white	11.47	-6.19	2.19	Rounded by athlete	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2008-04-04-1332-DAY-FOUR-First-World-Record/
+CNF	William Trubridge	84	95	105	200	stock belt	88.17	99.41	187.59	white	-7.18	-5.32	-6.21	Rounded by athlete	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2008-04-04-1332-DAY-FOUR-First-World-Record/
+CNF	William Trubridge	84	95	105	200	default	94.42	101	195.41	white	-0.62	-3.81	-2.29	Rounded by athlete	https://archive.verticalblue.net/assets/archive/news-archive-html/Vertical-Blue-News-2008-04-04-1332-DAY-FOUR-First-World-Record/
+CWT	Alexey Molchanov	130	132	103	235	reference	108.56	108.81	217.37	white	-17.76	5.64	-7.5	Approximate, interpreted 3.55 as 3 min 55 s	https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/
+CWT	Alexey Molchanov	130	132	103	235	hold	80.05			red	-39.36			Approximate, interpreted 3.55 as 3 min 55 s	https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/
+CWT	Alexey Molchanov	130	132	103	235	longer glide	108.56	121.67	230.23	white	-17.76	18.13	-2.03	Approximate, interpreted 3.55 as 3 min 55 s	https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/
+CWT	Alexey Molchanov	130	132	103	235	stock belt	126.01	102.31	228.31	white	-4.54	-0.67	-2.85	Approximate, interpreted 3.55 as 3 min 55 s	https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/
+CWT	Alexey Molchanov	130	132	103	235	default	131.61	99.94	231.54	white	-0.3	-2.97	-1.47	Approximate, interpreted 3.55 as 3 min 55 s	https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/
+VWT	Natalia Molchanova	125	89	129	218	reference	80.67	104.57	185.23	white	-9.36	-18.94	-15.03	Historical equipment differs	https://www.deeperblue.com/molchanova-breaks-world-record/
+VWT	Natalia Molchanova	125	89	129	218	hold	80.67	97.87	178.53	white	-9.36	-24.13	-18.1	Historical equipment differs	https://www.deeperblue.com/molchanova-breaks-world-record/
+VWT	Natalia Molchanova	125	89	129	218	longer glide	80.67	113.56	194.22	white	-9.36	-11.97	-10.91	Historical equipment differs	https://www.deeperblue.com/molchanova-breaks-world-record/
+VWT	Natalia Molchanova	125	89	129	218	stock belt	79.9	109.76	189.67	white	-10.22	-14.91	-13	Historical equipment differs	https://www.deeperblue.com/molchanova-breaks-world-record/
+VWT	Natalia Molchanova	125	89	129	218	default	80.15	107.03	187.18	white	-9.95	-17.03	-14.14	Historical equipment differs	https://www.deeperblue.com/molchanova-breaks-world-record/
+VWT	Annelie Pompe	126	80	116	196	reference	81.31	105.77	187.08	white	1.63	-8.82	-4.55	Monofin ascent, game uses bifins	https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+VWT	Annelie Pompe	126	80	116	196	hold	81.31	98.69	180	white	1.63	-14.92	-8.16	Monofin ascent, game uses bifins	https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+VWT	Annelie Pompe	126	80	116	196	longer glide	81.31	114.86	196.17	white	1.63	-0.98	0.09	Monofin ascent, game uses bifins	https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+VWT	Annelie Pompe	126	80	116	196	stock belt	80.54	110.39	190.92	white	0.67	-4.84	-2.59	Monofin ascent, game uses bifins	https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+VWT	Annelie Pompe	126	80	116	196	default	80.78	108.25	189.03	white	0.97	-6.68	-3.55	Monofin ascent, game uses bifins	https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+VWT	Ben Noble	100	60	88	148	reference	64.68	82.18	146.86	white	7.79	-6.61	-0.77	Additional historical comparison	https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/
+VWT	Ben Noble	100	60	88	148	hold	64.68	76.9	141.58	white	7.79	-12.61	-4.34	Additional historical comparison	https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/
+VWT	Ben Noble	100	60	88	148	longer glide	64.68	89.24	153.91	white	7.79	1.4	3.99	Additional historical comparison	https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/
+VWT	Ben Noble	100	60	88	148	stock belt	64.06	85.53	149.59	white	6.77	-2.81	1.07	Additional historical comparison	https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/
+VWT	Ben Noble	100	60	88	148	default	64.28	83.26	147.54	white	7.14	-5.38	-0.31	Additional historical comparison	https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/
+VWT	Tanya Streeter	113	76	124	200	reference	73	93.9	166.9	white	-3.95	-24.27	-16.55	Training, rope pulls on return	https://www.deeperblue.com/world-record-diary-part-ix/
+VWT	Tanya Streeter	113	76	124	200	hold	73	87.78	160.78	white	-3.95	-29.21	-19.61	Training, rope pulls on return	https://www.deeperblue.com/world-record-diary-part-ix/
+VWT	Tanya Streeter	113	76	124	200	longer glide	73	101.56	174.56	white	-3.95	-18.1	-12.72	Training, rope pulls on return	https://www.deeperblue.com/world-record-diary-part-ix/
+VWT	Tanya Streeter	113	76	124	200	stock belt	72.3	98.14	170.44	white	-4.86	-20.85	-14.78	Training, rope pulls on return	https://www.deeperblue.com/world-record-diary-part-ix/
+VWT	Tanya Streeter	113	76	124	200	default	72.54	95.71	168.24	white	-4.56	-22.82	-15.88	Training, rope pulls on return	https://www.deeperblue.com/world-record-diary-part-ix/
+FIM	Renee Blundon	56.6	74	75	149	reference	56.45	65.9	122.34	white	-23.72	-12.13	-17.89	Training, early turn	https://www.freediving.life/blog/56m-free-immersion/
+FIM	Renee Blundon	56.6	74	75	149	hold	49.47	66.48	115.96	white	-33.14	-11.36	-22.18	Training, early turn	https://www.freediving.life/blog/56m-free-immersion/
+FIM	Renee Blundon	56.6	74	75	149	longer glide	56.45	72.27	128.71	white	-23.72	-3.65	-13.62	Training, early turn	https://www.freediving.life/blog/56m-free-immersion/
+FIM	Renee Blundon	56.6	74	75	149	stock belt	66.09	62.36	128.46	white	-10.69	-16.85	-13.79	Training, early turn	https://www.freediving.life/blog/56m-free-immersion/
+FIM	Renee Blundon	56.6	74	75	149	default	71.01	63.5	134.51	white	-4.04	-15.33	-9.72	Training, early turn	https://www.freediving.life/blog/56m-free-immersion/
+CWT	Renee Blundon	55.9	59	54	113	reference	48.89	44.17	93.06	white	-17.13	-18.21	-17.65	Training, early turn	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	55.9	59	54	113	hold	36.25	42.27	78.52	white	-38.56	-21.72	-30.51	Training, early turn	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	55.9	59	54	113	longer glide	48.89	49.79	98.68	white	-17.13	-7.8	-12.67	Training, early turn	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	55.9	59	54	113	stock belt	57.43	42.59	100.02	white	-2.65	-21.13	-11.48	Training, early turn	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	55.9	59	54	113	default	61.29	41.91	103.2	white	3.89	-22.39	-8.67	Training, early turn	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	58.6	60	51	111	reference	51.19	46.53	97.72	white	-14.68	-8.76	-11.96	Training, monofin	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	58.6	60	51	111	hold	37.83	44.4	82.23	white	-36.95	-12.93	-25.92	Training, monofin	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	58.6	60	51	111	longer glide	51.19	52.45	103.64	white	-14.68	2.85	-6.63	Training, monofin	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	58.6	60	51	111	stock belt	60.14	44.72	104.86	white	0.23	-12.31	-5.54	Training, monofin	https://www.freediving.life/blog/day-4-ctw/
+CWT	Renee Blundon	58.6	60	51	111	default	64.11	43.21	107.31	white	6.84	-15.28	-3.32	Training, monofin	https://www.freediving.life/blog/day-4-ctw/

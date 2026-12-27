@@ -1,0 +1,1114 @@
+site	code	m	down_s	race_up_s	relaxed_up_s	real_down_s	real_up_s	sample
+Blue Hole	CWT	55.9	68.14	53.40	62.32	59	54	known
+Blue Hole	CWT	58.6	71.12	56.31	65.76	60	51	known
+Blue Hole	FIM	56.6	77.26	62.95	75.21	74	75	known
+Blue Hole	FIM	56.9	77.60	63.47	75.85	72	76	later
+Blue Hole	CWT	55.6	67.80	53.52	61.93	62	57	disputed
+Dean’s Blue Hole	CWT	20	14.94	21.60	21.60	-	-	range
+Dean’s Blue Hole	CWT	30	29.07	27.82	32.27	-	-	range
+Dean’s Blue Hole	CWT	35	35.42	31.17	37.04	-	-	range
+Dean’s Blue Hole	CWT	40	41.33	35.11	40.13	-	-	range
+Dean’s Blue Hole	CWT	60	62.67	48.93	60.15	-	-	range
+Dean’s Blue Hole	CWT	80	82.23	64.88	77.60	-	-	range
+Dean’s Blue Hole	CWT	100	100.93	84.75	96.86	-	-	range
+Dean’s Blue Hole	CWT	150	145.80	128.91	143.21	-	-	range
+Blue Hole	CWT	20	17.24	25.04	25.04	-	-	range
+Blue Hole	CWT	30	35.29	32.78	37.79	-	-	range
+Blue Hole	CWT	35	42.63	36.22	41.48	-	-	range
+Blue Hole	CWT	40	49.29	40.75	46.20	-	-	range
+Blue Hole	CWT	60	72.66	57.40	66.61	-	-	range
+Blue Hole	CWT	80	93.62	76.43	89.23	-	-	range
+Blue Hole	CWT	90	103.65	89.11	99.33	-	-	range
+Cenote Angelita	CWT	20	17.15	24.85	24.85	-	-	range
+Cenote Angelita	CWT	30	34.88	32.40	36.78	-	-	range
+Cenote Angelita	CWT	35	45.15	35.84	39.89	-	-	range
+Cenote Angelita	CWT	40	57.26	39.95	44.93	-	-	range
+West Bay	CWT	20	15.03	22.17	22.17	-	-	range
+West Bay	CWT	30	29.69	28.33	31.77	-	-	range
+West Bay	CWT	35	36.24	31.93	39.07	-	-	range
+West Bay	CWT	40	42.31	35.71	41.41	-	-	range
+West Bay	CWT	60	64.14	49.37	60.38	-	-	range
+West Bay	CWT	80	84.07	65.89	79.20	-	-	range
+West Bay	CWT	100	103.10	87.14	96.62	-	-	range
+West Bay	CWT	150	148.69	129.69	144.88	-	-	range
+Kalamata	CWT	20	15.23	20.37	20.37	-	-	range
+Kalamata	CWT	30	27.87	27.66	33.16	-	-	range
+Kalamata	CWT	35	33.56	31.27	37.00	-	-	range
+Kalamata	CWT	40	38.87	34.47	41.66	-	-	range
+Kalamata	CWT	60	58.12	49.56	60.14	-	-	range
+Kalamata	CWT	80	75.79	67.33	79.93	-	-	range
+Kalamata	CWT	100	92.68	90.41	101.24	-	-	range
+Kalamata	CWT	150	133.23	139.23	153.02	-	-	range
+Soufrière	CWT	20	14.99	21.91	21.91	-	-	range
+Soufrière	CWT	30	29.43	28.09	31.72	-	-	range
+Soufrière	CWT	35	35.89	31.59	38.14	-	-	range
+Soufrière	CWT	40	41.88	35.44	40.65	-	-	range
+Soufrière	CWT	60	63.50	49.15	62.38	-	-	range
+Soufrière	CWT	80	83.27	65.28	80.28	-	-	range
+Soufrière	CWT	100	102.16	85.95	99.85	-	-	range
+Soufrière	CWT	150	147.44	129.45	145.57	-	-	range
+Kaş	CWT	20	15.28	20.59	20.59	-	-	range
+Kaş	CWT	30	28.10	27.84	33.90	-	-	range
+Kaş	CWT	35	33.86	31.61	37.88	-	-	range
+Kaş	CWT	40	39.23	34.78	42.64	-	-	range
+Kaş	CWT	60	58.65	50.11	60.41	-	-	range
+Kaş	CWT	80	76.44	68.16	80.54	-	-	range
+Kaş	CWT	100	93.45	91.67	104.21	-	-	range
+Kaş	CWT	130	118.14	121.12	133.09	-	-	range
+Panglao	CWT	20	15.05	22.30	22.30	-	-	range
+Panglao	CWT	30	29.85	28.45	31.88	-	-	range
+Panglao	CWT	35	36.45	32.13	39.55	-	-	range
+Panglao	CWT	40	42.56	35.81	41.85	-	-	range
+Panglao	CWT	60	64.51	49.55	59.37	-	-	range
+Panglao	CWT	80	84.53	66.31	77.97	-	-	range
+Panglao	CWT	100	103.64	87.99	97.03	-	-	range
+Panglao	CWT	150	149.41	130.56	146.90	-	-	range
+Lighthouse Bay	CWT	20	17.26	25.13	25.13	-	-	range
+Lighthouse Bay	CWT	30	35.41	32.89	38.00	-	-	range
+Lighthouse Bay	CWT	35	42.78	36.29	41.69	-	-	range
+Lighthouse Bay	CWT	40	49.46	40.84	46.44	-	-	range
+Camotes Islands	CWT	20	14.96	21.79	21.79	-	-	range
+Camotes Islands	CWT	30	29.27	27.99	31.76	-	-	range
+Camotes Islands	CWT	35	35.69	31.40	37.68	-	-	range
+Camotes Islands	CWT	40	41.65	35.31	40.26	-	-	range
+Camotes Islands	CWT	60	63.15	49.06	61.27	-	-	range
+Camotes Islands	CWT	80	82.83	65.05	79.01	-	-	range
+Camotes Islands	CWT	100	101.64	85.48	99.12	-	-	range
+Camotes Islands	CWT	150	146.75	130.33	145.95	-	-	range
+Larnaca	CWT	20	14.97	21.85	21.85	-	-	range
+Larnaca	CWT	30	29.33	28.04	31.77	-	-	range
+Larnaca	CWT	35	35.76	31.46	37.83	-	-	range
+Larnaca	CWT	40	41.74	35.37	40.41	-	-	range
+Larnaca	CWT	60	63.28	49.08	61.73	-	-	range
+Larnaca	CWT	80	83.00	65.11	79.50	-	-	range
+Larnaca	CWT	100	101.84	85.69	99.65	-	-	range
+Larnaca	CWT	145	142.58	124.53	141.17	-	-	range
+Laguna de Apoyo	CWT	20	14.37	18.55	18.55	-	-	range
+Laguna de Apoyo	CWT	30	25.27	25.31	29.53	-	-	range
+Laguna de Apoyo	CWT	35	30.37	28.81	34.13	-	-	range
+Laguna de Apoyo	CWT	40	35.23	31.98	38.75	-	-	range
+Laguna de Apoyo	CWT	60	53.34	46.84	57.92	-	-	range
+Laguna de Apoyo	CWT	80	70.33	64.87	76.87	-	-	range
+Laguna de Apoyo	CWT	100	86.74	87.88	96.60	-	-	range
+Laguna de Apoyo	CWT	150	126.49	133.26	149.45	-	-	range
+San Andrés	CWT	20	15.04	22.25	22.25	-	-	range
+San Andrés	CWT	30	29.79	28.38	31.84	-	-	range
+San Andrés	CWT	35	36.37	32.05	39.36	-	-	range
+San Andrés	CWT	40	42.47	35.75	41.66	-	-	range
+San Andrés	CWT	60	64.37	49.48	59.50	-	-	range
+San Andrés	CWT	80	84.36	66.14	78.17	-	-	range
+San Andrés	CWT	100	103.43	87.66	96.86	-	-	range
+San Andrés	CWT	150	149.13	130.24	146.32	-	-	range
+Cebu	CWT	20	15.02	22.11	22.11	-	-	range
+Cebu	CWT	30	29.63	28.29	31.74	-	-	range
+Cebu	CWT	35	36.17	31.87	38.88	-	-	range
+Cebu	CWT	40	42.22	35.65	41.25	-	-	range
+Cebu	CWT	60	64.00	49.33	61.86	-	-	range
+Cebu	CWT	80	83.90	65.75	82.26	-	-	range
+Cebu	CWT	100	102.89	86.82	96.43	-	-	range
+Cebu	CWT	150	148.42	129.40	144.63	-	-	range
+Y-40 The Deep Joy	CWT	20	17.15	24.85	24.85	-	-	range
+Y-40 The Deep Joy	CWT	30	34.88	32.40	36.79	-	-	range
+Y-40 The Deep Joy	CWT	35	42.14	36.04	40.40	-	-	range
+Y-40 The Deep Joy	CWT	40	48.74	40.53	45.42	-	-	range
+Deep Dive Dubai	CWT	20	17.15	24.85	24.85	-	-	range
+Deep Dive Dubai	CWT	30	34.88	32.40	36.79	-	-	range
+Deep Dive Dubai	CWT	35	42.14	36.04	40.40	-	-	range
+Deep Dive Dubai	CWT	40	48.74	40.53	45.42	-	-	range
+Deep Dive Dubai	CWT	55	66.47	52.20	61.99	-	-	range
+Deepspot	CWT	20	17.15	24.85	24.85	-	-	range
+Deepspot	CWT	30	34.88	32.40	36.79	-	-	range
+Deepspot	CWT	35	42.14	36.04	40.40	-	-	range
+Deepspot	CWT	40	48.74	40.53	45.42	-	-	range
+Nemo 33	CWT	20	17.15	24.85	24.85	-	-	range
+Nemo 33	CWT	30	34.88	32.40	36.79	-	-	range
+Lake Garda	CWT	20	15.18	20.40	20.40	-	-	range
+Lake Garda	CWT	30	27.81	27.67	33.06	-	-	range
+Lake Garda	CWT	35	33.51	31.25	36.85	-	-	range
+Lake Garda	CWT	40	38.83	34.46	41.33	-	-	range
+Lake Garda	CWT	60	58.12	49.43	63.85	-	-	range
+Lake Garda	CWT	80	75.83	67.10	83.39	-	-	range
+Lake Garda	CWT	100	92.77	89.71	100.19	-	-	range
+Lake Taupō	CWT	20	17.21	25.18	25.18	-	-	range
+Lake Taupō	CWT	30	35.34	32.81	37.54	-	-	range
+Lake Taupō	CWT	35	42.71	36.37	41.19	-	-	range
+Lake Taupō	CWT	40	49.40	40.93	45.84	-	-	range
+Lake Taupō	CWT	60	72.86	57.15	71.16	-	-	range
+Lake Taupō	CWT	80	93.92	76.57	88.19	-	-	range
+Barracuda Lake	CWT	20	17.15	24.85	24.85	-	-	range
+Barracuda Lake	CWT	30	34.88	32.40	36.79	-	-	range
+Villefranche	CWT	20	15.27	20.55	20.55	-	-	range
+Villefranche	CWT	30	28.07	27.81	33.81	-	-	range
+Villefranche	CWT	35	33.83	31.59	37.75	-	-	range
+Villefranche	CWT	40	39.19	34.74	42.51	-	-	range
+Villefranche	CWT	60	58.58	50.04	60.36	-	-	range
+Villefranche	CWT	80	76.36	68.07	80.41	-	-	range
+Villefranche	CWT	100	93.36	91.49	103.87	-	-	range
+Villefranche	CWT	130	118.03	120.84	133.02	-	-	range
+Limassol	CWT	20	14.99	21.91	21.91	-	-	range
+Limassol	CWT	30	29.43	28.09	31.72	-	-	range
+Limassol	CWT	35	35.89	31.59	38.14	-	-	range
+Limassol	CWT	40	41.88	35.44	40.65	-	-	range
+Limassol	CWT	60	63.50	49.15	62.38	-	-	range
+Limassol	CWT	80	83.27	65.28	80.28	-	-	range
+Limassol	CWT	100	102.16	85.95	99.85	-	-	range
+Limassol	CWT	145	142.99	125.25	142.89	-	-	range
+Sharm El Sheikh	CWT	20	14.99	21.97	21.97	-	-	range
+Sharm El Sheikh	CWT	30	29.48	28.17	31.71	-	-	range
+Sharm El Sheikh	CWT	35	35.96	31.66	38.36	-	-	range
+Sharm El Sheikh	CWT	40	41.98	35.50	40.80	-	-	range
+Sharm El Sheikh	CWT	60	63.64	49.18	62.76	-	-	range
+Sharm El Sheikh	CWT	80	83.45	65.39	80.80	-	-	range
+Sharm El Sheikh	CWT	100	102.36	86.08	96.85	-	-	range
+Sharm El Sheikh	CWT	150	147.71	129.21	144.52	-	-	range
+Bonaire	CWT	20	15.05	22.30	22.30	-	-	range
+Bonaire	CWT	30	29.85	28.45	31.88	-	-	range
+Bonaire	CWT	35	36.45	32.13	39.55	-	-	range
+Bonaire	CWT	40	42.56	35.81	41.85	-	-	range
+Bonaire	CWT	60	64.51	49.55	59.37	-	-	range
+Bonaire	CWT	80	84.53	66.31	77.97	-	-	range
+Bonaire	CWT	100	103.64	87.99	97.03	-	-	range
+Tenerife	CWT	20	15.33	20.78	20.78	-	-	range
+Tenerife	CWT	30	28.34	28.00	34.72	-	-	range
+Tenerife	CWT	35	34.16	31.95	38.71	-	-	range
+Tenerife	CWT	40	39.58	35.09	43.66	-	-	range
+Tenerife	CWT	60	59.15	50.65	60.92	-	-	range
+Tenerife	CWT	80	77.06	68.81	82.55	-	-	range
+Tenerife	CWT	100	94.17	93.35	101.56	-	-	range
+Tenerife	CWT	120	110.81	112.90	125.80	-	-	range
+Dwejra	CWT	15	12.81	21.40	21.40	-	-	range
+Amed	CWT	20	17.28	25.23	25.23	-	-	range
+Amed	CWT	30	35.58	33.05	38.31	-	-	range
+Amed	CWT	35	43.00	36.43	42.06	-	-	range
+Amed	CWT	40	49.71	40.97	46.85	-	-	range
+Amed	CWT	45	55.97	45.17	52.49	-	-	range
+Koh Tao	CWT	20	17.26	25.09	25.09	-	-	range
+Koh Tao	CWT	30	35.37	32.82	37.89	-	-	range
+Koh Tao	CWT	35	42.73	36.25	41.58	-	-	range
+La Jolla Cove	CWT	15	12.85	21.57	21.57	-	-	range
+La Jolla Shores	CWT	20	17.32	25.48	25.48	-	-	range
+La Jolla Shores	CWT	30	35.93	33.36	38.97	-	-	range
+La Jolla Shores	CWT	35	43.43	36.68	42.78	-	-	range
+La Jolla Shores	CWT	40	50.20	41.18	47.73	-	-	range
+La Jolla Shores	CWT	60	73.90	58.21	67.31	-	-	range
+La Jolla Shores	CWT	65	79.35	62.66	75.03	-	-	range
+Blue Grotto	CWT	10	8.90	11.91	11.91	-	-	range
+Devil’s Den	CWT	15	12.74	21.36	21.36	-	-	range
+Spiegel Grove	CWT	20	17.35	25.75	25.75	-	-	range
+Spiegel Grove	CWT	30	36.24	33.70	39.74	-	-	range
+Spiegel Grove	CWT	35	43.83	36.97	43.53	-	-	range
+Cenote El Pit	CWT	20	18.97	20.98	20.98	-	-	range
+Cenote El Pit	CWT	30	43.23	27.90	35.17	-	-	range
+Cenote Carwash	CWT	10	8.90	11.91	11.91	-	-	range
+Cenote Zapote	CWT	20	17.15	24.85	24.85	-	-	range
+Cenote Zapote	CWT	30	34.88	32.40	36.79	-	-	range
+Cenote Zapote	CWT	35	42.14	36.04	40.40	-	-	range
+Cenote Kin Ha	CWT	20	17.15	24.85	24.85	-	-	range
+Cenote Kin Ha	CWT	25	26.45	28.23	28.23	-	-	range
+Casino Point	CWT	20	17.24	24.95	24.95	-	-	range
+Molokini Crater	CWT	20	17.28	25.32	25.32	-	-	range
+Molokini Crater	CWT	30	35.67	33.15	38.53	-	-	range
+Molokini Crater	CWT	35	43.11	36.51	42.28	-	-	range
+Molokini Crater	CWT	40	49.84	41.04	47.15	-	-	range
+Molokini Crater	CWT	60	73.42	57.95	67.11	-	-	range
+Kealakekua Bay	CWT	20	17.24	25.04	25.04	-	-	range
+Kealakekua Bay	CWT	30	35.29	32.78	37.79	-	-	range
+Kealakekua Bay	CWT	35	42.63	36.22	41.48	-	-	range
+Kealakekua Bay	CWT	40	49.29	40.75	46.20	-	-	range
+Great Blue Hole	CWT	20	17.24	24.95	24.95	-	-	range
+Great Blue Hole	CWT	30	35.21	32.67	37.55	-	-	range
+Great Blue Hole	CWT	35	42.52	36.13	41.24	-	-	range
+Great Blue Hole	CWT	40	49.16	40.68	45.98	-	-	range
+Great Blue Hole	CWT	60	72.46	57.23	66.74	-	-	range
+Great Blue Hole	CWT	80	93.39	76.29	88.67	-	-	range
+Great Blue Hole	CWT	90	103.40	88.72	99.12	-	-	range
+Manta Point	CWT	20	17.32	25.56	25.56	-	-	range
+Moalboal	CWT	20	17.30	25.37	25.37	-	-	range
+Moalboal	CWT	30	35.75	33.20	38.65	-	-	range
+Moalboal	CWT	35	43.21	36.54	42.39	-	-	range
+Moalboal	CWT	40	49.96	41.08	47.31	-	-	range
+Moalboal	CWT	45	56.25	45.36	53.04	-	-	range
+Shark Reef	CWT	20	17.37	25.80	25.80	-	-	range
+Shark Reef	CWT	30	36.37	33.79	39.98	-	-	range
+Shark Reef	CWT	35	43.99	37.05	43.79	-	-	range
+Shark Reef	CWT	40	50.86	41.46	48.96	-	-	range
+Shark Reef	CWT	60	74.80	58.60	68.93	-	-	range
+Shark Reef	CWT	65	80.30	63.02	77.72	-	-	range
+Blue Corner	CWT	20	17.41	26.10	26.10	-	-	range
+Blue Corner	CWT	30	36.75	34.13	40.78	-	-	range
+Blue Corner	CWT	35	44.46	37.38	44.62	-	-	range
+Blue Corner	CWT	40	51.39	41.68	49.94	-	-	range
+Blue Corner	CWT	60	75.52	58.80	70.51	-	-	range
+Cabo Pulmo	CWT	20	17.30	25.46	25.46	-	-	range
+Cabo Pulmo	CWT	30	35.84	33.31	38.87	-	-	range
+Cygnus C-41	CWT	20	17.15	24.85	24.85	-	-	range
+Cygnus C-41	CWT	30	34.88	32.40	36.79	-	-	range
+Cygnus C-41	CWT	35	42.14	36.04	40.40	-	-	range
+Rucker Park SSR	CWT	10	8.90	11.91	11.91	-	-	range
+X·Water	CWT	20	17.15	24.85	24.85	-	-	range
+X·Water	CWT	30	34.88	32.40	36.79	-	-	range
+X·Water	CWT	35	42.14	36.04	40.40	-	-	range
+X·Water	CWT	40	48.74	40.53	45.42	-	-	range
+DiveHub 46	CWT	20	17.15	24.85	24.85	-	-	range
+DiveHub 46	CWT	30	34.88	32.40	36.79	-	-	range
+DiveHub 46	CWT	35	42.14	36.04	40.40	-	-	range
+DiveHub 46	CWT	40	48.74	40.53	45.42	-	-	range
+Deep Station	CWT	20	17.15	24.85	24.85	-	-	range
+Deep Station	CWT	30	34.88	32.40	36.79	-	-	range
+Paradive 35	CWT	20	17.15	24.85	24.85	-	-	range
+Paradive 35	CWT	30	34.88	32.40	36.79	-	-	range
+K-26	CWT	20	17.15	24.85	24.85	-	-	range
+Divecube	CWT	15	12.74	21.36	21.36	-	-	range
+dive4life	CWT	15	12.74	21.36	21.36	-	-	range
+NEMO33 Genève	CWT	15	12.74	21.36	21.36	-	-	range
+YoBuceo	CWT	15	12.74	21.36	21.36	-	-	range
+Espace Plongée	CWT	15	12.74	21.36	21.36	-	-	range
+Aqua 92	CWT	15	12.74	21.36	21.36	-	-	range
+Abysséa	CWT	15	12.74	21.36	21.36	-	-	range
+Dijon Olympique	CWT	15	12.74	21.36	21.36	-	-	range
+Conflans	CWT	15	12.74	21.36	21.36	-	-	range
+TODI	CWT	5	4.82	5.72	5.72	-	-	range
+monte mare	CWT	5	4.82	5.72	5.72	-	-	range
+Just Diving Shenzhen	CWT	20	17.15	24.85	24.85	-	-	range
+Just Diving Shenzhen	CWT	30	34.88	32.40	36.79	-	-	range
+A30	CWT	20	17.15	24.85	24.85	-	-	range
+A30	CWT	25	26.45	28.23	28.23	-	-	range
+Just Diving Beijing	CWT	10	8.90	11.91	11.91	-	-	range
+KUNKUN	CWT	15	12.74	21.36	21.36	-	-	range
+Children’s Pool · Offshore	CWT	10	9.00	11.98	11.98	-	-	range
+Es Vedrà	CWT	20	17.32	25.56	25.56	-	-	range
+Es Vedrà	CWT	30	36.02	33.47	39.27	-	-	range
+Es Vedrà	CWT	35	43.55	36.79	43.02	-	-	range
+Es Vedrà	CWT	40	50.34	41.25	48.03	-	-	range
+Es Vedrà	CWT	55	68.49	54.03	62.09	-	-	range
+Dean’s Blue Hole	CWTB	20	16.54	22.65	22.65	-	-	range
+Dean’s Blue Hole	CWTB	30	30.99	30.08	35.16	-	-	range
+Dean’s Blue Hole	CWTB	35	37.35	34.17	39.60	-	-	range
+Dean’s Blue Hole	CWTB	40	43.25	37.94	46.13	-	-	range
+Dean’s Blue Hole	CWTB	60	64.59	54.12	69.03	-	-	range
+Dean’s Blue Hole	CWTB	80	84.15	73.16	92.78	-	-	range
+Dean’s Blue Hole	CWTB	100	102.85	95.99	114.58	-	-	range
+Dean’s Blue Hole	CWTB	150	147.73	146.12	173.81	-	-	range
+Blue Hole	CWTB	20	19.47	26.00	26.00	-	-	range
+Blue Hole	CWTB	30	38.05	34.96	40.88	-	-	range
+Blue Hole	CWTB	35	45.39	39.30	45.22	-	-	range
+Blue Hole	CWTB	40	52.05	44.07	53.92	-	-	range
+Blue Hole	CWTB	60	75.42	63.32	80.10	-	-	range
+Blue Hole	CWTB	80	96.38	85.95	105.66	-	-	range
+Blue Hole	CWTB	90	106.41	100.40	117.12	-	-	range
+Cenote Angelita	CWTB	20	19.23	25.75	25.75	-	-	range
+Cenote Angelita	CWTB	30	37.37	34.61	39.54	-	-	range
+Cenote Angelita	CWTB	35	47.64	38.52	44.20	-	-	range
+Cenote Angelita	CWTB	40	59.79	42.92	52.65	-	-	range
+West Bay	CWTB	20	16.69	23.34	23.34	-	-	range
+West Bay	CWTB	30	31.71	30.97	35.08	-	-	range
+West Bay	CWTB	35	38.26	34.75	41.34	-	-	range
+West Bay	CWTB	40	44.34	38.89	49.28	-	-	range
+West Bay	CWTB	60	66.16	55.32	67.98	-	-	range
+West Bay	CWTB	80	86.09	74.57	94.28	-	-	range
+West Bay	CWTB	100	105.12	97.56	118.46	-	-	range
+West Bay	CWTB	150	150.72	148.72	174.34	-	-	range
+Kalamata	CWTB	20	16.99	22.11	22.11	-	-	range
+Kalamata	CWTB	30	30.00	29.87	34.81	-	-	range
+Kalamata	CWTB	35	35.70	33.97	42.77	-	-	range
+Kalamata	CWTB	40	41.01	38.16	47.33	-	-	range
+Kalamata	CWTB	60	60.26	55.87	73.59	-	-	range
+Kalamata	CWTB	80	77.92	77.01	97.03	-	-	range
+Kalamata	CWTB	100	94.82	103.66	121.54	-	-	range
+Kalamata	CWTB	150	135.37	163.04	187.52	-	-	range
+Soufrière	CWTB	20	16.63	23.04	23.04	-	-	range
+Soufrière	CWTB	30	31.40	30.58	34.78	-	-	range
+Soufrière	CWTB	35	37.87	34.51	40.42	-	-	range
+Soufrière	CWTB	40	43.86	38.54	47.75	-	-	range
+Soufrière	CWTB	60	65.48	54.94	68.94	-	-	range
+Soufrière	CWTB	80	85.25	74.05	90.72	-	-	range
+Soufrière	CWTB	100	104.14	97.19	113.76	-	-	range
+Soufrière	CWTB	150	149.42	147.70	172.78	-	-	range
+Kaş	CWTB	20	17.11	22.38	22.38	-	-	range
+Kaş	CWTB	30	30.36	30.13	34.96	-	-	range
+Kaş	CWTB	35	36.12	34.42	44.21	-	-	range
+Kaş	CWTB	40	41.49	38.44	48.71	-	-	range
+Kaş	CWTB	60	60.91	56.32	70.83	-	-	range
+Kaş	CWTB	80	78.70	77.89	95.77	-	-	range
+Kaş	CWTB	100	95.71	104.94	122.46	-	-	range
+Kaş	CWTB	130	120.39	140.39	161.98	-	-	range
+Panglao	CWTB	20	16.73	23.52	23.52	-	-	range
+Panglao	CWTB	30	31.88	31.20	35.27	-	-	range
+Panglao	CWTB	35	38.48	34.88	41.98	-	-	range
+Panglao	CWTB	40	44.59	39.02	50.28	-	-	range
+Panglao	CWTB	60	66.55	55.48	68.74	-	-	range
+Panglao	CWTB	80	86.57	74.73	92.59	-	-	range
+Panglao	CWTB	100	105.67	97.93	114.64	-	-	range
+Panglao	CWTB	150	151.45	149.17	175.19	-	-	range
+Lighthouse Bay	CWTB	20	19.49	26.07	26.07	-	-	range
+Lighthouse Bay	CWTB	30	38.18	35.04	41.15	-	-	range
+Lighthouse Bay	CWTB	35	45.55	39.38	44.95	-	-	range
+Lighthouse Bay	CWTB	40	52.23	44.22	54.37	-	-	range
+Camotes Islands	CWTB	20	16.59	22.87	22.87	-	-	range
+Camotes Islands	CWTB	30	31.24	30.36	34.86	-	-	range
+Camotes Islands	CWTB	35	37.65	34.38	39.96	-	-	range
+Camotes Islands	CWTB	40	43.61	38.30	47.05	-	-	range
+Camotes Islands	CWTB	60	65.11	54.57	70.86	-	-	range
+Camotes Islands	CWTB	80	84.79	74.05	90.84	-	-	range
+Camotes Islands	CWTB	100	103.60	97.37	113.70	-	-	range
+Camotes Islands	CWTB	150	148.71	146.72	173.08	-	-	range
+Larnaca	CWTB	20	16.61	22.94	22.94	-	-	range
+Larnaca	CWTB	30	31.31	30.45	34.79	-	-	range
+Larnaca	CWTB	35	37.74	34.43	40.15	-	-	range
+Larnaca	CWTB	40	43.72	38.39	47.32	-	-	range
+Larnaca	CWTB	60	65.27	54.73	71.49	-	-	range
+Larnaca	CWTB	80	84.98	73.94	90.29	-	-	range
+Larnaca	CWTB	100	103.82	97.07	113.10	-	-	range
+Larnaca	CWTB	145	144.56	142.58	167.44	-	-	range
+Laguna de Apoyo	CWTB	20	15.69	20.25	20.25	-	-	range
+Laguna de Apoyo	CWTB	30	26.66	27.94	33.63	-	-	range
+Laguna de Apoyo	CWTB	35	31.76	31.79	40.99	-	-	range
+Laguna de Apoyo	CWTB	40	36.62	36.07	47.22	-	-	range
+Laguna de Apoyo	CWTB	60	54.73	53.30	68.31	-	-	range
+Laguna de Apoyo	CWTB	80	71.71	73.82	93.09	-	-	range
+Laguna de Apoyo	CWTB	100	88.13	100.02	118.27	-	-	range
+Laguna de Apoyo	CWTB	150	127.88	156.53	179.55	-	-	range
+San Andrés	CWTB	20	16.71	23.44	23.44	-	-	range
+San Andrés	CWTB	30	31.80	31.10	35.17	-	-	range
+San Andrés	CWTB	35	38.39	34.84	41.70	-	-	range
+San Andrés	CWTB	40	44.48	38.97	49.87	-	-	range
+San Andrés	CWTB	60	66.38	55.42	68.36	-	-	range
+San Andrés	CWTB	80	86.37	74.59	95.86	-	-	range
+San Andrés	CWTB	100	105.45	97.91	114.97	-	-	range
+San Andrés	CWTB	150	151.15	149.13	173.85	-	-	range
+Cebu	CWTB	20	16.68	23.29	23.29	-	-	range
+Cebu	CWTB	30	31.64	30.87	35.01	-	-	range
+Cebu	CWTB	35	38.17	34.71	41.13	-	-	range
+Cebu	CWTB	40	44.23	38.82	48.90	-	-	range
+Cebu	CWTB	60	66.01	55.27	67.87	-	-	range
+Cebu	CWTB	80	85.90	74.54	93.35	-	-	range
+Cebu	CWTB	100	104.90	97.29	117.22	-	-	range
+Cebu	CWTB	150	150.42	148.73	176.35	-	-	range
+Y-40 The Deep Joy	CWTB	20	19.23	25.75	25.75	-	-	range
+Y-40 The Deep Joy	CWTB	30	37.37	34.61	39.55	-	-	range
+Y-40 The Deep Joy	CWTB	35	44.63	39.09	48.17	-	-	range
+Y-40 The Deep Joy	CWTB	40	51.23	43.38	51.48	-	-	range
+Deep Dive Dubai	CWTB	20	19.23	25.75	25.75	-	-	range
+Deep Dive Dubai	CWTB	30	37.37	34.61	39.55	-	-	range
+Deep Dive Dubai	CWTB	35	44.63	39.09	48.17	-	-	range
+Deep Dive Dubai	CWTB	40	51.23	43.38	51.48	-	-	range
+Deep Dive Dubai	CWTB	55	68.96	57.76	69.32	-	-	range
+Deepspot	CWTB	20	19.23	25.75	25.75	-	-	range
+Deepspot	CWTB	30	37.37	34.61	39.55	-	-	range
+Deepspot	CWTB	35	44.63	39.09	48.17	-	-	range
+Deepspot	CWTB	40	51.23	43.38	51.48	-	-	range
+Nemo 33	CWTB	20	19.23	25.75	25.75	-	-	range
+Nemo 33	CWTB	30	37.37	34.61	39.55	-	-	range
+Lake Garda	CWTB	20	16.89	22.11	22.11	-	-	range
+Lake Garda	CWTB	30	29.86	29.89	35.08	-	-	range
+Lake Garda	CWTB	35	35.56	33.90	42.20	-	-	range
+Lake Garda	CWTB	40	40.88	38.22	46.67	-	-	range
+Lake Garda	CWTB	60	60.17	55.84	71.71	-	-	range
+Lake Garda	CWTB	80	77.88	76.67	94.56	-	-	range
+Lake Garda	CWTB	100	94.82	103.13	123.25	-	-	range
+Lake Taupō	CWTB	20	19.38	26.08	26.08	-	-	range
+Lake Taupō	CWTB	30	38.01	35.05	40.54	-	-	range
+Lake Taupō	CWTB	35	45.38	39.48	46.12	-	-	range
+Lake Taupō	CWTB	40	52.06	43.96	52.93	-	-	range
+Lake Taupō	CWTB	60	75.53	63.41	77.64	-	-	range
+Lake Taupō	CWTB	80	96.58	85.88	103.45	-	-	range
+Barracuda Lake	CWTB	20	19.23	25.75	25.75	-	-	range
+Barracuda Lake	CWTB	30	37.37	34.61	39.55	-	-	range
+Villefranche	CWTB	20	17.10	22.34	22.34	-	-	range
+Villefranche	CWTB	30	30.33	30.11	34.93	-	-	range
+Villefranche	CWTB	35	36.08	34.37	44.04	-	-	range
+Villefranche	CWTB	40	41.45	38.40	48.55	-	-	range
+Villefranche	CWTB	60	60.84	56.25	70.66	-	-	range
+Villefranche	CWTB	80	78.63	77.74	95.51	-	-	range
+Villefranche	CWTB	100	95.62	104.96	121.86	-	-	range
+Villefranche	CWTB	130	120.29	139.98	161.17	-	-	range
+Limassol	CWTB	20	16.63	23.04	23.04	-	-	range
+Limassol	CWTB	30	31.40	30.58	34.78	-	-	range
+Limassol	CWTB	35	37.87	34.51	40.42	-	-	range
+Limassol	CWTB	40	43.86	38.54	47.75	-	-	range
+Limassol	CWTB	60	65.48	54.94	68.94	-	-	range
+Limassol	CWTB	80	85.25	74.05	90.72	-	-	range
+Limassol	CWTB	100	104.14	97.19	113.76	-	-	range
+Limassol	CWTB	145	144.97	143.04	169.97	-	-	range
+Sharm El Sheikh	CWTB	20	16.65	23.11	23.11	-	-	range
+Sharm El Sheikh	CWTB	30	31.47	30.66	34.81	-	-	range
+Sharm El Sheikh	CWTB	35	37.96	34.54	40.61	-	-	range
+Sharm El Sheikh	CWTB	40	43.97	38.61	48.03	-	-	range
+Sharm El Sheikh	CWTB	60	65.64	55.09	68.52	-	-	range
+Sharm El Sheikh	CWTB	80	85.44	74.26	91.25	-	-	range
+Sharm El Sheikh	CWTB	100	104.36	97.32	114.53	-	-	range
+Sharm El Sheikh	CWTB	150	149.71	148.37	172.32	-	-	range
+Bonaire	CWTB	20	16.73	23.52	23.52	-	-	range
+Bonaire	CWTB	30	31.88	31.20	35.27	-	-	range
+Bonaire	CWTB	35	38.48	34.88	41.98	-	-	range
+Bonaire	CWTB	40	44.59	39.02	50.28	-	-	range
+Bonaire	CWTB	60	66.55	55.48	68.74	-	-	range
+Bonaire	CWTB	80	86.57	74.73	92.59	-	-	range
+Bonaire	CWTB	100	105.67	97.93	114.64	-	-	range
+Tenerife	CWTB	20	17.22	22.59	22.59	-	-	range
+Tenerife	CWTB	30	30.68	30.44	35.50	-	-	range
+Tenerife	CWTB	35	36.50	34.77	42.20	-	-	range
+Tenerife	CWTB	40	41.92	38.88	50.51	-	-	range
+Tenerife	CWTB	60	61.49	56.92	73.03	-	-	range
+Tenerife	CWTB	80	79.41	78.66	99.64	-	-	range
+Tenerife	CWTB	100	96.52	105.75	122.16	-	-	range
+Tenerife	CWTB	120	113.16	130.00	148.50	-	-	range
+Dwejra	CWTB	15	14.36	22.26	22.26	-	-	range
+Amed	CWTB	20	19.53	26.23	26.23	-	-	range
+Amed	CWTB	30	38.37	35.18	41.62	-	-	range
+Amed	CWTB	35	45.78	39.52	44.97	-	-	range
+Amed	CWTB	40	52.49	44.40	55.12	-	-	range
+Amed	CWTB	45	58.76	49.11	59.99	-	-	range
+Koh Tao	CWTB	20	19.48	26.05	26.05	-	-	range
+Koh Tao	CWTB	30	38.11	35.01	41.02	-	-	range
+Koh Tao	CWTB	35	45.47	39.34	45.14	-	-	range
+La Jolla Cove	CWTB	15	14.42	22.52	22.52	-	-	range
+La Jolla Shores	CWTB	20	19.59	26.52	26.52	-	-	range
+La Jolla Shores	CWTB	30	38.75	35.45	42.54	-	-	range
+La Jolla Shores	CWTB	35	46.25	39.85	45.32	-	-	range
+La Jolla Shores	CWTB	40	53.03	44.67	53.46	-	-	range
+La Jolla Shores	CWTB	60	76.72	64.42	77.34	-	-	range
+La Jolla Shores	CWTB	65	82.17	69.43	87.56	-	-	range
+Blue Grotto	CWTB	10	9.88	12.31	12.31	-	-	range
+Devil’s Den	CWTB	15	14.26	22.21	22.21	-	-	range
+Spiegel Grove	CWTB	20	19.64	26.81	26.81	-	-	range
+Spiegel Grove	CWTB	30	39.12	35.73	43.52	-	-	range
+Spiegel Grove	CWTB	35	46.71	40.24	46.09	-	-	range
+Cenote El Pit	CWTB	20	21.44	21.91	21.91	-	-	range
+Cenote El Pit	CWTB	30	45.76	29.57	38.67	-	-	range
+Cenote Carwash	CWTB	10	9.88	12.31	12.31	-	-	range
+Cenote Zapote	CWTB	20	19.23	25.75	25.75	-	-	range
+Cenote Zapote	CWTB	30	37.37	34.61	39.55	-	-	range
+Cenote Zapote	CWTB	35	44.63	39.09	48.17	-	-	range
+Cenote Kin Ha	CWTB	20	19.23	25.75	25.75	-	-	range
+Cenote Kin Ha	CWTB	25	28.93	30.08	30.08	-	-	range
+Casino Point	CWTB	20	19.45	25.90	25.90	-	-	range
+Molokini Crater	CWTB	20	19.55	26.31	26.31	-	-	range
+Molokini Crater	CWTB	30	38.49	35.28	41.91	-	-	range
+Molokini Crater	CWTB	35	45.94	39.63	45.06	-	-	range
+Molokini Crater	CWTB	40	52.67	44.49	55.62	-	-	range
+Molokini Crater	CWTB	60	76.24	63.94	77.41	-	-	range
+Kealakekua Bay	CWTB	20	19.47	26.00	26.00	-	-	range
+Kealakekua Bay	CWTB	30	38.05	34.96	40.88	-	-	range
+Kealakekua Bay	CWTB	35	45.39	39.30	45.22	-	-	range
+Kealakekua Bay	CWTB	40	52.05	44.07	53.92	-	-	range
+Great Blue Hole	CWTB	20	19.45	25.90	25.90	-	-	range
+Great Blue Hole	CWTB	30	37.92	34.87	40.64	-	-	range
+Great Blue Hole	CWTB	35	45.23	39.21	45.41	-	-	range
+Great Blue Hole	CWTB	40	51.87	43.94	53.49	-	-	range
+Great Blue Hole	CWTB	60	75.18	63.25	79.31	-	-	range
+Great Blue Hole	CWTB	80	96.10	85.78	106.14	-	-	range
+Great Blue Hole	CWTB	90	106.11	100.47	116.27	-	-	range
+Manta Point	CWTB	20	19.61	26.60	26.60	-	-	range
+Moalboal	CWTB	20	19.56	26.36	26.36	-	-	range
+Moalboal	CWTB	30	38.56	35.32	42.10	-	-	range
+Moalboal	CWTB	35	46.01	39.69	45.14	-	-	range
+Moalboal	CWTB	40	52.76	44.54	55.89	-	-	range
+Moalboal	CWTB	45	59.05	49.28	60.88	-	-	range
+Shark Reef	CWTB	20	19.67	26.90	26.90	-	-	range
+Shark Reef	CWTB	30	39.26	35.79	43.86	-	-	range
+Shark Reef	CWTB	35	46.88	40.38	46.38	-	-	range
+Shark Reef	CWTB	40	53.75	45.02	52.38	-	-	range
+Shark Reef	CWTB	60	77.69	64.90	79.98	-	-	range
+Shark Reef	CWTB	65	83.19	70.50	84.65	-	-	range
+Blue Corner	CWTB	20	19.77	27.21	27.21	-	-	range
+Blue Corner	CWTB	30	39.75	36.10	44.97	-	-	range
+Blue Corner	CWTB	35	47.46	40.86	47.36	-	-	range
+Blue Corner	CWTB	40	54.39	45.38	52.38	-	-	range
+Blue Corner	CWTB	60	78.52	65.44	82.86	-	-	range
+Cabo Pulmo	CWTB	20	19.58	26.46	26.46	-	-	range
+Cabo Pulmo	CWTB	30	38.68	35.42	42.39	-	-	range
+Cygnus C-41	CWTB	20	19.23	25.75	25.75	-	-	range
+Cygnus C-41	CWTB	30	37.37	34.61	39.55	-	-	range
+Cygnus C-41	CWTB	35	44.63	39.09	48.17	-	-	range
+Rucker Park SSR	CWTB	10	9.88	12.31	12.31	-	-	range
+X·Water	CWTB	20	19.23	25.75	25.75	-	-	range
+X·Water	CWTB	30	37.37	34.61	39.55	-	-	range
+X·Water	CWTB	35	44.63	39.09	48.17	-	-	range
+X·Water	CWTB	40	51.23	43.38	51.48	-	-	range
+DiveHub 46	CWTB	20	19.23	25.75	25.75	-	-	range
+DiveHub 46	CWTB	30	37.37	34.61	39.55	-	-	range
+DiveHub 46	CWTB	35	44.63	39.09	48.17	-	-	range
+DiveHub 46	CWTB	40	51.23	43.38	51.48	-	-	range
+Deep Station	CWTB	20	19.23	25.75	25.75	-	-	range
+Deep Station	CWTB	30	37.37	34.61	39.55	-	-	range
+Paradive 35	CWTB	20	19.23	25.75	25.75	-	-	range
+Paradive 35	CWTB	30	37.37	34.61	39.55	-	-	range
+K-26	CWTB	20	19.23	25.75	25.75	-	-	range
+Divecube	CWTB	15	14.26	22.21	22.21	-	-	range
+dive4life	CWTB	15	14.26	22.21	22.21	-	-	range
+NEMO33 Genève	CWTB	15	14.26	22.21	22.21	-	-	range
+YoBuceo	CWTB	15	14.26	22.21	22.21	-	-	range
+Espace Plongée	CWTB	15	14.26	22.21	22.21	-	-	range
+Aqua 92	CWTB	15	14.26	22.21	22.21	-	-	range
+Abysséa	CWTB	15	14.26	22.21	22.21	-	-	range
+Dijon Olympique	CWTB	15	14.26	22.21	22.21	-	-	range
+Conflans	CWTB	15	14.26	22.21	22.21	-	-	range
+TODI	CWTB	5	5.13	5.95	5.95	-	-	range
+monte mare	CWTB	5	5.13	5.95	5.95	-	-	range
+Just Diving Shenzhen	CWTB	20	19.23	25.75	25.75	-	-	range
+Just Diving Shenzhen	CWTB	30	37.37	34.61	39.55	-	-	range
+A30	CWTB	20	19.23	25.75	25.75	-	-	range
+A30	CWTB	25	28.93	30.08	30.08	-	-	range
+Just Diving Beijing	CWTB	10	9.88	12.31	12.31	-	-	range
+KUNKUN	CWTB	15	14.26	22.21	22.21	-	-	range
+Children’s Pool · Offshore	CWTB	10	10.04	12.39	12.39	-	-	range
+Es Vedrà	CWTB	20	19.61	26.60	26.60	-	-	range
+Es Vedrà	CWTB	30	38.88	35.55	42.88	-	-	range
+Es Vedrà	CWTB	35	46.41	39.99	45.51	-	-	range
+Es Vedrà	CWTB	40	53.21	44.75	53.08	-	-	range
+Es Vedrà	CWTB	55	71.36	59.46	72.31	-	-	range
+Dean’s Blue Hole	FIM	20	23.24	20.95	20.95	-	-	range
+Dean’s Blue Hole	FIM	30	42.75	31.45	35.18	-	-	range
+Dean’s Blue Hole	FIM	35	50.54	36.82	41.31	-	-	range
+Dean’s Blue Hole	FIM	40	57.46	42.51	48.83	-	-	range
+Dean’s Blue Hole	FIM	60	81.27	64.27	78.32	-	-	range
+Dean’s Blue Hole	FIM	80	102.36	88.76	104.89	-	-	range
+Dean’s Blue Hole	FIM	100	122.22	114.87	129.01	-	-	range
+Dean’s Blue Hole	FIM	140	160.07	164.61	179.96	-	-	range
+Blue Hole	FIM	20	23.01	22.89	22.89	-	-	range
+Blue Hole	FIM	30	42.95	33.07	37.50	-	-	range
+Blue Hole	FIM	35	50.44	38.86	43.86	-	-	range
+Blue Hole	FIM	40	57.23	44.22	52.03	-	-	range
+Blue Hole	FIM	60	81.08	67.29	80.40	-	-	range
+Blue Hole	FIM	80	102.48	93.46	108.29	-	-	range
+Blue Hole	FIM	90	112.72	109.85	121.26	-	-	range
+Cenote Angelita	FIM	20	22.25	22.96	22.96	-	-	range
+Cenote Angelita	FIM	30	41.37	32.81	37.26	-	-	range
+Cenote Angelita	FIM	35	50.70	38.82	43.83	-	-	range
+Cenote Angelita	FIM	40	58.36	43.48	51.11	-	-	range
+West Bay	FIM	20	23.13	21.27	21.27	-	-	range
+West Bay	FIM	30	41.86	32.00	34.57	-	-	range
+West Bay	FIM	35	50.02	37.58	43.39	-	-	range
+West Bay	FIM	40	57.21	42.76	49.89	-	-	range
+West Bay	FIM	60	81.70	65.73	78.57	-	-	range
+West Bay	FIM	80	103.26	91.07	105.43	-	-	range
+West Bay	FIM	100	123.51	117.31	130.08	-	-	range
+West Bay	FIM	140	162.04	168.81	181.89	-	-	range
+Kalamata	FIM	20	23.67	21.08	21.08	-	-	range
+Kalamata	FIM	30	40.54	31.69	35.51	-	-	range
+Kalamata	FIM	35	48.47	37.15	41.62	-	-	range
+Kalamata	FIM	40	55.51	42.71	49.36	-	-	range
+Kalamata	FIM	60	79.60	64.92	77.55	-	-	range
+Kalamata	FIM	80	100.89	89.77	104.76	-	-	range
+Kalamata	FIM	100	120.91	116.27	129.79	-	-	range
+Kalamata	FIM	140	159.05	166.05	180.66	-	-	range
+Soufrière	FIM	20	23.79	21.13	21.13	-	-	range
+Soufrière	FIM	30	40.71	31.77	35.63	-	-	range
+Soufrière	FIM	35	48.70	37.26	41.75	-	-	range
+Soufrière	FIM	40	55.76	42.69	49.50	-	-	range
+Soufrière	FIM	60	79.96	65.15	77.92	-	-	range
+Soufrière	FIM	80	101.31	90.14	104.91	-	-	range
+Soufrière	FIM	100	121.39	116.34	130.16	-	-	range
+Soufrière	FIM	140	159.63	166.79	180.01	-	-	range
+Kaş	FIM	20	23.29	21.24	21.24	-	-	range
+Kaş	FIM	30	41.85	31.93	35.93	-	-	range
+Kaş	FIM	35	49.98	37.50	43.29	-	-	range
+Kaş	FIM	40	57.14	42.78	49.77	-	-	range
+Kaş	FIM	60	81.56	65.71	78.40	-	-	range
+Kaş	FIM	80	103.07	91.02	105.52	-	-	range
+Kaş	FIM	100	123.28	117.19	131.29	-	-	range
+Kaş	FIM	130	152.31	156.16	168.97	-	-	range
+Panglao	FIM	20	22.76	21.35	21.35	-	-	range
+Panglao	FIM	30	41.60	32.18	34.67	-	-	range
+Panglao	FIM	35	49.86	37.76	42.30	-	-	range
+Panglao	FIM	40	57.11	42.86	49.99	-	-	range
+Panglao	FIM	60	81.77	65.82	78.83	-	-	range
+Panglao	FIM	80	103.44	91.26	104.96	-	-	range
+Panglao	FIM	100	123.79	118.18	131.18	-	-	range
+Panglao	FIM	140	162.49	169.33	181.73	-	-	range
+Lighthouse Bay	FIM	20	23.12	22.91	22.91	-	-	range
+Lighthouse Bay	FIM	30	43.23	33.14	37.58	-	-	range
+Lighthouse Bay	FIM	35	50.75	38.95	43.94	-	-	range
+Lighthouse Bay	FIM	40	57.56	44.30	52.20	-	-	range
+Camotes Islands	FIM	20	23.42	21.06	21.06	-	-	range
+Camotes Islands	FIM	30	40.60	31.64	35.43	-	-	range
+Camotes Islands	FIM	35	48.49	37.09	41.55	-	-	range
+Camotes Islands	FIM	40	55.50	42.67	49.26	-	-	range
+Camotes Islands	FIM	60	79.53	64.74	77.34	-	-	range
+Camotes Islands	FIM	80	100.77	89.56	104.47	-	-	range
+Camotes Islands	FIM	100	120.76	116.01	129.44	-	-	range
+Camotes Islands	FIM	140	158.84	165.57	180.04	-	-	range
+Larnaca	FIM	20	23.67	21.08	21.08	-	-	range
+Larnaca	FIM	30	40.54	31.69	35.51	-	-	range
+Larnaca	FIM	35	48.47	37.15	41.62	-	-	range
+Larnaca	FIM	40	55.51	42.71	49.36	-	-	range
+Larnaca	FIM	60	79.60	64.92	77.55	-	-	range
+Larnaca	FIM	80	100.89	89.77	104.76	-	-	range
+Larnaca	FIM	100	120.91	116.27	129.79	-	-	range
+Larnaca	FIM	140	159.05	166.05	180.66	-	-	range
+Laguna de Apoyo	FIM	20	23.19	21.06	21.06	-	-	range
+Laguna de Apoyo	FIM	30	43.15	31.57	35.29	-	-	range
+Laguna de Apoyo	FIM	35	51.10	36.97	41.45	-	-	range
+Laguna de Apoyo	FIM	40	58.14	42.67	48.99	-	-	range
+Laguna de Apoyo	FIM	60	82.29	64.41	78.34	-	-	range
+Laguna de Apoyo	FIM	80	103.62	88.91	104.95	-	-	range
+Laguna de Apoyo	FIM	100	123.69	115.59	129.11	-	-	range
+Laguna de Apoyo	FIM	140	161.91	164.96	180.02	-	-	range
+San Andrés	FIM	20	22.89	21.32	21.32	-	-	range
+San Andrés	FIM	30	41.69	32.09	34.61	-	-	range
+San Andrés	FIM	35	49.91	37.69	43.37	-	-	range
+San Andrés	FIM	40	57.14	42.80	49.96	-	-	range
+San Andrés	FIM	60	81.73	65.80	78.58	-	-	range
+San Andrés	FIM	80	103.35	91.08	105.88	-	-	range
+San Andrés	FIM	100	123.66	117.80	130.77	-	-	range
+San Andrés	FIM	140	162.29	169.28	181.14	-	-	range
+Cebu	FIM	20	23.29	21.24	21.24	-	-	range
+Cebu	FIM	30	41.85	31.93	35.93	-	-	range
+Cebu	FIM	35	49.98	37.50	43.29	-	-	range
+Cebu	FIM	40	57.14	42.78	49.77	-	-	range
+Cebu	FIM	60	81.56	65.71	78.40	-	-	range
+Cebu	FIM	80	103.07	91.02	105.52	-	-	range
+Cebu	FIM	100	123.28	117.19	131.29	-	-	range
+Cebu	FIM	140	161.75	168.34	181.67	-	-	range
+Y-40 The Deep Joy	FIM	20	22.25	22.96	22.96	-	-	range
+Y-40 The Deep Joy	FIM	30	41.37	32.82	37.27	-	-	range
+Y-40 The Deep Joy	FIM	35	48.76	38.43	44.68	-	-	range
+Y-40 The Deep Joy	FIM	40	55.49	44.09	51.23	-	-	range
+Deep Dive Dubai	FIM	20	22.25	22.96	22.96	-	-	range
+Deep Dive Dubai	FIM	30	41.37	32.82	37.27	-	-	range
+Deep Dive Dubai	FIM	35	48.76	38.43	44.68	-	-	range
+Deep Dive Dubai	FIM	40	55.49	44.09	51.23	-	-	range
+Deep Dive Dubai	FIM	55	73.58	60.86	73.00	-	-	range
+Deepspot	FIM	20	22.25	22.96	22.96	-	-	range
+Deepspot	FIM	30	41.37	32.82	37.27	-	-	range
+Deepspot	FIM	35	48.76	38.43	44.68	-	-	range
+Deepspot	FIM	40	55.49	44.09	51.23	-	-	range
+Nemo 33	FIM	20	22.25	22.96	22.96	-	-	range
+Nemo 33	FIM	30	41.37	32.82	37.27	-	-	range
+Lake Garda	FIM	20	23.20	21.06	21.06	-	-	range
+Lake Garda	FIM	30	43.31	31.61	35.33	-	-	range
+Lake Garda	FIM	35	51.27	37.00	41.47	-	-	range
+Lake Garda	FIM	40	58.33	42.72	49.05	-	-	range
+Lake Garda	FIM	60	82.51	64.47	78.48	-	-	range
+Lake Garda	FIM	80	103.86	89.03	105.06	-	-	range
+Lake Garda	FIM	100	123.95	115.75	129.16	-	-	range
+Lake Taupō	FIM	20	22.62	22.94	22.94	-	-	range
+Lake Taupō	FIM	30	42.41	33.05	37.38	-	-	range
+Lake Taupō	FIM	35	49.92	38.76	43.88	-	-	range
+Lake Taupō	FIM	40	56.74	44.31	51.73	-	-	range
+Lake Taupō	FIM	60	80.69	67.61	79.90	-	-	range
+Lake Taupō	FIM	80	102.18	92.96	107.71	-	-	range
+Barracuda Lake	FIM	20	22.25	22.96	22.96	-	-	range
+Barracuda Lake	FIM	30	41.37	32.82	37.27	-	-	range
+Villefranche	FIM	20	23.36	21.21	21.21	-	-	range
+Villefranche	FIM	30	41.88	31.90	35.88	-	-	range
+Villefranche	FIM	35	50.00	37.46	43.27	-	-	range
+Villefranche	FIM	40	57.15	42.79	49.73	-	-	range
+Villefranche	FIM	60	81.54	65.63	77.13	-	-	range
+Villefranche	FIM	80	103.02	90.89	105.41	-	-	range
+Villefranche	FIM	100	123.22	117.05	129.92	-	-	range
+Villefranche	FIM	130	152.21	155.95	168.73	-	-	range
+Limassol	FIM	20	23.79	21.13	21.13	-	-	range
+Limassol	FIM	30	40.71	31.77	35.63	-	-	range
+Limassol	FIM	35	48.70	37.26	41.75	-	-	range
+Limassol	FIM	40	55.76	42.69	49.50	-	-	range
+Limassol	FIM	60	79.96	65.15	77.92	-	-	range
+Limassol	FIM	80	101.31	90.14	104.91	-	-	range
+Limassol	FIM	100	121.39	116.34	130.16	-	-	range
+Limassol	FIM	140	159.63	166.79	180.01	-	-	range
+Sharm El Sheikh	FIM	20	23.53	21.15	21.15	-	-	range
+Sharm El Sheikh	FIM	30	41.96	31.81	35.71	-	-	range
+Sharm El Sheikh	FIM	35	50.00	37.32	41.82	-	-	range
+Sharm El Sheikh	FIM	40	57.09	42.73	49.63	-	-	range
+Sharm El Sheikh	FIM	60	81.36	65.31	78.12	-	-	range
+Sharm El Sheikh	FIM	80	102.75	90.38	104.92	-	-	range
+Sharm El Sheikh	FIM	100	122.87	116.50	129.30	-	-	range
+Sharm El Sheikh	FIM	140	161.17	166.96	180.43	-	-	range
+Bonaire	FIM	20	22.76	21.35	21.35	-	-	range
+Bonaire	FIM	30	41.60	32.18	34.67	-	-	range
+Bonaire	FIM	35	49.86	37.76	42.30	-	-	range
+Bonaire	FIM	40	57.11	42.86	49.99	-	-	range
+Bonaire	FIM	60	81.77	65.82	78.83	-	-	range
+Bonaire	FIM	80	103.44	91.26	104.96	-	-	range
+Bonaire	FIM	100	123.79	118.18	131.18	-	-	range
+Tenerife	FIM	20	22.66	21.39	21.39	-	-	range
+Tenerife	FIM	30	41.54	32.23	34.70	-	-	range
+Tenerife	FIM	35	49.84	37.86	42.21	-	-	range
+Tenerife	FIM	40	57.12	42.94	49.97	-	-	range
+Tenerife	FIM	60	81.85	65.82	78.71	-	-	range
+Tenerife	FIM	80	103.56	91.45	105.04	-	-	range
+Tenerife	FIM	100	123.95	118.53	130.02	-	-	range
+Tenerife	FIM	120	143.58	144.80	155.59	-	-	range
+Dwejra	FIM	15	16.40	17.00	17.00	-	-	range
+Amed	FIM	20	23.29	22.93	22.93	-	-	range
+Amed	FIM	30	40.40	33.25	37.73	-	-	range
+Amed	FIM	35	47.96	39.13	44.09	-	-	range
+Amed	FIM	40	54.81	44.47	50.89	-	-	range
+Amed	FIM	45	61.21	51.07	59.24	-	-	range
+Koh Tao	FIM	20	23.07	22.90	22.90	-	-	range
+Koh Tao	FIM	30	43.09	33.10	37.54	-	-	range
+Koh Tao	FIM	35	50.59	38.91	43.90	-	-	range
+La Jolla Cove	FIM	15	16.51	17.09	17.09	-	-	range
+La Jolla Shores	FIM	20	23.67	22.97	22.97	-	-	range
+La Jolla Shores	FIM	30	40.86	33.41	38.01	-	-	range
+La Jolla Shores	FIM	35	48.52	39.40	44.38	-	-	range
+La Jolla Shores	FIM	40	55.43	44.79	51.19	-	-	range
+La Jolla Shores	FIM	60	79.63	67.68	81.27	-	-	range
+La Jolla Shores	FIM	65	85.20	74.65	88.72	-	-	range
+Blue Grotto	FIM	10	10.95	11.74	11.74	-	-	range
+Devil’s Den	FIM	15	16.25	17.02	17.02	-	-	range
+Spiegel Grove	FIM	20	24.09	22.96	22.96	-	-	range
+Spiegel Grove	FIM	30	41.30	33.53	38.06	-	-	range
+Spiegel Grove	FIM	35	49.05	39.43	44.67	-	-	range
+Cenote El Pit	FIM	20	23.75	21.73	21.73	-	-	range
+Cenote El Pit	FIM	30	39.75	31.38	37.25	-	-	range
+Cenote Carwash	FIM	10	10.95	11.74	11.74	-	-	range
+Cenote Zapote	FIM	20	22.25	22.96	22.96	-	-	range
+Cenote Zapote	FIM	30	41.37	32.82	37.27	-	-	range
+Cenote Zapote	FIM	35	48.76	38.43	44.68	-	-	range
+Cenote Kin Ha	FIM	20	22.25	22.96	22.96	-	-	range
+Cenote Kin Ha	FIM	25	32.76	27.65	27.65	-	-	range
+Casino Point	FIM	20	22.90	22.88	22.88	-	-	range
+Molokini Crater	FIM	20	23.42	22.95	22.95	-	-	range
+Molokini Crater	FIM	30	40.57	33.32	37.82	-	-	range
+Molokini Crater	FIM	35	48.16	39.22	44.18	-	-	range
+Molokini Crater	FIM	40	55.03	44.54	50.99	-	-	range
+Molokini Crater	FIM	60	79.10	67.65	81.02	-	-	range
+Kealakekua Bay	FIM	20	23.01	22.89	22.89	-	-	range
+Kealakekua Bay	FIM	30	42.95	33.07	37.50	-	-	range
+Kealakekua Bay	FIM	35	50.44	38.86	43.86	-	-	range
+Kealakekua Bay	FIM	40	57.23	44.22	52.03	-	-	range
+Great Blue Hole	FIM	20	22.90	22.88	22.88	-	-	range
+Great Blue Hole	FIM	30	42.66	33.02	37.39	-	-	range
+Great Blue Hole	FIM	35	50.12	38.78	43.79	-	-	range
+Great Blue Hole	FIM	40	56.89	44.13	51.89	-	-	range
+Great Blue Hole	FIM	60	80.67	67.10	80.19	-	-	range
+Great Blue Hole	FIM	80	102.03	93.39	107.95	-	-	range
+Great Blue Hole	FIM	90	112.25	109.84	121.21	-	-	range
+Manta Point	FIM	20	23.80	22.97	22.97	-	-	range
+Moalboal	FIM	20	23.48	22.96	22.96	-	-	range
+Moalboal	FIM	30	40.57	33.35	37.86	-	-	range
+Moalboal	FIM	35	48.18	39.26	44.23	-	-	range
+Moalboal	FIM	40	55.06	44.60	51.03	-	-	range
+Moalboal	FIM	45	61.49	51.14	58.23	-	-	range
+Shark Reef	FIM	20	24.24	22.95	22.95	-	-	range
+Shark Reef	FIM	30	41.52	33.59	38.14	-	-	range
+Shark Reef	FIM	35	49.30	39.46	44.80	-	-	range
+Shark Reef	FIM	40	56.32	45.21	51.62	-	-	range
+Shark Reef	FIM	60	80.77	68.37	81.44	-	-	range
+Shark Reef	FIM	65	86.39	74.86	87.88	-	-	range
+Blue Corner	FIM	20	24.22	22.98	22.98	-	-	range
+Blue Corner	FIM	30	42.11	33.78	38.09	-	-	range
+Blue Corner	FIM	35	49.99	39.44	45.11	-	-	range
+Blue Corner	FIM	40	57.08	45.48	51.98	-	-	range
+Blue Corner	FIM	60	81.73	68.75	81.00	-	-	range
+Cabo Pulmo	FIM	20	23.60	22.97	22.97	-	-	range
+Cabo Pulmo	FIM	30	40.76	33.40	37.98	-	-	range
+Cygnus C-41	FIM	20	22.25	22.96	22.96	-	-	range
+Cygnus C-41	FIM	30	41.37	32.82	37.27	-	-	range
+Cygnus C-41	FIM	35	48.76	38.43	44.68	-	-	range
+Rucker Park SSR	FIM	10	10.95	11.74	11.74	-	-	range
+X·Water	FIM	20	22.25	22.96	22.96	-	-	range
+X·Water	FIM	30	41.37	32.82	37.27	-	-	range
+X·Water	FIM	35	48.76	38.43	44.68	-	-	range
+X·Water	FIM	40	55.49	44.09	51.23	-	-	range
+DiveHub 46	FIM	20	22.25	22.96	22.96	-	-	range
+DiveHub 46	FIM	30	41.37	32.82	37.27	-	-	range
+DiveHub 46	FIM	35	48.76	38.43	44.68	-	-	range
+DiveHub 46	FIM	40	55.49	44.09	51.23	-	-	range
+Deep Station	FIM	20	22.25	22.96	22.96	-	-	range
+Deep Station	FIM	30	41.37	32.82	37.27	-	-	range
+Paradive 35	FIM	20	22.25	22.96	22.96	-	-	range
+Paradive 35	FIM	30	41.37	32.82	37.27	-	-	range
+K-26	FIM	20	22.25	22.96	22.96	-	-	range
+Divecube	FIM	15	16.25	17.02	17.02	-	-	range
+dive4life	FIM	15	16.25	17.02	17.02	-	-	range
+NEMO33 Genève	FIM	15	16.25	17.02	17.02	-	-	range
+YoBuceo	FIM	15	16.25	17.02	17.02	-	-	range
+Espace Plongée	FIM	15	16.25	17.02	17.02	-	-	range
+Aqua 92	FIM	15	16.25	17.02	17.02	-	-	range
+Abysséa	FIM	15	16.25	17.02	17.02	-	-	range
+Dijon Olympique	FIM	15	16.25	17.02	17.02	-	-	range
+Conflans	FIM	15	16.25	17.02	17.02	-	-	range
+TODI	FIM	5	5.42	7.41	7.41	-	-	range
+monte mare	FIM	5	5.42	7.41	7.41	-	-	range
+Just Diving Shenzhen	FIM	20	22.25	22.96	22.96	-	-	range
+Just Diving Shenzhen	FIM	30	41.37	32.82	37.27	-	-	range
+A30	FIM	20	22.25	22.96	22.96	-	-	range
+A30	FIM	25	32.76	27.65	27.65	-	-	range
+Just Diving Beijing	FIM	10	10.95	11.74	11.74	-	-	range
+KUNKUN	FIM	15	16.25	17.02	17.02	-	-	range
+Children’s Pool · Offshore	FIM	10	11.13	11.80	11.80	-	-	range
+Es Vedrà	FIM	20	23.80	22.97	22.97	-	-	range
+Es Vedrà	FIM	30	40.97	33.44	38.12	-	-	range
+Es Vedrà	FIM	35	48.66	39.43	44.46	-	-	range
+Es Vedrà	FIM	40	55.60	44.90	51.28	-	-	range
+Es Vedrà	FIM	55	74.13	62.87	73.80	-	-	range
+Dean’s Blue Hole	VWT	20	12.97	24.83	24.83	-	-	range
+Dean’s Blue Hole	VWT	30	19.54	31.80	34.74	-	-	range
+Dean’s Blue Hole	VWT	35	22.79	35.26	39.60	-	-	range
+Dean’s Blue Hole	VWT	40	26.03	39.30	47.79	-	-	range
+Dean’s Blue Hole	VWT	60	38.91	54.61	65.22	-	-	range
+Dean’s Blue Hole	VWT	80	51.71	72.56	84.56	-	-	range
+Dean’s Blue Hole	VWT	100	64.45	95.80	110.41	-	-	range
+Dean’s Blue Hole	VWT	170	108.82	162.02	185.74	-	-	range
+Blue Hole	VWT	20	12.96	25.68	25.68	-	-	range
+Blue Hole	VWT	30	19.53	34.50	39.31	-	-	range
+Blue Hole	VWT	35	22.79	38.64	43.46	-	-	range
+Blue Hole	VWT	40	26.03	43.24	50.53	-	-	range
+Blue Hole	VWT	60	38.94	62.08	73.42	-	-	range
+Blue Hole	VWT	80	51.77	84.54	100.56	-	-	range
+Blue Hole	VWT	90	58.16	97.96	111.58	-	-	range
+Cenote Angelita	VWT	20	12.90	25.47	25.47	-	-	range
+Cenote Angelita	VWT	30	19.45	34.01	41.11	-	-	range
+Cenote Angelita	VWT	35	22.74	38.21	45.38	-	-	range
+Cenote Angelita	VWT	40	26.06	42.44	49.10	-	-	range
+West Bay	VWT	20	13.07	25.70	25.70	-	-	range
+West Bay	VWT	30	19.69	32.55	36.32	-	-	range
+West Bay	VWT	35	22.97	36.24	39.70	-	-	range
+West Bay	VWT	40	26.24	40.15	45.98	-	-	range
+West Bay	VWT	60	39.23	55.74	65.77	-	-	range
+West Bay	VWT	80	52.12	73.90	90.06	-	-	range
+West Bay	VWT	100	64.97	95.69	110.85	-	-	range
+West Bay	VWT	150	96.94	144.80	165.34	-	-	range
+Kalamata	VWT	20	13.01	25.18	25.18	-	-	range
+Kalamata	VWT	30	19.60	32.13	35.39	-	-	range
+Kalamata	VWT	35	22.87	35.64	39.49	-	-	range
+Kalamata	VWT	40	26.12	39.68	48.12	-	-	range
+Kalamata	VWT	60	39.05	54.93	64.35	-	-	range
+Kalamata	VWT	80	51.88	72.80	86.20	-	-	range
+Kalamata	VWT	100	64.67	95.09	106.59	-	-	range
+Kalamata	VWT	150	96.49	143.48	163.63	-	-	range
+Soufrière	VWT	20	13.03	25.31	25.31	-	-	range
+Soufrière	VWT	30	19.62	32.24	35.61	-	-	range
+Soufrière	VWT	35	22.89	35.80	39.48	-	-	range
+Soufrière	VWT	40	26.15	39.79	46.67	-	-	range
+Soufrière	VWT	60	39.09	55.08	64.49	-	-	range
+Soufrière	VWT	80	51.94	72.98	86.99	-	-	range
+Soufrière	VWT	100	64.74	95.40	107.36	-	-	range
+Soufrière	VWT	150	96.61	143.54	166.54	-	-	range
+Kaş	VWT	20	13.06	25.61	25.61	-	-	range
+Kaş	VWT	30	19.67	32.48	36.16	-	-	range
+Kaş	VWT	35	22.95	36.14	39.59	-	-	range
+Kaş	VWT	40	26.22	40.06	45.95	-	-	range
+Kaş	VWT	60	39.20	55.57	65.39	-	-	range
+Kaş	VWT	80	52.08	73.74	89.40	-	-	range
+Kaş	VWT	100	64.92	95.59	110.07	-	-	range
+Kaş	VWT	130	84.10	124.95	142.19	-	-	range
+Panglao	VWT	20	13.09	25.92	25.92	-	-	range
+Panglao	VWT	30	19.73	32.74	36.75	-	-	range
+Panglao	VWT	35	23.01	36.51	40.00	-	-	range
+Panglao	VWT	40	26.29	40.37	45.84	-	-	range
+Panglao	VWT	60	39.30	56.19	66.76	-	-	range
+Panglao	VWT	80	52.22	74.22	89.34	-	-	range
+Panglao	VWT	100	65.09	96.41	110.80	-	-	range
+Panglao	VWT	170	109.91	166.38	185.13	-	-	range
+Lighthouse Bay	VWT	20	12.96	25.77	25.77	-	-	range
+Lighthouse Bay	VWT	30	19.54	34.60	39.16	-	-	range
+Lighthouse Bay	VWT	35	22.80	38.76	43.50	-	-	range
+Lighthouse Bay	VWT	40	26.05	43.34	50.84	-	-	range
+Camotes Islands	VWT	20	13.00	25.10	25.10	-	-	range
+Camotes Islands	VWT	30	19.59	32.02	35.24	-	-	range
+Camotes Islands	VWT	35	22.85	35.55	39.53	-	-	range
+Camotes Islands	VWT	40	26.10	39.62	48.95	-	-	range
+Camotes Islands	VWT	60	39.02	54.85	64.58	-	-	range
+Camotes Islands	VWT	80	51.84	72.76	85.70	-	-	range
+Camotes Islands	VWT	100	64.62	95.13	106.44	-	-	range
+Camotes Islands	VWT	150	96.42	143.33	162.20	-	-	range
+Larnaca	VWT	20	13.01	25.18	25.18	-	-	range
+Larnaca	VWT	30	19.60	32.13	35.39	-	-	range
+Larnaca	VWT	35	22.87	35.64	39.49	-	-	range
+Larnaca	VWT	40	26.12	39.68	48.12	-	-	range
+Larnaca	VWT	60	39.05	54.93	64.35	-	-	range
+Larnaca	VWT	80	51.88	72.80	86.20	-	-	range
+Larnaca	VWT	100	64.67	95.09	106.59	-	-	range
+Larnaca	VWT	145	93.32	138.87	160.45	-	-	range
+Laguna de Apoyo	VWT	20	12.99	25.20	25.20	-	-	range
+Laguna de Apoyo	VWT	30	19.56	32.24	35.12	-	-	range
+Laguna de Apoyo	VWT	35	22.82	35.72	40.12	-	-	range
+Laguna de Apoyo	VWT	40	26.07	39.71	48.16	-	-	range
+Laguna de Apoyo	VWT	60	38.98	55.16	66.04	-	-	range
+Laguna de Apoyo	VWT	80	51.80	72.94	85.33	-	-	range
+Laguna de Apoyo	VWT	100	64.56	96.28	110.14	-	-	range
+Laguna de Apoyo	VWT	160	102.69	153.03	171.51	-	-	range
+San Andrés	VWT	20	13.08	25.83	25.83	-	-	range
+San Andrés	VWT	30	19.71	32.67	36.57	-	-	range
+San Andrés	VWT	35	23.00	36.39	39.86	-	-	range
+San Andrés	VWT	40	26.27	40.26	45.90	-	-	range
+San Andrés	VWT	60	39.27	56.01	66.38	-	-	range
+San Andrés	VWT	80	52.18	74.13	91.36	-	-	range
+San Andrés	VWT	100	65.04	96.09	112.67	-	-	range
+San Andrés	VWT	150	97.05	145.89	168.19	-	-	range
+Cebu	VWT	20	13.06	25.61	25.61	-	-	range
+Cebu	VWT	30	19.67	32.48	36.16	-	-	range
+Cebu	VWT	35	22.95	36.14	39.59	-	-	range
+Cebu	VWT	40	26.22	40.06	45.95	-	-	range
+Cebu	VWT	60	39.20	55.57	65.39	-	-	range
+Cebu	VWT	80	52.08	73.74	89.40	-	-	range
+Cebu	VWT	100	64.92	95.59	110.07	-	-	range
+Cebu	VWT	170	109.61	166.24	186.41	-	-	range
+Y-40 The Deep Joy	VWT	20	12.90	25.47	25.47	-	-	range
+Y-40 The Deep Joy	VWT	30	19.45	34.02	41.13	-	-	range
+Y-40 The Deep Joy	VWT	35	22.69	38.53	44.53	-	-	range
+Y-40 The Deep Joy	VWT	40	25.93	42.89	48.79	-	-	range
+Deep Dive Dubai	VWT	20	12.90	25.47	25.47	-	-	range
+Deep Dive Dubai	VWT	30	19.45	34.02	41.13	-	-	range
+Deep Dive Dubai	VWT	35	22.69	38.53	44.53	-	-	range
+Deep Dive Dubai	VWT	40	25.93	42.89	48.79	-	-	range
+Deep Dive Dubai	VWT	55	35.58	56.52	68.12	-	-	range
+Deepspot	VWT	20	12.90	25.47	25.47	-	-	range
+Deepspot	VWT	30	19.45	34.02	41.13	-	-	range
+Deepspot	VWT	35	22.69	38.53	44.53	-	-	range
+Deepspot	VWT	40	25.93	42.89	48.79	-	-	range
+Nemo 33	VWT	20	12.90	25.47	25.47	-	-	range
+Nemo 33	VWT	30	19.45	34.02	41.13	-	-	range
+Lake Garda	VWT	20	12.99	25.25	25.25	-	-	range
+Lake Garda	VWT	30	19.57	32.29	35.20	-	-	range
+Lake Garda	VWT	35	22.83	35.77	40.15	-	-	range
+Lake Garda	VWT	40	26.08	39.77	48.32	-	-	range
+Lake Garda	VWT	60	38.99	55.23	65.80	-	-	range
+Lake Garda	VWT	80	51.81	73.05	85.15	-	-	range
+Lake Garda	VWT	100	64.59	96.20	110.63	-	-	range
+Lake Taupō	VWT	20	12.94	25.78	25.78	-	-	range
+Lake Taupō	VWT	30	19.50	34.50	41.95	-	-	range
+Lake Taupō	VWT	35	22.76	38.87	44.27	-	-	range
+Lake Taupō	VWT	40	26.00	43.42	49.90	-	-	range
+Lake Taupō	VWT	60	38.91	61.97	74.88	-	-	range
+Lake Taupō	VWT	80	51.72	85.04	99.21	-	-	range
+Barracuda Lake	VWT	20	12.90	25.47	25.47	-	-	range
+Barracuda Lake	VWT	30	19.45	34.02	41.13	-	-	range
+Villefranche	VWT	20	13.05	25.56	25.56	-	-	range
+Villefranche	VWT	30	19.67	32.43	36.07	-	-	range
+Villefranche	VWT	35	22.95	36.10	39.60	-	-	range
+Villefranche	VWT	40	26.21	40.02	45.95	-	-	range
+Villefranche	VWT	60	39.18	55.50	65.20	-	-	range
+Villefranche	VWT	80	52.06	73.62	89.06	-	-	range
+Villefranche	VWT	100	64.89	95.61	109.65	-	-	range
+Villefranche	VWT	130	84.07	124.84	141.49	-	-	range
+Limassol	VWT	20	13.03	25.31	25.31	-	-	range
+Limassol	VWT	30	19.62	32.24	35.61	-	-	range
+Limassol	VWT	35	22.89	35.80	39.48	-	-	range
+Limassol	VWT	40	26.15	39.79	46.67	-	-	range
+Limassol	VWT	60	39.09	55.08	64.49	-	-	range
+Limassol	VWT	80	51.94	72.98	86.99	-	-	range
+Limassol	VWT	100	64.74	95.40	107.36	-	-	range
+Limassol	VWT	145	93.42	139.82	156.23	-	-	range
+Sharm El Sheikh	VWT	20	13.04	25.39	25.39	-	-	range
+Sharm El Sheikh	VWT	30	19.64	32.31	35.76	-	-	range
+Sharm El Sheikh	VWT	35	22.91	35.89	39.48	-	-	range
+Sharm El Sheikh	VWT	40	26.17	39.90	46.22	-	-	range
+Sharm El Sheikh	VWT	60	39.12	55.19	64.66	-	-	range
+Sharm El Sheikh	VWT	80	51.98	73.17	87.66	-	-	range
+Sharm El Sheikh	VWT	100	64.79	95.62	108.04	-	-	range
+Sharm El Sheikh	VWT	150	96.68	144.00	162.07	-	-	range
+Bonaire	VWT	20	13.09	25.92	25.92	-	-	range
+Bonaire	VWT	30	19.73	32.74	36.75	-	-	range
+Bonaire	VWT	35	23.01	36.51	40.00	-	-	range
+Bonaire	VWT	40	26.29	40.37	45.84	-	-	range
+Bonaire	VWT	60	39.30	56.19	66.76	-	-	range
+Bonaire	VWT	80	52.22	74.22	89.34	-	-	range
+Bonaire	VWT	100	65.09	96.41	110.80	-	-	range
+Tenerife	VWT	20	13.10	26.00	26.00	-	-	range
+Tenerife	VWT	30	19.74	32.85	36.90	-	-	range
+Tenerife	VWT	35	23.03	36.61	40.11	-	-	range
+Tenerife	VWT	40	26.31	40.40	45.81	-	-	range
+Tenerife	VWT	60	39.33	56.34	67.13	-	-	range
+Tenerife	VWT	80	52.27	74.23	88.01	-	-	range
+Tenerife	VWT	100	65.14	96.58	109.59	-	-	range
+Tenerife	VWT	120	77.99	115.96	133.84	-	-	range
+Dwejra	VWT	15	9.62	22.88	22.88	-	-	range
+Amed	VWT	20	12.98	25.89	25.89	-	-	range
+Amed	VWT	30	19.56	34.77	39.16	-	-	range
+Amed	VWT	35	22.83	38.89	43.64	-	-	range
+Amed	VWT	40	26.08	43.44	51.34	-	-	range
+Amed	VWT	45	29.33	47.93	55.83	-	-	range
+Koh Tao	VWT	20	12.96	25.73	25.73	-	-	range
+Koh Tao	VWT	30	19.53	34.54	39.23	-	-	range
+Koh Tao	VWT	35	22.79	38.72	43.47	-	-	range
+La Jolla Cove	VWT	15	9.64	23.18	23.18	-	-	range
+La Jolla Shores	VWT	20	13.01	26.15	26.15	-	-	range
+La Jolla Shores	VWT	30	19.61	35.11	39.14	-	-	range
+La Jolla Shores	VWT	35	22.88	39.22	44.03	-	-	range
+La Jolla Shores	VWT	40	26.14	43.73	52.57	-	-	range
+La Jolla Shores	VWT	60	39.11	62.79	76.23	-	-	range
+La Jolla Shores	VWT	65	42.33	67.79	82.48	-	-	range
+Blue Grotto	VWT	10	6.25	12.59	12.59	-	-	range
+Devil’s Den	VWT	15	9.60	22.82	22.82	-	-	range
+Spiegel Grove	VWT	20	13.03	26.41	26.41	-	-	range
+Spiegel Grove	VWT	30	19.65	35.43	38.98	-	-	range
+Spiegel Grove	VWT	35	22.93	39.60	44.74	-	-	range
+Cenote El Pit	VWT	20	13.00	21.66	21.66	-	-	range
+Cenote El Pit	VWT	30	19.74	29.33	38.18	-	-	range
+Cenote Carwash	VWT	10	6.25	12.59	12.59	-	-	range
+Cenote Zapote	VWT	20	12.90	25.47	25.47	-	-	range
+Cenote Zapote	VWT	30	19.45	34.02	41.13	-	-	range
+Cenote Zapote	VWT	35	22.69	38.53	44.53	-	-	range
+Cenote Kin Ha	VWT	20	12.90	25.47	25.47	-	-	range
+Cenote Kin Ha	VWT	25	16.18	29.75	29.75	-	-	range
+Casino Point	VWT	20	12.95	25.59	25.59	-	-	range
+Molokini Crater	VWT	20	12.99	25.98	25.98	-	-	range
+Molokini Crater	VWT	30	19.58	34.89	39.16	-	-	range
+Molokini Crater	VWT	35	22.84	39.00	43.77	-	-	range
+Molokini Crater	VWT	40	26.10	43.54	51.74	-	-	range
+Molokini Crater	VWT	60	39.05	62.42	75.01	-	-	range
+Kealakekua Bay	VWT	20	12.96	25.68	25.68	-	-	range
+Kealakekua Bay	VWT	30	19.53	34.50	39.31	-	-	range
+Kealakekua Bay	VWT	35	22.79	38.64	43.46	-	-	range
+Kealakekua Bay	VWT	40	26.03	43.24	50.53	-	-	range
+Great Blue Hole	VWT	20	12.95	25.59	25.59	-	-	range
+Great Blue Hole	VWT	30	19.51	34.39	39.75	-	-	range
+Great Blue Hole	VWT	35	22.77	38.56	43.53	-	-	range
+Great Blue Hole	VWT	40	26.01	43.19	50.21	-	-	range
+Great Blue Hole	VWT	60	38.91	61.99	73.32	-	-	range
+Great Blue Hole	VWT	80	51.73	84.27	99.21	-	-	range
+Great Blue Hole	VWT	90	58.12	97.78	112.36	-	-	range
+Manta Point	VWT	20	13.01	26.25	26.25	-	-	range
+Moalboal	VWT	20	12.99	26.03	26.03	-	-	range
+Moalboal	VWT	30	19.58	34.95	39.18	-	-	range
+Moalboal	VWT	35	22.85	39.05	43.82	-	-	range
+Moalboal	VWT	40	26.11	43.57	51.92	-	-	range
+Moalboal	VWT	45	29.36	48.11	55.66	-	-	range
+Shark Reef	VWT	20	13.04	26.52	26.52	-	-	range
+Shark Reef	VWT	30	19.66	35.55	38.97	-	-	range
+Shark Reef	VWT	35	22.95	39.75	45.01	-	-	range
+Shark Reef	VWT	40	26.22	44.21	54.39	-	-	range
+Shark Reef	VWT	60	39.23	63.67	79.36	-	-	range
+Shark Reef	VWT	65	42.47	68.81	85.99	-	-	range
+Blue Corner	VWT	20	13.07	26.81	26.81	-	-	range
+Blue Corner	VWT	30	19.71	35.85	39.00	-	-	range
+Blue Corner	VWT	35	23.00	40.20	45.84	-	-	range
+Blue Corner	VWT	40	26.28	44.71	55.88	-	-	range
+Blue Corner	VWT	60	39.32	63.95	76.90	-	-	range
+Cabo Pulmo	VWT	20	13.00	26.10	26.10	-	-	range
+Cabo Pulmo	VWT	30	19.60	35.06	39.21	-	-	range
+Cygnus C-41	VWT	20	12.90	25.47	25.47	-	-	range
+Cygnus C-41	VWT	30	19.45	34.02	41.13	-	-	range
+Cygnus C-41	VWT	35	22.69	38.53	44.53	-	-	range
+Rucker Park SSR	VWT	10	6.25	12.59	12.59	-	-	range
+X·Water	VWT	20	12.90	25.47	25.47	-	-	range
+X·Water	VWT	30	19.45	34.02	41.13	-	-	range
+X·Water	VWT	35	22.69	38.53	44.53	-	-	range
+X·Water	VWT	40	25.93	42.89	48.79	-	-	range
+DiveHub 46	VWT	20	12.90	25.47	25.47	-	-	range
+DiveHub 46	VWT	30	19.45	34.02	41.13	-	-	range
+DiveHub 46	VWT	35	22.69	38.53	44.53	-	-	range
+DiveHub 46	VWT	40	25.93	42.89	48.79	-	-	range
+Deep Station	VWT	20	12.90	25.47	25.47	-	-	range
+Deep Station	VWT	30	19.45	34.02	41.13	-	-	range
+Paradive 35	VWT	20	12.90	25.47	25.47	-	-	range
+Paradive 35	VWT	30	19.45	34.02	41.13	-	-	range
+K-26	VWT	20	12.90	25.47	25.47	-	-	range
+Divecube	VWT	15	9.60	22.82	22.82	-	-	range
+dive4life	VWT	15	9.60	22.82	22.82	-	-	range
+NEMO33 Genève	VWT	15	9.60	22.82	22.82	-	-	range
+YoBuceo	VWT	15	9.60	22.82	22.82	-	-	range
+Espace Plongée	VWT	15	9.60	22.82	22.82	-	-	range
+Aqua 92	VWT	15	9.60	22.82	22.82	-	-	range
+Abysséa	VWT	15	9.60	22.82	22.82	-	-	range
+Dijon Olympique	VWT	15	9.60	22.82	22.82	-	-	range
+Conflans	VWT	15	9.60	22.82	22.82	-	-	range
+TODI	VWT	5	2.85	6.10	6.10	-	-	range
+monte mare	VWT	5	2.85	6.10	6.10	-	-	range
+Just Diving Shenzhen	VWT	20	12.90	25.47	25.47	-	-	range
+Just Diving Shenzhen	VWT	30	19.45	34.02	41.13	-	-	range
+A30	VWT	20	12.90	25.47	25.47	-	-	range
+A30	VWT	25	16.18	29.75	29.75	-	-	range
+Just Diving Beijing	VWT	10	6.25	12.59	12.59	-	-	range
+KUNKUN	VWT	15	9.60	22.82	22.82	-	-	range
+Children’s Pool · Offshore	VWT	10	6.28	12.67	12.67	-	-	range
+Es Vedrà	VWT	20	13.01	26.25	26.25	-	-	range
+Es Vedrà	VWT	30	19.62	35.22	39.14	-	-	range
+Es Vedrà	VWT	35	22.90	39.34	44.20	-	-	range
+Es Vedrà	VWT	40	26.16	43.83	53.06	-	-	range
+Es Vedrà	VWT	55	35.90	58.17	71.61	-	-	range

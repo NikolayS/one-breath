@@ -1,0 +1,175 @@
+site	metres	state	suit	kg	card	energy	turn	total	distance	note
+0	10	new	3	3	white	48.787	5.333	13.511	10	Tag returned. All surface signals accepted.
+0	10	new	1	1	white	50.55	5.333	13.1	10	Tag returned. All surface signals accepted.
+0	10	new	1.5	2.25	white	49.382	5.333	13.433	10	Tag returned. All surface signals accepted.
+0	10	new	3	4	white	47.603	5.333	13.878	10	Tag returned. All surface signals accepted.
+0	10	new	5	3	white	48.591	5.333	13.267	10	Tag returned. All surface signals accepted.
+0	10	new	7	3	white	48.365	5.333	13.044	10	Tag returned. All surface signals accepted.
+0	15	new	3	3	white	13.281	7.922	20.467	15	Tag returned. All surface signals accepted.
+0	15	new	1	1	white	16.488	7.922	19.711	15	Tag returned. All surface signals accepted.
+0	15	new	1.5	2.25	white	14.455	7.922	20.278	15	Tag returned. All surface signals accepted.
+0	15	new	3	4	white	11.229	7.922	21.089	15	Tag returned. All surface signals accepted.
+0	15	new	5	3	white	12.829	7.922	20.144	15	Tag returned. All surface signals accepted.
+0	15	new	7	3	white	12.4	7.922	19.833	15	Tag returned. All surface signals accepted.
+0	20	new	3	3	red	0	9.022	19.811	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	20	new	1	1	red	0	9.022	20	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	20	new	1.5	2.25	red	0	9.022	19.956	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	20	new	3	4	red	0	9.022	19.711	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	20	new	5	3	red	0	9	19.5	17.3	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	20	new	7	3	red	0	8.989	19.144	17.278	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	25	new	3	3	red	0	9.022	19.811	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	25	new	1	1	red	0	9.022	20	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	25	new	1.5	2.25	red	0	9.022	19.956	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	25	new	3	4	red	0	9.022	19.711	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	25	new	5	3	red	0	9	19.5	17.3	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	25	new	7	3	red	0	8.989	19.144	17.278	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+0	45	elite	3	3	white	70.615	23.467	60.911	45	Tag returned. All surface signals accepted.
+0	45	elite	1	1	white	72.66	23.467	57.922	45	Tag returned. All surface signals accepted.
+0	45	elite	1.5	2.25	white	71.506	23.467	59.689	45	Tag returned. All surface signals accepted.
+0	45	elite	3	4	white	69.274	23.467	62.478	45	Tag returned. All surface signals accepted.
+0	45	elite	5	3	white	70.232	23.467	61.167	45	Tag returned. All surface signals accepted.
+0	45	elite	7	3	white	69.859	23.467	61.133	45	Tag returned. All surface signals accepted.
+0	70	elite	3	3	white	50.122	36.422	97.844	70	Tag returned. All surface signals accepted.
+0	70	elite	1	1	white	54.692	36.422	92.322	70	Tag returned. All surface signals accepted.
+0	70	elite	1.5	2.25	white	52.197	36.422	95.2	70	Tag returned. All surface signals accepted.
+0	70	elite	3	4	white	47.635	36.422	101.178	70	Tag returned. All surface signals accepted.
+0	70	elite	5	3	white	49.128	36.422	98.856	70	Tag returned. All surface signals accepted.
+0	70	elite	7	3	white	48.144	36.422	99.7	70	Tag returned. All surface signals accepted.
+0	95	elite	3	3	white	28.882	49.378	135.722	95	Tag returned. All surface signals accepted.
+0	95	elite	1	1	white	35.944	49.378	127.322	95	Tag returned. All surface signals accepted.
+0	95	elite	1.5	2.25	white	32.173	49.378	131.356	95	Tag returned. All surface signals accepted.
+0	95	elite	3	4	white	25.211	49.378	141.244	95	Tag returned. All surface signals accepted.
+0	95	elite	5	3	white	27.032	49.378	137.8	95	Tag returned. All surface signals accepted.
+0	95	elite	7	3	white	25.217	49.378	139.778	95	Tag returned. All surface signals accepted.
+0	125	elite	3	3	white	2.988	64.922	181.9	125	Tag returned. All surface signals accepted.
+0	125	elite	1	1	white	12.924	64.922	169.522	125	Tag returned. All surface signals accepted.
+0	125	elite	1.5	2.25	white	7.62	64.922	175.078	125	Tag returned. All surface signals accepted.
+0	125	elite	3	4	red	0	64.922	185.644	125	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	125	elite	5	3	white	0.34	64.922	185.444	125	Tag returned. All surface signals accepted.
+0	125	elite	7	3	red	0	64.922	184.522	125	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	145	elite	3	3	red	0	75.278	183.078	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	145	elite	1	1	red	0	75.278	191.711	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	145	elite	1.5	2.25	red	0	75.278	185	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	145	elite	3	4	red	0	75.278	182.322	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	145	elite	5	3	red	0	75.278	182.3	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	145	elite	7	3	red	0	75.278	182.022	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	150	elite	3	3	red	0	77.867	182.3	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	150	elite	1	1	red	0	77.867	190.267	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	150	elite	1.5	2.25	red	0	77.867	183.589	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	150	elite	3	4	red	0	77.867	181.867	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	150	elite	5	3	red	0	77.867	181.756	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+0	150	elite	7	3	red	0	77.867	181.756	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	10	new	3	3	white	47.575	5.333	13.611	10	Tag returned. All surface signals accepted.
+3	10	new	1	1	white	49.463	5.333	13.178	10	Tag returned. All surface signals accepted.
+3	10	new	1.5	2.25	white	48.19	5.333	13.533	10	Tag returned. All surface signals accepted.
+3	10	new	3	4	white	46.359	5.333	13.978	10	Tag returned. All surface signals accepted.
+3	10	new	5	3	white	47.402	5.333	13.356	10	Tag returned. All surface signals accepted.
+3	10	new	7	3	white	47.2	5.333	13.122	10	Tag returned. All surface signals accepted.
+3	15	new	3	3	white	11.383	7.922	20.622	15	Tag returned. All surface signals accepted.
+3	15	new	1	1	white	14.762	7.922	19.844	15	Tag returned. All surface signals accepted.
+3	15	new	1.5	2.25	white	12.596	7.922	20.433	15	Tag returned. All surface signals accepted.
+3	15	new	3	4	white	9.156	7.922	21.278	15	Tag returned. All surface signals accepted.
+3	15	new	5	3	white	10.905	7.922	20.3	15	Tag returned. All surface signals accepted.
+3	15	new	7	3	white	10.53	7.922	19.967	15	Tag returned. All surface signals accepted.
+3	20	new	3	3	red	0	8.944	19.8	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	20	new	1	1	red	0	8.956	19.944	17.214	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	20	new	1.5	2.25	red	0	8.956	19.9	17.214	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	20	new	3	4	red	0	8.944	19.7	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	20	new	5	3	red	0	8.933	19.433	17.171	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	20	new	7	3	red	0	8.911	19.122	17.128	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	25	new	3	3	red	0	8.944	19.8	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	25	new	1	1	red	0	8.956	19.944	17.214	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	25	new	1.5	2.25	red	0	8.956	19.9	17.214	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	25	new	3	4	red	0	8.944	19.7	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	25	new	5	3	red	0	8.933	19.433	17.171	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	25	new	7	3	red	0	8.911	19.122	17.128	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+3	45	elite	3	3	white	69.857	23.467	61.433	45	Tag returned. All surface signals accepted.
+3	45	elite	1	1	white	72.031	23.467	58.322	45	Tag returned. All surface signals accepted.
+3	45	elite	1.5	2.25	white	70.807	23.467	60.156	45	Tag returned. All surface signals accepted.
+3	45	elite	3	4	white	68.43	23.467	63.067	45	Tag returned. All surface signals accepted.
+3	45	elite	5	3	white	69.458	23.467	61.7	45	Tag returned. All surface signals accepted.
+3	45	elite	7	3	white	69.067	23.467	61.678	45	Tag returned. All surface signals accepted.
+3	70	elite	3	3	white	48.717	36.422	98.811	70	Tag returned. All surface signals accepted.
+3	70	elite	1	1	white	53.556	36.422	93.056	70	Tag returned. All surface signals accepted.
+3	70	elite	1.5	2.25	white	50.924	36.422	96.044	70	Tag returned. All surface signals accepted.
+3	70	elite	3	4	white	46.063	36.422	102.311	70	Tag returned. All surface signals accepted.
+3	70	elite	5	3	white	47.656	36.422	99.889	70	Tag returned. All surface signals accepted.
+3	70	elite	7	3	white	46.615	36.422	100.778	70	Tag returned. All surface signals accepted.
+3	95	elite	3	3	white	26.8	49.378	137.178	95	Tag returned. All surface signals accepted.
+3	95	elite	1	1	white	34.336	49.378	128.389	95	Tag returned. All surface signals accepted.
+3	95	elite	1.5	2.25	white	30.342	49.378	132.6	95	Tag returned. All surface signals accepted.
+3	95	elite	3	4	white	22.851	49.378	143.011	95	Tag returned. All surface signals accepted.
+3	95	elite	5	3	white	24.715	49.378	139.378	95	Tag returned. All surface signals accepted.
+3	95	elite	7	3	white	22.646	49.378	141.5	95	Tag returned. All surface signals accepted.
+3	125	elite	3	3	white	0.052	64.922	184	125	Tag returned. All surface signals accepted.
+3	125	elite	1	1	white	11.004	64.922	171.011	125	Tag returned. All surface signals accepted.
+3	125	elite	1.5	2.25	white	5.341	64.922	176.811	125	Tag returned. All surface signals accepted.
+3	125	elite	3	4	red	0	64.922	181.5	125	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	125	elite	5	3	red	0	64.922	180.856	125	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	125	elite	7	3	red	0	64.922	177.956	125	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	145	elite	3	3	red	0	75.278	179.567	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	145	elite	1	1	red	0	75.278	189.644	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	145	elite	1.5	2.25	red	0	75.278	182.644	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	145	elite	3	4	red	0	75.278	179.033	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	145	elite	5	3	red	0	75.278	176.711	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	145	elite	7	3	red	0	75.278	174.233	145	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	150	elite	3	3	red	0	77.867	178.933	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	150	elite	1	1	red	0	77.867	188.533	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	150	elite	1.5	2.25	red	0	77.867	181.611	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	150	elite	3	4	red	0	77.867	178.633	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	150	elite	5	3	red	0	77.867	176.167	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+3	150	elite	7	3	red	0	77.867	173.756	150	Simulated blackout. The safety team stopped the dive when the reserve ran out.
+31	10	new	3	3	white	47.532	5.333	13.611	10	Tag returned. All surface signals accepted.
+31	10	new	1	1	white	44.919	5.333	13.189	10	Tag returned. All surface signals accepted.
+31	10	new	1.5	2.25	white	44.679	5.333	13.533	10	Tag returned. All surface signals accepted.
+31	10	new	3	4	white	46.278	5.333	13.989	10	Tag returned. All surface signals accepted.
+31	10	new	5	3	white	50.247	5.333	13.356	10	Tag returned. All surface signals accepted.
+31	10	new	7	3	white	52.779	5.333	13.122	10	Tag returned. All surface signals accepted.
+31	15	new	3	3	white	11.28	7.922	20.633	15	Tag returned. All surface signals accepted.
+31	15	new	1	1	white	7.245	7.922	19.844	15	Tag returned. All surface signals accepted.
+31	15	new	1.5	2.25	white	6.672	7.922	20.444	15	Tag returned. All surface signals accepted.
+31	15	new	3	4	white	9.049	7.922	21.289	15	Tag returned. All surface signals accepted.
+31	15	new	5	3	white	15.686	7.922	20.3	15	Tag returned. All surface signals accepted.
+31	15	new	7	3	white	19.882	7.922	19.978	15	Tag returned. All surface signals accepted.
+31	20	new	3	3	red	0	8.944	19.789	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	20	new	1	1	red	0	8.867	18.289	17.043	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	20	new	1.5	2.25	red	0	8.889	18.611	17.085	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	20	new	3	4	red	0	8.944	19.689	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	20	new	5	3	red	0	8.956	20.7	17.214	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	20	new	7	3	red	0	8.967	21.744	17.236	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	25	new	3	3	red	0	8.944	19.789	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	25	new	1	1	red	0	8.867	18.289	17.043	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	25	new	1.5	2.25	red	0	8.889	18.611	17.085	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	25	new	3	4	red	0	8.944	19.689	17.193	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	25	new	5	3	red	0	8.956	20.7	17.214	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	25	new	7	3	red	0	8.967	21.744	17.236	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+31	45	elite	3	3	white	69.822	23.467	61.456	45	Tag returned. All surface signals accepted.
+31	45	elite	1	1	white	68.898	23.467	58.344	45	Tag returned. All surface signals accepted.
+31	45	elite	1.5	2.25	white	68.286	23.467	60.178	45	Tag returned. All surface signals accepted.
+31	45	elite	3	4	white	68.387	23.467	63.1	45	Tag returned. All surface signals accepted.
+31	45	elite	5	3	white	71.471	23.467	61.722	45	Tag returned. All surface signals accepted.
+31	45	elite	7	3	white	73.06	23.467	61.7	45	Tag returned. All surface signals accepted.
+2	10	new	3	3	white	48.715	5.333	13.533	10	Tag returned. All surface signals accepted.
+2	10	new	1	1	white	49.531	5.333	13.422	10	Tag returned. All surface signals accepted.
+2	10	new	1.5	2.25	white	49.346	5.333	13.444	10	Tag returned. All surface signals accepted.
+2	10	new	3	4	white	47.531	5.333	13.9	10	Tag returned. All surface signals accepted.
+2	10	new	5	3	white	48.48	5.333	13.3	10	Tag returned. All surface signals accepted.
+2	10	new	7	3	white	48.251	5.333	13.078	10	Tag returned. All surface signals accepted.
+2	15	new	3	3	white	13.207	7.922	20.489	15	Tag returned. All surface signals accepted.
+2	15	new	1	1	white	14.782	7.922	20.233	15	Tag returned. All surface signals accepted.
+2	15	new	1.5	2.25	white	14.382	7.922	20.3	15	Tag returned. All surface signals accepted.
+2	15	new	3	4	white	11.113	7.922	21.122	15	Tag returned. All surface signals accepted.
+2	15	new	5	3	white	12.715	7.922	20.178	15	Tag returned. All surface signals accepted.
+2	15	new	7	3	white	12.243	7.922	19.878	15	Tag returned. All surface signals accepted.
+2	20	new	3	3	red	0	9.022	19.811	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	20	new	1	1	red	0	9.022	20.011	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	20	new	1.5	2.25	red	0	9.022	19.956	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	20	new	3	4	red	0	9.022	19.7	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	20	new	5	3	red	0	9	19.5	17.3	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	20	new	7	3	red	0	8.989	19.144	17.278	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	25	new	3	3	red	0	9.022	19.811	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	25	new	1	1	red	0	9.022	20.011	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	25	new	1.5	2.25	red	0	9.022	19.956	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	25	new	3	4	red	0	9.022	19.7	17.343	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	25	new	5	3	red	0	9	19.5	17.3	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.
+2	25	new	7	3	red	0	8.989	19.144	17.278	Simulated blackout. The reserve ran out beyond your 10 m range in VWT.

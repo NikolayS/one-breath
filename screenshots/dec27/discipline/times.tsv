@@ -1,0 +1,67 @@
+sample	code	athlete	m	published_s	fixed_s	signed_pct	card	swims_s	source
+original	CWT	Alenka Artnik	120	208	199.76	-3.96	white	196.22 / 202.78 / 217.34 / 241.79 / red / red	https://www.youtube.com/watch?v=DQRPaLZ0Q2M
+original	CWT	Davide Carrera	130	198	217.37	9.78	white	212.94 / 219.91 / 235.81 / 264.29 / red / red	https://www.molchanovs.com/blogs/latest/vertical-blue-2023
+original	CWT	Alexey Molchanov	133	253	221.69	-12.38	white	218.20 / 224.64 / 241.17 / 271.08 / red / red	https://www.molchanovs.com/blogs/latest/vertical-blue-2023
+original	CWTB	Arnaud Jerald	122	215	225.37	4.82	white	219.71 / 228.97 / 254.67 / red / red / red	https://www.youtube.com/watch?v=MoMLls3reXo
+original	CWTB	Arnaud Jerald	125	234	230.86	-1.34	white	225.29 / 234.81 / 262.07 / red / red / red	https://www.deeperblue.com/arnaud-jerald-sets-new-cmas-mens-constant-weight-bifins-world-record/
+original	FIM	William Trubridge	116	249	245.33	-1.47	white	255.09 / 245.33 / 277.96 / red / red / red	https://www.deeperblue.com/nitsch-and-trubridge-two-world-records/
+original	FIM	William Trubridge	122	264	257.81	-2.34	white	269.29 / 257.81 / 293.26 / red / red / red	https://www.youtube.com/watch?v=vhDosqctl_k
+original	FIM	Alexey Molchanov	133	282	281.37	-0.22	white	294.16 / 281.37 / 322.17 / red / red / red	https://www.molchanovs.com/blogs/latest/vertical-blue-2023
+original	CNF	William Trubridge	88	210	204.22	-2.75	white	202.32 / 204.22 / 213.38 / 217.63 / 242.78 / 298.08	https://www.youtube.com/watch?v=vF4PN8-2YSk
+original	CNF	William Trubridge	101	248	237.72	-4.14	white	233.41 / 237.72 / 244.47 / 252.33 / 279.54 / 325.83	https://www.youtube.com/watch?v=PUcpzf0rbAw
+original	CNF	William Trubridge	102	253	238.32	-5.80	white	235.81 / 238.32 / 247.14 / 255.34 / 285.40 / 336.76	https://www.deeperblue.com/william-trubridge-makes-steinlager-sequel-102m-takes-world-record/
+original	DYN	Mirela Kardašević	284	241	237.57	-1.42	white	311.63 / 302.18 / 249.66 / 241.93 / 225.46 / 210.13 / 206.61 / 200.57 / 197.81	https://kr.molchanovs.com/en/blogs/latest/2025-cmas-world-championship-freediving-indoor
+original	DYN	Julia Kozerska	284	313	237.57	-24.10	white	311.63 / 302.18 / 249.66 / 241.93 / 225.46 / 210.13 / 206.61 / 200.57 / 197.81	https://kr.molchanovs.com/en/blogs/latest/2025-cmas-world-championship-freediving-indoor
+original	DYN	Mateusz Malina	326.5	271	273.58	0.95	white	red / red / 287.51 / 278.08 / 259.81 / 241.94 / 238.03 / 231.13 / 227.98	https://kr.molchanovs.com/en/blogs/latest/2025-cmas-world-championship-freediving-indoor
+original	DNF	Shell Eisenberg	125	169	163.30	-3.37	white	233.63 / 226.39 / 184.02 / 176.37 / 161.62 / 140.10 / 136.21 / 132.91 / 134.23	https://californiadiver.com/californias-shell-eisenberg-breaks-long-standing-usa-womens-freediving-record-228/
+original	DNF	Alejandro Lemus	134	193	175.77	-8.93	white	252.03 / 244.44 / 198.42 / 189.94 / 173.80 / 150.76 / 146.20 / 142.66 / 144.21	https://www.deeperblue.com/alejandro-lemus-wins-olmec-open-sets-new-freediving-record-mexico/
+later	CNF	Petar Klovar	96	225	225.37	0.16	white	221.64 / 225.37 / 232.69 / 238.59 / 263.59 / 301.67	https://us.molchanovs.com/blogs/latest/world-apnea-2026-depth-world-championships
+later	CNF	Alexey Molchanov	93	270	216.78	-19.71	white	213.99 / 216.78 / 225.09 / 231.83 / 257.89 / 297.06	https://us.molchanovs.com/blogs/latest/world-apnea-2026-depth-world-championships
+later	FIM	Nataliia Zharkova	107	220	225.92	2.69	white	234.36 / 225.92 / 254.69 / red / red / red	https://www.molchanovs.com/blogs/latest/2026-cmas-world-championship-freediving-depth
+later	DYNB	Magdalena Solich-Talanda	270	244	247.67	1.50	white	326.24 / 314.64 / 263.17 / 251.44 / 235.28 / 217.38 / 213.48 / 206.76 / 203.46	https://www.molchanovs.com/blogs/latest/world-apnea-aida-2026-pool-world-championships
+later	DNF	Mateusz Malina	252	280	331.34	18.34	white	red / red / 374.20 / 359.17 / 327.99 / 284.78 / 278.41 / 271.42 / 273.83	https://www.molchanovs.com/blogs/latest/world-apnea-aida-2026-pool-world-championships
+later	DYN	Mateusz Malina	325	272	272.31	0.11	white	red / red / 286.46 / 277.01 / 258.41 / 240.86 / 236.86 / 230.08 / 226.92	https://www.molchanovs.com/blogs/latest/world-apnea-aida-2026-pool-world-championships
+race	2×50	Denis Arshanov	100	30.74	31.74	3.27	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	4×50	Denis Arshanov	200	79.54	95.06	19.51	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	8×50	Denis Arshanov	400	212.43	240.14	13.05	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	2×50	Mikhail Drozdov	100	32.46	31.74	-2.20	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	4×50	Mikhail Drozdov	200	79.99	95.06	18.83	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	8×50	Mikhail Drozdov	400	205.1	240.14	17.09	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	2×50	Sofia Strelets	100	38.02	31.74	-16.51	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	4×50	Sofia Strelets	200	109.47	95.06	-13.17	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	8×50	Sofia Strelets	400	295.74	240.14	-18.80	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	2×50	Chiara Zaffaroni	100	40.78	31.74	-22.16	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	4×50	Chiara Zaffaroni	200	93.03	95.06	2.18	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	8×50	Chiara Zaffaroni	400	242.09	240.14	-0.80	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	16×50	Chiara Zaffaroni	800	668.68	608.22	-9.04	white	568.89 / 572.11 / 575.47 / 578.84 / 581.30	https://us.molchanovs.com/blogs/latest/cmas-freediving-indoor-world-championship-2022
+race	2×50	Emil Lorenz	100	36.62	31.74	-13.31	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	4×50	Emil Lorenz	200	100.68	95.06	-5.59	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	8×50	Emil Lorenz	400	418.2	240.14	-42.58	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://diving-hrs.hr/wp-content/uploads/2025/02/SENIOR-RESULTS-BELGRADE-WC-2024-1.pdf
+race	16×50	Derin Toparlak	800	577.61	608.22	5.30	white	568.89 / 572.11 / 575.47 / 578.84 / 581.30	https://us.molchanovs.com/blogs/latest/cmas-freediving-indoor-world-championship-2022
+race	16×50	Jindřiška Zajacová	800	745.55	608.22	-18.42	white	568.89 / 572.11 / 575.47 / 578.84 / 581.30	https://us.molchanovs.com/blogs/latest/cmas-freediving-indoor-world-championship-2022
+race	2×50	Denis Arshanov	100	31.43	31.74	1.00	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	4×50	Denis Arshanov	200	80.59	95.06	17.95	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	8×50	Denis Arshanov	400	214.99	240.14	11.70	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	2×50	Sofia Strelets	100	37.35	31.74	-15.01	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	4×50	Sofia Strelets	200	98.98	95.06	-3.96	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	8×50	Sofia Strelets	400	261.97	240.14	-8.33	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	2×50	Emil Lorenz	100	34.22	31.74	-7.23	white	30.01 / 30.01 / 30.01 / 35.77 / 40.41	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	4×50	Emil Lorenz	200	96.49	95.06	-1.49	white	75.77 / 81.98 / 88.29 / 94.63 / 99.00	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+race	8×50	Emil Lorenz	400	342.31	240.14	-29.85	white	214.20 / 219.49 / 224.91 / 230.36 / 234.17	https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf
+historical	SKA	Karol Meyer	61.5	108	108.91	0.84	white		https://www.deeperblue.com/everything-old-is-new-again-skandalopetra/
+historical	SKA	Chronis Chlitsios	80.7	148	145.49	-1.70	white		https://www.dimokratiki.gr/19-07-2016/rekor-stous-agones-tis-karpathou/
+extra	CNF	Ashley Futral Chapman	63	181	144.60	-20.11	white	141.91 / 144.60 / 152.96 / 161.14 / 171.50 / 187.62	https://www.deeperblue.com/american-women-break-world-national-records-at-deja-blue-iii/
+extra	CNF	Alessia Zecchini	74	182	170.08	-6.55	white	168.46 / 170.08 / 179.80 / 185.98 / 211.33 / 242.56	https://www.ilnautilus.it/news/2021-07-17/another-world-record-and-six-national-records-at-the-third-day-of-vertical-blue_85879/
+extra	DNF	Shell Eisenberg	132	168	172.78	2.84	white	248.39 / 240.08 / 194.77 / 187.12 / 170.70 / 148.09 / 144.21 / 140.44 / 141.92	https://www.deeperblue.com/new-us-freediving-record-dnf-shell-eisenberg/
+extra	DNF	Jackie Dent	142	190	186.34	-1.92	white	268.34 / 260.09 / 211.19 / 201.20 / 184.02 / 159.89 / 155.18 / 151.34 / 153.04	https://usafreediving.com/wp-content/uploads/2018/06/Jackie-Dent-DNF-142.pdf
+extra	DNF	Claire Paris	147	191	193.12	1.11	white	280.36 / 269.86 / 218.96 / 208.56 / 190.68 / 165.59 / 160.97 / 156.72 / 158.52	https://www.deeperblue.com/dr-claire-paris-smashes-two-pan-american-freediving-records/
+extra	DNF	Tom Gilmore	153	163	200.28	22.87	white	287.92 / 278.97 / 226.03 / 217.00 / 198.24 / 172.06 / 167.73 / 163.20 / 165.08	https://usafreediving.com/wp-content/uploads/2018/06/Tom-Gilmore-DNF-153-1.pdf
+extra	DNF	Mateusz Malina	214	251	280.41	11.72	white	402.49 / 389.54 / 315.69 / 303.27 / 277.49 / 241.24 / 235.11 / 230.18 / 231.42	https://www.bandi.pl/blog/polak-mistrzem-swiata-we-freedivingu/
+extra	DYNB	Claire Paris	182	187	166.68	-10.87	white	219.52 / 211.80 / 177.07 / 169.51 / 158.00 / 146.11 / 143.24 / 138.52 / 135.89	https://www.deeperblue.com/dr-claire-paris-smashes-two-pan-american-freediving-records/
+extra	DYN	Mikhail Briantsev	276	205	231.19	12.78	white	303.02 / 293.62 / 242.96 / 234.88 / 219.43 / 204.34 / 201.01 / 195.09 / 192.39	https://freediving.ru/chempionat-mira-po-apnoe-v-bassejne-2024/
+historical	VWT	Michael Cheesman	101	164	148.73	-9.31	white	145.63 / 149.68 / 157.64 / 168.16 / 181.58 / 197.99	https://www.deeperblue.com/behind-the-scenes-of-the-new-australian-depth-records/
+historical	VWT	Annelie Pompe	126	196	187.08	-4.55	white	183.63 / 188.87 / 199.37 / 214.80 / 234.08 / 261.31	https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/
+historical	VWT	William Winram	145	188	216.57	15.20	white	212.91 / 218.86 / 231.62 / 250.76 / 276.14 / red	https://williamwinram.com/index.php/2020/09/10/145-meters-variable-weight-world-record/
+historical	NLT	Michael Cheesman	106	151	138.90	-8.01	white		https://www.deeperblue.com/behind-the-scenes-of-the-new-australian-depth-records/
+historical	NLT	Tanya Streeter	160	206	209.34	1.62	white		https://www.guinnessworldrecords.com/world-records/freediving-no-limit-%28women%29
+historical	NLT	Loïc Leferme	162	216	211.96	-1.87	white		https://www.deeperblue.com/loic-leferme-achieves-162m-in-no-limits/

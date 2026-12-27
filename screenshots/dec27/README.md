@@ -4,6 +4,7 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Race and relaxed returns](discipline) | The same line at 1×, two stroke rhythms, sprint timing and the cases that still miss. |
 | [Live white cards and display timing](display) | Two touch sessions on the public build and a separate five-rate motion experiment. |
 | [Turning short of the tag](early-turn) | A local experiment removed a sudden jump but introduced new crossings. |
 | [Left wrist at TODI](wrist) | Compare the open palm, then check how the projected hand clears the stopper in replay. |
