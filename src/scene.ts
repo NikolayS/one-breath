@@ -1,4 +1,5 @@
 import { signedCopy } from './address.ts'
+import { lightGraphics, openCanvas, retiredCanvas, retireCanvas } from './graphics.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
 import { WarmUp, shareInstanced, shareLayout } from './warm-up.ts'
@@ -123,13 +124,14 @@ let renderer
 export function sharedRenderer() {
   // Every view reuses one context. After the browser drops it, start afresh
   // so Retry and the gear views don't inherit a dead canvas.
-  if (renderer?.getContext().isContextLost()) {
+  if (renderer && (renderer.getContext().isContextLost() || retiredCanvas(renderer.domElement))) {
+    retireCanvas(renderer.domElement)
     renderer.dispose()
     renderer.domElement.remove()
     renderer = null
   }
   if (!renderer) {
-    renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
+    renderer = new T.WebGLRenderer({ ...openCanvas(), alpha: false })
     // The dive shaders already write display RGB. Match Three's render
     // target transfer so stepping off the split view doesn't invalidate
     // every program. The browser drawing buffer remains sRGB.
@@ -649,11 +651,11 @@ export class DiveScene {
     this.host = host
     // Replays share the same host but have no live instruments.
     this.instruments = !!host.querySelector?.('#hud')
-    this.low = state.quality === 'Low'
+    this.renderer = sharedRenderer()
+    this.low = lightGraphics() || state.quality === 'Low'
     const live = !previous && host.id === 'game'
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(52, 1, 0.022, 160)
-    this.renderer = sharedRenderer()
     if (!previous) host.prepend(renderer.domElement)
     this.sea = new Sea(this.scene, dive.site)
     this.sea.u.closeUp.value = Number(!this.low)
@@ -749,7 +751,7 @@ export class DiveScene {
     shareLayout(this.scene)
     this.resize()
     this.render(0, true)
-    if (live && state.quality !== 'High') rehearse(this)
+    if (live && state.quality !== 'High' && !lightGraphics()) rehearse(this)
   }
   // Get the driver ready without holding up the page. False if the player has
   // left in the meantime.

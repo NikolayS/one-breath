@@ -7,6 +7,9 @@ import { communities } from '../src/communities.ts'
 import { slots } from '../src/equipment.ts'
 import { records } from '../src/records.ts'
 import { resultId, seriesId } from '../src/progression.ts'
+for (const option of [undefined, 'buoy', '2d']) {
+  assert.deepEqual(route(address('first-dive', option), 0, sites), { page: 'first-dive', option })
+}
 for (const r of records) {
   for (const option of [resultId(r), seriesId(r)])
     assert.deepEqual(route(address('progress', option), 0, sites), { page: 'progress', option })

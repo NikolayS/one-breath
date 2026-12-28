@@ -61,6 +61,7 @@ const cases: Case[] = [
   ...engines.flatMap(engine => [
     { name: 'audio-return ' + engine, engine, command: ['qa/audio-return.ts', engine], passes: 4 },
     { name: 'first link ' + engine, engine, command: ['qa/first-link.ts', here, engine], passes: 3 },
+    { name: 'guided dive ' + engine, engine, command: ['qa/welcome.ts', engine], passes: 4 },
     { name: 'two-thumbs ' + engine, engine, command: ['qa/two-thumbs.ts', engine], passes: 9 },
   ]),
   { name: 'webgl-loss', engine: 'chromium', command: ['qa/webgl-loss.ts', here], passes: 6 },

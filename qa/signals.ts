@@ -11,7 +11,7 @@ const app = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const line = app.match(/^  if \(a === 'signal'(.*)$/m)?.[1]
 assert(line, 'The signal action')
 // The judges' clock runs in real time at every game speed.
-const act = new Function('dive', 'b', 'simRate', 'early', 'if (true' + line.replace(/\bstraySignal\(/g, 'early('))
+const act = new Function('dive', 'b', 'simRate', 'early', 'guidedRun', 'if (true' + line.replace(/\bstraySignal\(/g, 'early('))
 const press = (dive: Dive, step: number, simRate = 1) => act(dive, String(step), simRate, decks.straySignal)
 function surfaced(code: string, system: string, clip = false) {
   const d = new Dive({ code, target: code === 'STA' ? 30 : code === 'DYN' ? 25 : 10, site: sites[code === 'DYN' || code === 'STA' ? 4 : 0], system, training: trainingProfile(),

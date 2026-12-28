@@ -1,3 +1,5 @@
+import { lightGraphics } from './graphics.ts'
+
 // Frame timing uses the render clock. Simulation rate, replay speed and
 // screen refresh rate never enter the numerator. A pause starts a new sample.
 export class FrameWindow {
@@ -57,6 +59,8 @@ export class FrameBudget {
     }
   }
   density(width, height, mode, ratio) {
+    // A fixed lower bound of 0.4 still allocates 5 MP on an 8K screen.
+    if (lightGraphics()) return Math.min(.86, ratio, Math.sqrt(820000 / (width * height))) * this.scale
     const maxPixels = mode === 'High' ? 4700000 : mode === 'Low' ? 820000 : 2250000
     const ceiling = mode === 'High' ? 2 : mode === 'Low' ? 0.86 : 1.4
     return Math.max(0.4, Math.min(ceiling, ratio, Math.sqrt(maxPixels / (width * height))) * this.scale)

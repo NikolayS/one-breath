@@ -5921,3 +5921,135 @@ header nav [data-do="shop"].active:after { content:none }
 .progressControls .buttons button { min-width:0; padding-inline:8px }
 #backupNote:empty { display:none }
 #recoveryPage { display:grid; place-items:center; color:inherit; text-decoration:none }
+
+/* The first ten metres. Returning players and shared site links keep the regular menu. */
+#welcome, .firstVisit #menu, .firstVisit #world { display: none }
+.firstVisit:not(.openingLink) #welcome {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  padding: max(env(safe-area-inset-top), 4vh) max(5.4vw, env(safe-area-inset-right)) max(4vh, env(safe-area-inset-bottom)) max(5.4vw, env(safe-area-inset-left));
+  overflow: auto;
+  background:
+    linear-gradient(90deg, #001022eb, #00172ab8 23%, transparent 66%),
+    linear-gradient(0deg, #00162880, transparent 35%, transparent 78%, #03131f70),
+    url(assets/deans.webp) center / cover;
+}
+.introBar, .introLogo, .introPlace { display: flex; align-items: center }
+.introBar { justify-content: space-between }
+.introBar button { font-size: clamp(13px,1.15vw,17px); min-height: 44px; text-shadow: 0 1px 5px #002032 }
+.introLogo {
+  gap: 11px; font-size: clamp(13px,1.12vw,17px);
+  text-transform: uppercase; letter-spacing: .16em; font-weight: 800; line-height: 1.1;
+}
+.introLogo img { width: clamp(33px,3.1vw,47px) }
+#welcome svg {
+  width: 1.15em; height: 1.15em; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.introCopy { margin: auto 0 auto 1.6vw; padding: 18px 0 5vh }
+.introPlace {
+  gap: 9px; color: var(--aqua); font-size: clamp(12px,1.03vw,16px);
+  font-weight: 800; letter-spacing: .145em; text-transform: uppercase;
+}
+#welcome h1 {
+  margin: 3vh 0; font-size: clamp(48px,min(7.5vw,13vh),130px);
+  line-height: .99; font-weight: 800; letter-spacing: -.066em;
+}
+#welcome h1 span { color: var(--aqua) }
+#welcome p {
+  color: #ddecf5; font-weight: 550; font-size: clamp(17px,1.57vw,24px);
+  line-height: 1.48; margin: 0; letter-spacing: -.015em;
+}
+#welcome .primary {
+  display: inline-flex; gap: 16px; padding: 0 1.65em; margin-top: 4.7vh;
+  height: clamp(52px,8.3vh,74px); border-radius: 13px; font-size: clamp(16px,1.36vw,22px); font-weight: 800;
+}
+@media (max-aspect-ratio: 9/8) {
+  .firstVisit:not(.openingLink) #welcome {
+    background: linear-gradient(0deg,#001325 31%,#00182dbf 44%,#00182d18 67%,transparent 77%,#00182dab),
+      url(assets/deans.webp) 52% top / auto 69% no-repeat #001325;
+  }
+  .introCopy { margin: auto 0 0; padding: 18px 0 2vh }
+  #welcome h1 { font-size: clamp(42px,min(13vw,9vh),85px); margin: 2vh 0 2.5vh }
+  #welcome .primary { margin-top: 3.5vh }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #welcome p { font-size: clamp(16px,4.5vw,19px) }
+  .introPlace { font-size: 11px; letter-spacing: .12em }
+  #welcome .primary { width: 100% }
+}
+@media (max-aspect-ratio: 9/8) and (max-height: 680px) {
+  .firstVisit:not(.openingLink) #welcome {
+    background: linear-gradient(0deg,#001325 40%,#00182d99 51%,transparent 73%,#00182dab),
+      url(assets/deans.webp) 52% top / auto 60% no-repeat #001325;
+  }
+  .introCopy { padding-bottom: 0 }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  #welcome h1 { margin: 9px 0; font-size: clamp(32px,11vh,48px) }
+  #welcome p { font-size: 14px }
+  #welcome .primary { height: 45px; margin-top: 14px }
+  .introCopy { padding: 6px 0 }
+  .introPlace { font-size: 10px }
+}
+
+/* Keep the goal, reserve, turn, warnings and exit available throughout. */
+#hud.guided .diveHead .tools > :not([data-do="pause"], [data-do="audioGame"]),
+#hud.guided :is(#prepState,#heart,#lungs,#strain,#burn,.speedRow,#waterReadout,#airReadout,#paceInfo,#costRate,#glideMeter,#ruler,#secondaryGauge,#rest,#snorkel,#detach,#eq),
+#hud.guided .signalButtons button:not(.alert) { display: none !important }
+#hud.guided #vitals:has(#nextReserve[hidden]) { display: none }
+#hud.guided.ready #trainer b { display: block }
+#hud.guided .signalButtons button.alert { min-width: min(230px,80vw) }
+.guideExit { display: block; margin-top: 18px; width: fit-content; font-weight: 700 }
+.graphicsReport { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 14px; color: var(--muted); font-size: 14px }
+.graphicsReport summary { cursor: pointer }
+.graphicsReport p { font-size: inherit; margin: 10px 0 0; overflow-wrap: anywhere }
+.welcomeResult .readings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.welcomeResult { padding-bottom: var(--inset) }
+.graphicsAlternatives { margin-top: 10px }
+.graphicsAlternatives button { min-height: 46px }
+#sheet .modal:has(.graphicsReport) > .primary, .graphicsAlternatives button { width: 100% }
+#sheet .modal:has(.graphicsReport) > p { margin-bottom: 18px }
+.instrumentDive {
+  pointer-events: none; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 54% 0%, #54ecff52, transparent 60%),
+    repeating-conic-gradient(from 156deg at 52% -20%, transparent 0deg, #6bd2ee09 7deg, transparent 12deg),
+    linear-gradient(#087895, #003459 54%, #000f24);
+}
+.instrumentDive .depthLine {
+  position: absolute; width: 2px; left: 50%; top: 22%; bottom: max(33%, 180px);
+  background: repeating-linear-gradient(#f1faffb5 0 14px, #61f5e288 14px 21px);
+  color: #e9faff; font-size: 14px; font-weight: 750; text-shadow: 0 1px 5px #001f36;
+}
+.depthMark, .waterMark, .depthPin, .floatRing, .goalTag {
+  position: absolute; display: flex; align-items: center; white-space: nowrap;
+  left: 0; transform: translateY(-50%); font-style: normal;
+}
+.depthMark { font-size: 12px; font-weight: 600; gap: 10px; color: #d9f6ffb8 }
+.depthMark::before { content: ''; height: 1px; width: 27px; background: #addaf880 }
+.depthMark:empty::before { width: 8px }
+.waterMark { left: 48px }
+.floatRing { left: -34px; width: 70px; height: 11px; border-radius: 20px; background: #ff8238; box-shadow: 0 -4px 9px #ff883440 }
+.floatRing::after { content: ''; position: absolute; left: -30vw; width: 60vw; height: 1px; top: 5px; background: linear-gradient(90deg, transparent, #fff9, transparent) }
+.goalTag { top: 100%; left: 45px; color: #ffdf89 }
+.goalTag::before { content: ''; width: 60px; height: 6px; border-radius: 3px; position: absolute; left: -74px; background: currentColor }
+.goalTag.taken { color: var(--aqua) }
+.depthPin {
+  width: 30px; height: 30px; border-radius: 50%; justify-content: center; left: -14px;
+  background: #002c42; border: 2px solid var(--aqua); box-shadow: 0 0 0 5px #61f5e233, 0 0 30px #61f5e266
+}
+.depthPin svg { width: 20px; height: 20px; fill: var(--aqua) }
+.depthPin.returning svg { transform: rotate(180deg) }
+.instrumentDive.recovered .depthLine { bottom: 56% }
+@media (orientation: portrait) {
+  .instrumentDive .depthLine { top: 32%; left: 44%; bottom: max(30%, 180px) }
+  .instrumentDive.recovered .depthLine { bottom: 58% }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .instrumentDive .depthLine { top: 23%; bottom: 46%; left: 44% }
+  .depthMark { font-size: 10px }
+  .instrumentDive.recovered .depthLine { display: none }
+}

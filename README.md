@@ -22,7 +22,13 @@
 
 ## 🫧 Your first 10 metres
 
-[Meet your safety diver at Dean’s Blue Hole](https://freediver.dev/#surface-0?code=CWTB&target=10). The goal is to bring back a tag and earn a white card from the judges.
+[Start the guided dive at Dean’s Blue Hole](https://freediver.dev/#first-dive). Follow the line to 10 m, bring back the tag and complete the surface signals. Your diver equalizes automatically during the lesson. Breathe normally while playing.
+
+If your browser can’t open 3D, [play the lesson on a depth gauge](https://freediver.dev/#first-dive/2d). It uses the same dive physics, timing and judges. Both versions save the result to your logbook.
+
+### Full simulator
+
+[Meet your safety diver at the buoy](https://freediver.dev/#surface-0?code=CWTB&target=10) to use the regular controls. The full simulator also opens directly for returning players.
 
 [![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](https://freediver.dev/screenshots/readme/deans-blue-hole.jpg)](https://freediver.dev/#surface-0?code=CWTB&target=10)
 

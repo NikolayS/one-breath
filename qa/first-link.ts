@@ -53,6 +53,8 @@ try {
     } else {
       assert(await page.locator('link[rel="preload"][href$="deans.webp"]').count())
       assert(seen.has('deans.webp'))
+      await page.locator('#welcome [data-do="guided"]').waitFor()
+      await page.locator('#welcome [data-do="simulator"]').tap()
     }
     await page.locator('#home [data-do="start"]').waitFor()
     const name = await page.locator('#name').innerText()
@@ -60,6 +62,15 @@ try {
     assert((await page.locator('#destinations .thumb').count()) >= 5)
     await page.waitForFunction(() => document.documentElement.classList.contains('openingLink') === false)
     if (!hash) {
+      // A failed home download must also offer Retry and must never show
+      // the inactive advanced menu before the profile has been read.
+      offline = true
+      await page.goto(start + '&first=1')
+      await page.locator('#retryLink').waitFor()
+      assert(!await page.locator('#menu').isVisible())
+      offline = false
+      await page.locator('#retryLink').tap()
+      await page.locator('#hero [data-do="start"]').waitFor()
       // A bad link must leave the normal home controls reachable.
       await page.goto(start + '&invalid=1#surface-99999')
       await page.locator('#home [data-do="start"]').waitFor()

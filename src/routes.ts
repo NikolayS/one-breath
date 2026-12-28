@@ -208,6 +208,7 @@ export function address(page, option) {
   if (page === 'technique') return '#technique/' + option.toLowerCase().replace('×', 'x')
   if (page === 'athlete' || page === 'gear' || page === 'progress') return '#' + page + '/' + option
   if (page === 'home') return '#site-' + option
+  if (page === 'first-dive') return '#first-dive' + (option === 'buoy' || option === '2d' ? '/' + option : '')
   if (venues.includes(page)) return '#' + page + '-' + option
   if (singles.includes(page)) return '#' + page
   const key = page === 'log' ? 'logbook' : page
@@ -226,6 +227,8 @@ export function withGoal(hash: string, sites, goal: (code: string, site) => numb
 }
 export function route(hash, current, sites) {
   if (!hash || hash === '#' || hash === '#home') return { page: 'home' }
+  if (hash === '#first-dive' || hash === '#first-dive/buoy' || hash === '#first-dive/2d')
+    return { page: 'first-dive', option: hash.split('/')[1] }
   const [base, ...tail] = hash.slice(1).split('?')
   const key = base.toLowerCase()
   if (tail.length) {

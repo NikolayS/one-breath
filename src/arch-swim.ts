@@ -5,6 +5,7 @@ import { signedCopy } from './address.ts'
 import { V, Sea } from './ocean.ts'
 import { Athlete } from './diver.ts'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.ts'
+import { lightGraphics } from './graphics.ts'
 import { archReef, section, archSpan } from './arch.ts'
 import { sceneryView } from './visibility.ts'
 import { ArchLens } from './arch-optics.ts'
@@ -189,13 +190,13 @@ export class ArchView {
     this.host = host
     this.state = state
     this.style = style
-    this.low = state.quality === 'Low'
+    this.renderer = sharedRenderer()
+    this.low = lightGraphics() || state.quality === 'Low'
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(55, 1, 0.035, 160)
     this.dive = { site: sites[1] }
     this.sea = new Sea(this.scene, this.dive.site)
     this.sea.u.dusk.value = state.lighting === 'Dusk' ? 0.37 : state.lighting === 'Low light' ? 0.57 : 0
-    this.renderer = sharedRenderer()
     this.lens = new ArchLens(this.low)
     const canvas = this.renderer.domElement
     host.prepend(canvas)

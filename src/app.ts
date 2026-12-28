@@ -1,4 +1,6 @@
 import { siteName, homepage } from './address.ts'
+import { graphicsDetails, lightGraphics } from './graphics.ts'
+import { InstrumentDive } from './instrument-dive.ts'
 import { lungSize, litres, urgeLabel } from './breath.ts'
 import { payShare, settleTraining, fitness } from './training.ts'
 import { bindProfile, profileChart, reserveBreakdown } from './dive-profile.ts'
@@ -139,6 +141,20 @@ let screen = 'home',
 const saved = new SharedSave(state, opened, () => localStorage)
 const unfinished = new Unfinished(() => sessionStorage), left = unfinished.take()
 if (left) state.logs.unshift(left)
+// Leave old saves and direct links alone. Defer the first write until the
+// player chooses a path, so refreshing an untouched welcome still works.
+let welcoming = opened == null && !left && !location.hash
+let guidedRun = false
+let chart: InstrumentDive | null = null
+function welcome(active: boolean) {
+  welcoming = active
+  document.documentElement.classList.toggle('firstVisit', active)
+}
+function beginLesson(instruments = false) {
+  welcome(false)
+  Object.assign(state, { site: 0, target: 10, code: 'CWTB', mode: 'Training', tour: -1, lighting: 'Daylight', system: 'AIDA' })
+  return start(false, false, true, instruments)
+}
 const savingPaused = () => {
   try {
     return !!heldSave && localStorage.getItem(key) === heldSave
@@ -1221,6 +1237,14 @@ function conditions(id) {
 }
 function action(raw) {
   const [a, b] = raw.split('.')
+  if (a === 'guided') return beginLesson()
+  if (a === 'instruments') return beginLesson(true)
+  if (a === 'simulator') {
+    welcome(false)
+    menuView()
+    $('#hero [data-do="start"]').focus({ preventScroll: true })
+    return
+  }
   if (a === 'conditions') return conditions(b === undefined ? state.site : +b)
   if (a === 'close') {
     if (modal === 'conditions' && exitWeather) return exitWeather()
@@ -1397,7 +1421,8 @@ hydrate()
 $('.logo span').insertAdjacentHTML('beforeend', '<small style="display:block;margin-top:2px;font-size:11px;font-weight:600;line-height:1.1;' +
   'letter-spacing:.02em;text-transform:none;text-align:left;color:var(--muted)">' + siteName + '</small>')
 soundUI()
-menuView()
+menuView(!welcoming)
+welcome(welcoming)
 floaters()
 
 const views = ['Track', 'Chase', 'First person', 'Broadcast']
@@ -1406,6 +1431,7 @@ function help() {
   show(
     'help',
     'How to play',
+    '<a class="secondary full" href="#first-dive">Try the guided 10 m dive</a>' +
     howToPlay(touchHints.matches, btn, icon('camera', 17)) +
       '<div class="buttons" style="margin:20px 0 14px">' +
       btn('start', icon('play', 20) + 'Start dive', 'primary full') +
@@ -1432,7 +1458,21 @@ let frame = 0,
   focusBindings
 const input = new SwimInput()
 const evenClock = new EvenClock()
-const retryButton = '<button class="primary" id="retryView">Retry</button>'
+const retryButton = (lost = false) => '<button class="primary" id="retryView">' +
+  (lost ? 'Retry with lighter graphics' : 'Retry') + '</button>'
+const guideExit = () => '<div class="graphicsAlternatives">' +
+  btn('instruments', 'Play 10 m in 2D', 'secondary') +
+  '<a class="guideExit" href="' + homepage + 'guide/" target="_blank" rel="noopener noreferrer">Browse the field guide ↗</a></div>'
+function viewIssue(err: Error, retry: string) {
+  const unavailable = /WebGL|browser stopped the 3D view/i.test(err.message)
+  const stopped = err.message === 'The browser stopped the 3D view.'
+  const message = unavailable
+    ? '<p>' + (stopped ? 'The 3D view stopped while loading.' : 'Your browser couldn’t start WebGL 2, even with lighter graphics.') +
+      ' You can still play the guided dive using a depth gauge.</p>'
+    : '<p>The view didn’t finish loading. Please try again.</p><p class="sub">' + esc(err.message) + '</p>'
+  show('compat', '3D view unavailable', message + retry +
+    (unavailable ? guideExit() + graphicsDetails(stopped) : ''))
+}
 function onRetry(reopen: () => void) {
   $('#retryView').onclick = () => {
     close()
@@ -1441,19 +1481,19 @@ function onRetry(reopen: () => void) {
 }
 // A replay, the Arch or a free swim that could not open.
 function noView(err: Error, reopen: () => void) {
-  show('compat', '3D view unavailable',
-    '<p>Couldn’t open the 3D view. Check your connection and try again. It needs WebGL 2.</p><p class="sub">' + esc(err.message) + '</p>' + retryButton)
+  viewIssue(err, retryButton())
   onRetry(reopen)
 }
 // A phone can drop the WebGL context in the background or when memory is
 // low. The event doesn't bubble, so capture it for every view in the game.
 game.addEventListener('webglcontextlost', () => {
-  const lost = (retry) => show('compat', '3D view interrupted',
-    '<p>Your browser stopped the 3D view. This can happen when memory runs low. Your logbook and credits are safe.</p>' + retry)
+  const lost = (retry: string) => show('compat', '3D view interrupted',
+    '<p>Your browser stopped the 3D view. Your logbook and credits are safe.</p>' +
+    retry + guideExit() + graphicsDetails(true))
   if (reviewing) {
     const reopen = retryView
     if (stopBroadcast?.(false)) {
-      lost(reopen ? retryButton : '')
+      lost(reopen ? retryButton(true) : '')
       if (reopen) onRetry(reopen)
     }
     return
@@ -1471,9 +1511,9 @@ game.addEventListener('webglcontextlost', () => {
     save()
   }
   dive.intervalSaved = scoreSaved = true
-  const floating = !!dive.drift
+  const retry = guidedRun ? 'guided' : dive.drift ? 'retryFloat' : 'start'
   leave()
-  lost(btn(floating ? 'retryFloat' : 'start', 'Retry', 'primary'))
+  lost(btn(retry, 'Retry with lighter graphics', 'primary'))
 }, true)
 function setText(id, value) {
   const e = document.getElementById(id)
@@ -1659,11 +1699,13 @@ const steady = () => new Promise<void>(done => {
     done()
   })
 })
-async function start(floating = false, firstPerson = false) {
+async function start(floating = false, firstPerson = false, guided = false, instruments = false) {
   if (inplay) return
+  guidedRun = guided
   if (checkingPhone) deviceCheck = new DeviceCheck(performance.now())
   close()
-  if (floating) share('float', state.site)
+  if (guided) share('first-dive', instruments ? '2d' : 'buoy')
+  else if (floating) share('float', state.site)
   else shareBuoy(false, firstPerson || state.view === 2)
   activateAudio()
   inplay = true
@@ -1684,7 +1726,7 @@ async function start(floating = false, firstPerson = false) {
     training: state.training,
     mode: state.mode,
     system: state.system,
-    assist: state.assist,
+    assist: guided || state.assist,
   })
   dive.strokes = strokeControl(dive)
   // A second venue link can arrive while the scene modules are loading.
@@ -1699,10 +1741,10 @@ async function start(floating = false, firstPerson = false) {
   // screen, and again with their first numbers before that goes away.
   const cover = game.querySelector('.loading')
   cover.style.zIndex = '9'
-  simRate = state.rate
+  simRate = guided ? 1 : state.rate
   game.insertAdjacentHTML(
     'afterbegin',
-    '<div class="shade"></div><div id="hud">' +
+    '<div class="shade"></div><div id="hud"' + (guided ? ' class="guided"' : '') + '>' +
       '<div class="diveHead"><div class="row"><img src="' +
       asset('assets/mark.svg') +
       '" width="38" alt="One Breath"><div><strong>' +
@@ -1765,9 +1807,9 @@ async function start(floating = false, firstPerson = false) {
     const [{ DiveScene, sharedRenderer }, { Film }] = await Promise.all([import('./scene.ts'), import('./film.ts')])
     if (session !== dive) return
     // Opening the driver takes long once the browser is painting.
-    sharedRenderer()
+    if (!instruments) sharedRenderer()
     film = new Film()
-    film.track.learning = () => learning(state)
+    film.track.learning = () => guided || learning(state)
     if (dive.pool && !dive.sta && state.race !== 'Solo') {
       const { Race } = await import('./race.ts')
       if (session !== dive) return
@@ -1783,28 +1825,25 @@ async function start(floating = false, firstPerson = false) {
     hud.style.visibility = 'hidden'
     // A shared viewpoint is local to this attempt. Only an explicit
     // camera change should replace the player's preferred view.
-    const next = new DiveScene(game, dive, firstPerson ? { ...state, view: 2 } : state)
-    if (!await next.prepare(() => session === dive)) {
-      // Another view may already own the canvas.
-      next.opening = false
-      next.dispose(true)
-      return
+    if (instruments) {
+      chart = new InstrumentDive(game, dive)
+    } else {
+      const next = new DiveScene(game, dive, guided ? { ...state, view: 0 } : firstPerson ? { ...state, view: 2 } : state)
+      if (!await next.prepare(() => session === dive)) {
+        // Another view may already own the canvas.
+        next.opening = false
+        next.dispose(true)
+        return
+      }
+      scene = next
+      if (firstPerson && state.view !== 2) scene.outsideView = state.view
+      if (state.motion && scene.state.view === 0) scene.arrivalTime = 0
     }
-    scene = next
-    if (firstPerson && state.view !== 2) scene.outsideView = state.view
-    if (state.motion && scene.state.view === 0) scene.arrivalTime = 0
   } catch (err) {
     if (session !== dive) return
     console.error(err)
     leave()
-    show(
-      'compat',
-      '3D view unavailable',
-      '<p>Couldn’t load the dive. Check your connection and try again. This view needs WebGL 2.</p><p class="sub">' +
-        esc(err.message) +
-        '</p>' +
-        btn(floating === true ? 'retryFloat' : 'start', 'Retry', 'primary'),
-    )
+    viewIssue(err, btn(guided ? 'guided' : floating === true ? 'retryFloat' : 'start', 'Retry', 'primary'))
     return
   }
   hud.style.visibility = ''
@@ -1812,7 +1851,7 @@ async function start(floating = false, firstPerson = false) {
   soundUI()
   const thrust = $('#thrust')
   input.bind(thrust, {
-    enabled: () => !paused && !dive.finished && !dive.drift?.returning && !scene.framing && deck(dive)?.kick !== false,
+    enabled: () => !paused && !dive.finished && !dive.drift?.returning && !scene?.framing && deck(dive)?.kick !== false,
     press: powerDown,
     release: releasePointer,
     steer(dx) {
@@ -1823,7 +1862,7 @@ async function start(floating = false, firstPerson = false) {
       if (thrust.dataset.steer !== direction) thrust.dataset.steer = direction
     },
   })
-  bindDiveView()
+  if (scene) bindDiveView()
   if (floating === true) freeSwim()
   frame = requestAnimationFrame(loop)
   focusBindings = new AbortController()
@@ -1841,6 +1880,7 @@ async function start(floating = false, firstPerson = false) {
   })
   await steady()
   cover.remove()
+  if (session === dive && !chart && lightGraphics()) notify('Lighter graphics active until reload')
 }
 function bindDiveView() {
   onAir = broadcastDisplay(scene)
@@ -1964,13 +2004,14 @@ function resultRecovery() {
 }
 
 function loop(ts) {
-  if (!inplay || paused || !scene) return
+  const display = scene ?? chart
+  if (!inplay || paused || !display) return
   // Exit, rescue and signal animations can render and return early.
   deviceCheck?.observe(ts, dive, !!dive.drift, state.sound && !silentPreview, playback.waiting, playback.clockTime)
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
     dt = Math.min(0.16, elapsed)
   lastFrame = ts
-  if (dive.phase === 'ready' && !scene.framing) {
+  if (dive.phase === 'ready' && !scene?.framing) {
     advanceRest(dive, dt)
     prepareDiver(dive, dt)
     breathe(dive, dt)
@@ -1996,9 +2037,9 @@ function loop(ts) {
   const entry = !dive.finished && shot > 0
   // Start lining up the judging view while there is still time to
   // travel a short arc. Waiting until the lift whips the camera around.
-  if ((dive.phase === 'count' && scene.state.view !== 0) || (returning && dive.phase !== 'protocol')) {
+  if (scene && ((dive.phase === 'count' && scene.state.view !== 0) || (returning && dive.phase !== 'protocol'))) {
     if (!dive.finished) scene.recenter(dt, returning)
-  } else cameraControls.settleGaze(dt)
+  } else cameraControls?.settleGaze(dt)
   const ramp = !dive.pool && !dive.up && !dive.sled ? smooth((dive.t-3.35)/1.6) : 1
   const pace = atSurface || entry ? 1 : 1+(simRate-1)*ramp
   // Accept an early Surface during the jump. Finish entering the water
@@ -2009,7 +2050,7 @@ function loop(ts) {
     dive.exitBlend = smooth(dive.emerging / 0.95)
     if (dive.exitBlend < 1) {
       $('#trainer').textContent = 'Surfacing'
-      scene.render(dt)
+      display.render(dt)
       frame = requestAnimationFrame(loop)
       return
     }
@@ -2035,7 +2076,7 @@ function loop(ts) {
         $('#trainer').textContent = lastPrompt = caption
         if (speak && state.sound) playback.mixer?.confirm()
       }
-      scene.render(dt)
+      display.render(dt)
       frame = requestAnimationFrame(loop)
       return
     }
@@ -2073,36 +2114,36 @@ function loop(ts) {
   if (dive.blackout || dive.intervention) {
     if (dive.rescueAt == null) {
       dive.rescueAt=ts
-      scene.rescue = new Rescue(dive)
+      display.rescue = new Rescue(dive)
       powerUp()
       playback.mute()
       $('#hud').hidden=true
       const message = dive.blackout ? 'Blackout' : 'Dive stopped'
-      const response = scene.rescue.onBlock ? 'The attempt ends on the starting block.' :
+      const response = display.rescue.onBlock ? 'The attempt ends on the starting block.' :
         'The safety diver brings ' + (dive.sta || dive.pool ? 'your diver to the air' : 'your diver up') + '.'
       game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>' +
         message + '</b><span>' + response + '</span></div></div>')
     }
-    scene.rescue.step(dt)
-    if (!scene.rescue.done) {
-      scene.render(dt)
+    display.rescue.step(dt)
+    if (!display.rescue.done) {
+      display.render(dt)
       frame=requestAnimationFrame(loop)
       return
     }
     if(!scoreSaved) recordDive()
     return
   }
-  if (!scene.framing) beatPhase(dive, dt)
+  if (!scene?.framing) beatPhase(dive, dt)
   if (state.sound) {
     const mixer = playback.mixer
     for (const evt of dive.events) mixer?.cue(evt)
-    mixer?.update(dive, state.alarm ?? 10, scene.time)
+    mixer?.update(dive, state.alarm ?? 10, display.time)
   }
   dive.events.length = 0
   // Freeze the water, shoulder motion and light as well as the swim
   // path. A photograph should match the instant the player framed.
-  evenClock.draw(dive, acc, () => scene.render(scene.framing && dive.drift ? 0 : dt))
-  onAir()
+  evenClock.draw(dive, acc, () => display.render(scene?.framing && dive.drift ? 0 : dt))
+  onAir?.()
   if (!dive.drift) film.take(dive, dive.cycle, scene)
   if (dive.finished) {
     if (!scoreSaved) recordDive()
@@ -2112,7 +2153,7 @@ function loop(ts) {
   // The camera and mesh follow the display clock. The instruments can skip a
   // redundant repaint on fast displays. Never delay a phase or judge input.
   if (dive.phase === 'ready') {
-    const stamp = Math.floor(scene.time * (dive.drift ? 8 : 1)) + '/' + simRate + '/' + touchHints.matches
+    const stamp = Math.floor(display.time * (dive.drift ? 8 : 1)) + '/' + simRate + '/' + touchHints.matches
     if (stamp !== hudPrep) {
       drawHud()
       hudPrep = stamp
@@ -2160,8 +2201,8 @@ function platePivot(d: Dive) {
   return d.up && d.tag && !d.sled && turnAge(d) < 1.68 && !d.sinking && !d.atBottomStop
 }
 function drawVitals(d) {
-  showExposure(game.querySelector('.shade'), d, scene.state.view, state.motion)
-  const breaths = breathingRate(d, scene.time)
+  showExposure(game.querySelector('.shade'), d, scene?.state.view ?? 0, state.motion)
+  const breaths = breathingRate(d, (scene ?? chart).time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')
   $('#inhaleVolume').toggleAttribute('hidden', d.phase !== 'count')
@@ -2412,9 +2453,9 @@ function drawHud() {
     hint = ''
   if (ready) {
     const counter = $('#prepState time'),
-      elapsed = clock(scene.time)
+      elapsed = clock((scene ?? chart).time)
     setText('prepLabel', d.blockStart && !away ? 'On the block' : 'Surface preparation')
-    setText('firstLabel', scene.state.view === 2 ? views[scene.outsideView] + ' camera' : 'First person')
+    setText('firstLabel', scene?.state.view === 2 ? views[scene.outsideView] + ' camera' : 'First person')
     if (counter.textContent !== elapsed) counter.textContent = elapsed
     title = e.name + ' · ' + pretty(d.code, d.target)
     hint = sta
@@ -2701,15 +2742,19 @@ function drawHud() {
   }
   // A new player gets one line at a time instead, until it works out once.
   const rested = !ready || d.energy >= needed
-  const coach = !away && !d.snorkeling && rested && learning(state) ? lesson(d, touchHints.matches) : null
+  const coach = !away && !d.snorkeling && rested && (guidedRun || learning(state)) ? lesson(d, touchHints.matches) : null
   if (coach) {
     title = coach.title
     hint = coach.hint
   }
   if (d.up && !away) ({ title, hint } = advice.hold(d, { title, hint }, performance.now(),
     title === d.stopLabel || /^(Sinking|Low reserve|Ascent stalled)/.test(title)))
-  const skip = coach && !protocol ? ' ' + btn('skipLesson', 'Skip tips', 'lessonSkip') : ''
-  const edit = ready && !away?.returning && !d.changing
+  if (guidedRun && ready && coach) {
+    title = 'Your diver is ready at the buoy.'
+    hint = 'Breathe normally. Your diver will equalize automatically.'
+  }
+  const skip = coach && !protocol && !guidedRun ? ' ' + btn('skipLesson', 'Skip tips', 'lessonSkip') : ''
+  const edit = !guidedRun && ready && !away?.returning && !d.changing
   const planLabel = pool ? 'Dive & gear' : 'Depth & gear'
   const direct = edit && !pool && !away
   const codeLabel = direct && !d.sled ? '' : d.code + ' · '
@@ -2741,10 +2786,10 @@ function absFocus(d) {
   return Math.abs(d.focus - 0.5) < 0.19
 }
 function pause(value = true, background = false) {
-  if (!inplay || !scene || dive.finished || value === paused) return
+  if (!inplay || (!scene && !chart) || dive.finished || value === paused) return
   paused = value
   if (paused) deviceCheck?.suspend(background || document.hidden)
-  scene.budget.suspend()
+  scene?.budget.suspend()
   powerUp()
   cancelAnimationFrame(frame)
   if (paused) {
@@ -2764,10 +2809,10 @@ function pause(value = true, background = false) {
         btn('resume', icon('play', 18) + 'Resume', 'primary') +
         btn('restart', icon('rotate', 18) + 'Restart dive', 'secondary') +
         btn('end', 'Return to dive sites', 'secondary') +
-        (touchHints.matches ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
+        (touchHints.matches && !guidedRun ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
         audioControls() +
         (deviceCheck?.report() ?? '') +
-        quickHelp(touchHints.matches, dive) + safety +
+        (guidedRun ? '<p>Follow the line to 10 m. Take the tag and return to the surface. Your diver equalizes automatically for this lesson.</p>' : quickHelp(touchHints.matches, dive)) + safety +
         '</div>',
     )
     bindAudioControls()
@@ -2786,6 +2831,7 @@ function logAbandoned() {
   save()
 }
 function leave(switchingSite = false) {
+  guidedRun = false
   unfinished.drop()
   if (inplay && !scoreSaved && underWay(dive)) {
     if (dive.finished) recordDive()
@@ -2799,6 +2845,8 @@ function leave(switchingSite = false) {
   close()
   cameraControls?.close()
   cameraControls = onAir = null
+  chart?.dispose()
+  chart = null
   scene?.dispose()
   if (!switchingSite) returnToPage(['home', state.site])
   scene = null
@@ -2812,7 +2860,7 @@ function leave(switchingSite = false) {
   if (!switchingSite) menuView()
 }
 function gameAction(a, b?) {
-  if ((!scene || !dive) && modal !== 'results') return
+  if (((!scene && !chart) || !dive) && modal !== 'results') return
   if (a === 'pause') return pause()
   if (a === 'resume') return pause(false)
   if (a === 'airNow') {
@@ -2820,6 +2868,7 @@ function gameAction(a, b?) {
     return $('.broadcastSwitch').click()
   }
   if (a === 'end') return leave()
+  if (a === 'details' && modal === 'results') return showResult()
   if (a === 'restSwim') {
     leave()
     return exploration()
@@ -2834,8 +2883,10 @@ function gameAction(a, b?) {
     return start()
   }
   if (a === 'restart') {
+    const guided = guidedRun
+    const instruments = !!chart
     leave(true)
-    return start()
+    return start(false, false, guided, instruments)
   }
   if (a === 'next') {
     leave(true)
@@ -2879,7 +2930,7 @@ function gameAction(a, b?) {
     drawHud()
     return
   }
-  if (a === 'signal' && !straySignal(dive, +b, simRate)) dive.signal(+b)
+  if (a === 'signal' && (!guidedRun || +b === dive.protocol) && !straySignal(dive, +b, simRate)) dive.signal(+b)
   if (a === 'turn') turnDive()
   if (a === 'eq' && dive.pool && !dive.sta) surfaceNow()
   else if (a === 'eq' && (!dive.assist || dive.sta)) dive.equalize()
@@ -2906,11 +2957,12 @@ document.addEventListener('keydown', (e) => {
     if (k === 'Escape' && !sheet.open && screen !== 'home') menuView()
     if (k === 'Space' && !sheet.open && screen === 'home' && e.target === document.body && !e.repeat) {
       e.preventDefault()
+      if (welcoming) return void beginLesson()
       start()
     }
     return
   }
-  if (!scene || dive.finished || modal === 'surfacePlan' || dive.changing) return
+  if ((!scene && !chart) || dive.finished || modal === 'surfacePlan' || dive.changing) return
   if (k === 'Space' && (e.target as Element).matches?.('.planButton:focus-visible, .quickDepth button:focus-visible, .firstView:focus-visible')) return
   if (!paused && cameraControls?.key(e)) return
   if (k === 'KeyP' || k === 'Escape') {
@@ -2934,6 +2986,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (e.repeat) return
+  if (guidedRun && !['KeyT', 'KeyM', 'Digit1', 'Digit2', 'Digit3'].includes(k)) return
   if (k === 'KeyD' && !dive.drift) editAtSurface()
   if (k === 'KeyG' && dive.drift) gameAction('cruise')
   if (k === 'KeyE' && (!dive.pool || dive.sta)) gameAction('eq')
@@ -3072,12 +3125,27 @@ function recordDive() {
   state.logs.unshift(l)
   cupReward(state, l)
   save()
-  showResult()
+  if (guidedRun) showLessonResult()
+  else showResult()
+}
+function showLessonResult() {
+  const l = state.logs[0]
+  const success = l.card === 'white'
+  show('results', success ? 'First dive complete' : 'First dive · ' + l.card + ' card',
+    '<div class="stack welcomeResult">' +
+    label('Dean’s Blue Hole · Guided dive') +
+    '<p>' + (success ? 'You brought back the tag and completed the surface signals.' : tiredStart(l) + esc(l.reason)) + '</p>' +
+    '<div class="readings"><div><h3>' + pretty(l.code, l.result) + '</h3><small>Result</small></div>' +
+    '<div><h3>' + (splitClock(l) ?? clock(l.time)) + '</h3><small>Dive time</small></div>' +
+    '<div><h3>+' + n(l.credits) + '</h3><small>Credits</small></div></div>' +
+    '<p class="sub">Your diver is recovering. The full simulator lets you choose your depth, equipment and when to equalize.</p>' +
+    btn('end', 'Full simulator', 'primary full') +
+    btn('details', 'Dive details', 'secondary full') + '</div>', false, true)
 }
 function showResult() {
   const l = state.logs[0]
   const stage = state.tour >= 0 ? tour[state.tour] : null
-  const [go, label] = nextDive(l, !stage)
+  const [go, actionLabel] = nextDive(l, !stage)
   show(
     'results',
     upper(l.card) + ' card',
@@ -3086,7 +3154,7 @@ function showResult() {
       '<div class="resultButtons">' +
       (stage && l.card === 'white' && tour[stage.id + 1]
         ? btn('next.' + (stage.id + 1), 'Next stage', 'primary')
-        : btn(go, (go === 'restart' ? icon('rotate', 16) : '') + label, 'primary')) +
+        : btn(go, (go === 'restart' ? icon('rotate', 16) : '') + actionLabel, 'primary')) +
       (state.logs[0].film?.length ? btn('replay.0', icon('play', 16) + 'Replay', 'secondary') : '') +
       btn('end', 'Sites', 'secondary', 'aria-label="Dive sites"') +
       '</div>',
@@ -4769,6 +4837,11 @@ async function followLink() {
     if (inplay) leave(true)
     close()
     linksHistory.current = hash
+    welcome(page === 'first-dive')
+    if (page === 'first-dive') {
+      if (option) return beginLesson(option === '2d')
+      return menuView(false)
+    }
     if (page === 'home') return menuView()
     if (page === 'setup' && option) {
       config = option

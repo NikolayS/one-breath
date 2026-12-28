@@ -15,7 +15,7 @@ const app = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const block = app.match(/^  let title = '',\n    hint = ''[\s\S]*?(?=^  const skip = coach)/m)![0]
 const names = ['d', 'e', 'phase', 'pool', 'sta', 'wall', 'plate', 'ready', 'count', 'protocol', 'held', 'stroking', 'lift',
   'rising', 'turning', 'ears', 'eqWarn', 'highEffort', 'touchHints', 'simRate', 'platePivot', 'advice', 'performance',
-  'stopSwim', 'turnWarning', 'locked', 'gauge', 'cue', 'braced', 'level', 'away', 'turnAge', 'pretty', 'clock', 'snorkelLead', 'learning', 'state', 'pull']
+  'stopSwim', 'turnWarning', 'locked', 'gauge', 'cue', 'braced', 'level', 'away', 'turnAge', 'pretty', 'clock', 'snorkelLead', 'learning', 'state', 'pull', 'launching', 'guidedRun']
 const say = new Function(...names, new Bun.Transpiler({ loader: 'ts' }).transformSync(
   'function line() {' + block + '\nreturn { title, hint }}').replace(/^\s*function line\(\) \{/, '').replace(/\}\s*$/, ''))
 
@@ -42,7 +42,7 @@ function ascent(code: string, target: number, hand: Hand, rate = 1, mode = 'Trai
       !turning && lift > 0 && (d.lineReleased || d.drive < .18) && d.v < -.05, turning, false, false,
       d.fitness?.sustained > 0 && d.load > .72, { matches: touch }, rate, () => turning, advice, { now: () => real * 1000 },
       0, false, false, null, null, false, 0, null, turnAge, pretty, clock, snorkelLead, () => false, {},
-      control?.training && d.code === 'FIM' ? pullReadout(d, control) : undefined)
+      control?.training && d.code === 'FIM' ? pullReadout(d, control) : undefined, false, false)
     const last = lines.at(-1)
     if (last?.title === title && last.hint === hint) last.to = real
     else lines.push({ title, hint, from: real, to: real, d: d.d })

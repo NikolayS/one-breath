@@ -17,6 +17,7 @@ import { casinoPoint } from './casino-point.ts'
 import { animalAt, animalSize, reserves, wildlife } from './wildlife.ts'
 import { readPhoto, savePhoto } from './photos.ts'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.ts'
+import { lightGraphics } from './graphics.ts'
 import { clamp, mix, smooth } from './engine.ts'
 import { icon } from './icons.ts'
 import { sites } from './world.ts'
@@ -481,7 +482,8 @@ export class CameraReef {
     this.zone = zone
     this.host = host
     this.state = state
-    this.low = state.quality === 'Low'
+    this.renderer = sharedRenderer()
+    this.low = lightGraphics() || state.quality === 'Low'
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(61, 1, 0.035, 160)
     this.sight = new T.Raycaster()
@@ -490,7 +492,6 @@ export class CameraReef {
     if (park) this.dive.target = 10
     this.sea = new Sea(this.scene, park ? this.dive.site : { ...this.dive.site, water: 'open' })
     this.sea.u.dusk.value = state.lighting === 'Dusk' ? 0.37 : state.lighting === 'Low light' ? 0.57 : 0
-    this.renderer = sharedRenderer()
     host.prepend(this.renderer.domElement)
     this.renderer.domElement.ondblclick = null
     if (!park && !this.sea.shelf) this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
