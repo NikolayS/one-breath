@@ -132,6 +132,7 @@ try {
     await ready()
     if (mobile) assert.deepEqual((await calls()).slice(0,2), ['true/high-performance','false/default'])
     assert.equal(await page.locator('#hud .command button:visible').count(),1)
+    assert.match(await page.locator('#trainer').innerText(), mobile ? /Tap Equalize/ : /Press E/)
     await page.waitForTimeout(1250)
     await shot('surface')
     if (instruments) {
@@ -161,9 +162,30 @@ try {
     }
     if (mobile) await touch('touchStart',1,'#thrust')
     else await page.keyboard.down('Space')
-    await page.waitForTimeout(2350)
-    await shot('down')
-    await page.locator('#turn.alert').waitFor()
+    // Hold the kick throughout. An ignored prompt must actually stop the descent.
+    const eq = page.locator('#eq.alert')
+    let equalizations = 0
+    await page.locator('#secondaryGauge:visible').waitFor()
+    assert.equal(await page.locator('#eqLabel').innerText(), 'Equalize')
+    for (;;) {
+      await page.locator('#eq.alert, #turn.alert').first().waitFor({timeout:12000})
+      if (!await eq.isVisible()) break
+      if (!equalizations) {
+        assert.match(await page.locator('#trainer').innerText(), mobile ? /Tap Equalize/ : /Press E/)
+        await shot('down')
+        if (instruments) {
+          await page.locator('#trainer').filter({hasText:'Descent paused'}).waitFor({timeout:4000})
+          await shot('stopped')
+        }
+      }
+      if (mobile) {
+        await touch('touchStart',2,'#eq')
+        await touch('touchEnd',2,'#eq')
+      } else await page.keyboard.press('KeyE')
+      await eq.waitFor({state:'hidden',timeout:2000})
+      equalizations++
+    }
+    assert(equalizations >= 2, 'Reached the plate without repeated manual equalization')
     if (mobile) {
       await touch('touchStart',2,'#turn')
       await touch('touchEnd',2,'#turn')
@@ -186,6 +208,8 @@ try {
     const state = await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
     assert.equal(state.logs[0].card,'white')
     assert.equal(state.logs[0].result,10)
+    assert.equal(state.logs[0].assist,false)
+    assert.equal(state.logs[0].eq,equalizations)
     assert(!state.assist)
     assert.equal(state.quality,'Auto')
     assert.match(await page.locator('.diveResult').innerText(), /First dive complete/)
@@ -199,7 +223,7 @@ try {
     await page.locator('#hero [data-do=start]').waitFor()
     assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).logs.length,key),1)
     await context.close()
-    console.log('PASS · '+(instruments?'2D with WebGL disabled':'3D')+' · 10 m, automatic equalization, tag, positive glide, signals, white card, settings preserved')
+    console.log('PASS · '+(instruments?'2D with WebGL disabled':'3D')+' · 10 m, '+equalizations+' manual EQs, tag, positive glide, signals, white card, settings preserved')
   }
   assert.deepEqual(failures,[])
 } finally {

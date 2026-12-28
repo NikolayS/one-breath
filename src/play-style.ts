@@ -187,12 +187,11 @@ export const playStyle = `
 #sMoment i { font-style:normal; font-size:12px; font-weight:700; line-height:1; padding:6px 10px; border-radius:20px; color:#d6e8ee;
   background:linear-gradient(90deg, #1f7f7a var(--trust, 0%), #001827c4 var(--trust, 0%)) }
 #sMoment i.met { color:#03262c; background:var(--aqua) }
-/* The lesson has one surface action and two underwater controls. There is
-   no equalization button between them. Keep both in reach through the turn. */
-#game #hud#hud.guided:not(.drifting) .command {
-  display:flex; width:min(440px, 100vw - 28px); left:50%; justify-content:center;
-}
-#game #hud#hud.guided:not(.drifting) .command button { flex:1; max-width:250px }
+/* Centre the single start action. Keep the familiar three controls underwater. */
+#game #hud#hud.guided.ready:not(.drifting) .command { left:50%; justify-content:center }
+#game #hud#hud.guided.ready:not(.drifting) #thrust { flex:1; max-width:250px }
+#hud.guided #eq.alert { color:#281b02; background:#ffda80; border-color:#fff0bc }
+#hud.guided #eq.alert kbd { color:inherit; background:#281b0214; border-color:#281b0280 }
 #game #hud#hud.guided .resource::before { inset:-10px }
 `
 export function addPlayStyle(page: Document) {

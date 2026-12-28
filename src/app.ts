@@ -1726,7 +1726,8 @@ async function start(floating = false, firstPerson = false, guided = false, inst
     training: state.training,
     mode: state.mode,
     system: state.system,
-    assist: guided || state.assist,
+    // Teach manual EQ in the lesson without overwriting a saved training preference.
+    assist: !guided && state.assist,
   })
   dive.strokes = strokeControl(dive)
   // A second venue link can arrive while the scene modules are loading.
@@ -2334,8 +2335,8 @@ function drawHud() {
       if (marker.textContent !== sample.label) marker.textContent = sample.label
     }
   }
-  $('#secondaryGauge').toggleAttribute('hidden', protocol || ready || count || launching)
   const ears = phase === 'down' && !d.braking
+  $('#secondaryGauge').toggleAttribute('hidden', protocol || ready || count || launching || (guidedRun && !ears))
   const charge = $('#mouthfill')
   const locked = d.eqLocked
   $('#hud').classList.toggle('turnWarning', locked || turnWarning)
@@ -2448,7 +2449,7 @@ function drawHud() {
   turn.toggleAttribute('disabled', !usable?.turn)
   const surfaceWarning = turnWarning && pool && !sta
   eq.classList.toggle('alert', !eq.disabled && (surfaceWarning || (!turnWarning && !chargeNow && (eqWarn || d.check > 0))))
-  turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked || (turnWarning && !surfaceWarning))
+  turn.classList.toggle('alert', plate || (d.canQueueTag && !(guidedRun && eqWarn)) || wall || locked || (turnWarning && !surfaceWarning))
   let title = '',
     hint = ''
   if (ready) {
@@ -2750,8 +2751,12 @@ function drawHud() {
   if (d.up && !away) ({ title, hint } = advice.hold(d, { title, hint }, performance.now(),
     title === d.stopLabel || /^(Sinking|Low reserve|Ascent stalled)/.test(title)))
   if (guidedRun && ready && coach) {
-    title = 'Your diver is ready at the buoy.'
-    hint = 'Breathe normally. Your diver will equalize automatically.'
+    title = 'Dive to 10 m and bring back the tag.'
+    hint = touchHints.matches ? 'Tap Equalize when the gauge turns gold.' : 'Press E to equalize when the gauge turns gold.'
+  }
+  if (guidedRun && ears && eqWarn && !eqStop && !turnWarning && !locked) {
+    title = 'Equalize now'
+    hint = touchHints.matches ? 'Tap Equalize while holding Kick.' : 'Press E while holding Space.'
   }
   const skip = coach && !protocol && !guidedRun ? ' ' + btn('skipLesson', 'Skip tips', 'lessonSkip') : ''
   const edit = !guidedRun && ready && !away?.returning && !d.changing
@@ -2812,7 +2817,8 @@ function pause(value = true, background = false) {
         (touchHints.matches && !guidedRun ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
         audioControls() +
         (deviceCheck?.report() ?? '') +
-        (guidedRun ? '<p>Follow the line to 10 m. Take the tag and return to the surface. Your diver equalizes automatically for this lesson.</p>' : quickHelp(touchHints.matches, dive)) + safety +
+        (guidedRun ? '<p>Follow the line to 10 m. When the gauge turns gold, ' +
+          (touchHints.matches ? 'tap Equalize' : 'press E to equalize') + '. Take the tag and return to the surface.</p>' : quickHelp(touchHints.matches, dive)) + safety +
         '</div>',
     )
     bindAudioControls()
@@ -2986,7 +2992,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (e.repeat) return
-  if (guidedRun && !['KeyT', 'KeyM', 'Digit1', 'Digit2', 'Digit3'].includes(k)) return
+  if (guidedRun && !['KeyE', 'KeyT', 'KeyM', 'Digit1', 'Digit2', 'Digit3'].includes(k)) return
   if (k === 'KeyD' && !dive.drift) editAtSurface()
   if (k === 'KeyG' && dive.drift) gameAction('cruise')
   if (k === 'KeyE' && (!dive.pool || dive.sta)) gameAction('eq')
@@ -3138,7 +3144,7 @@ function showLessonResult() {
     '<div class="readings"><div><h3>' + pretty(l.code, l.result) + '</h3><small>Result</small></div>' +
     '<div><h3>' + (splitClock(l) ?? clock(l.time)) + '</h3><small>Dive time</small></div>' +
     '<div><h3>+' + n(l.credits) + '</h3><small>Credits</small></div></div>' +
-    '<p class="sub">Your diver is recovering. The full simulator lets you choose your depth, equipment and when to equalize.</p>' +
+    '<p class="sub">Your diver is recovering. In the full simulator you can choose your depth, discipline and gear.</p>' +
     btn('end', 'Full simulator', 'primary full') +
     btn('details', 'Dive details', 'secondary full') + '</div>', false, true)
 }

@@ -5997,7 +5997,7 @@ header nav [data-do="shop"].active:after { content:none }
 
 /* Keep the goal, reserve, turn, warnings and exit available throughout. */
 #hud.guided .diveHead .tools > :not([data-do="pause"], [data-do="audioGame"]),
-#hud.guided :is(#prepState,#heart,#lungs,#strain,#burn,.speedRow,#waterReadout,#airReadout,#paceInfo,#costRate,#glideMeter,#ruler,#secondaryGauge,#rest,#snorkel,#detach,#eq),
+#hud.guided :is(#prepState,#heart,#lungs,#strain,#burn,.speedRow,#waterReadout,#airReadout,#paceInfo,#costRate,#glideMeter,#ruler,#rest,#snorkel,#detach),
 #hud.guided .signalButtons button:not(.alert) { display: none !important }
 #hud.guided #vitals:has(#nextReserve[hidden]) { display: none }
 #hud.guided.ready #trainer b { display: block }

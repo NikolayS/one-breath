@@ -22,7 +22,7 @@
 
 ## 🫧 Your first 10 metres
 
-[Start the guided dive at Dean’s Blue Hole](https://freediver.dev/#first-dive). Follow the line to 10 m, bring back the tag and complete the surface signals. Your diver equalizes automatically during the lesson. Breathe normally while playing.
+[Start the guided dive at Dean’s Blue Hole](https://freediver.dev/#first-dive). Follow the line to 10 m. Each time the gauge turns gold, press **E** or tap **Equalize**. Bring back the tag and complete the surface signals. Breathe normally while playing.
 
 If your browser can’t open 3D, [play the lesson on a depth gauge](https://freediver.dev/#first-dive/2d). It uses the same dive physics, timing and judges. Both versions save the result to your logbook.
 
