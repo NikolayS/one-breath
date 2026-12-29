@@ -44,6 +44,8 @@ async function open(width: number, height: number, view: string, code?: string, 
     return existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 })
   })
   await context.addInitScript(save => {
+    // Use the largest set of instruments for contrast and hand clearance.
+    localStorage.setItem('onebreath.diveDisplay', 'expert')
     localStorage.setItem('abyss.game.v1', JSON.stringify({ sound: false, soundChosen: true, quality: 'Low', ...save }))
     const silent = () => { throw Error('Audio is forbidden in QA') }
     for (const name of ['AudioContext', 'webkitAudioContext', 'Audio'])

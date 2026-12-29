@@ -36,6 +36,7 @@ const disciplines: Rows = [
   ['STA', 'Lie still in the pool, for time.'],
 ]
 const more = (touch: boolean): Rows => [
+  [touch ? 'Heart' : 'I', (touch ? 'Tap the heart' : 'Press I') + ' to switch between Simple and Expert readings.'],
   ...(touch ? [
     ['Look', 'Drag to look around. Pinch to zoom.'],
     ['Swim', 'Leave the buoy, hold Swim and slide left or right to steer.'],

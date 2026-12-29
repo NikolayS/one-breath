@@ -6002,9 +6002,9 @@ header nav [data-do="shop"].active:after { content:none }
 
 /* Keep the goal, reserve, turn, warnings and exit available throughout. */
 #hud.guided .diveHead .tools > :not([data-do="pause"], [data-do="audioGame"]),
-#hud.guided :is(#prepState,#strain,#burn,.speedRow,#waterReadout,#airReadout,#paceInfo,#costRate,#glideMeter,#ruler,#rest,#snorkel,#detach),
+#hud.guided :is(#prepState,#rest,#snorkel,#detach),
+#hud.guided:not(.expert) :is(#paceInfo,#glideMeter,#ruler,#inhaleVolume),
 #hud.guided .signalButtons button:not(.alert) { display: none !important }
-#hud.guided #inhaleVolume { display: none }
 #hud.guided.ready #trainer b { display: block }
 #hud.guided .signalButtons button.alert { min-width: min(230px,80vw) }
 .guideExit { display: block; margin-top: 18px; width: fit-content; font-weight: 700 }
@@ -6120,25 +6120,39 @@ header nav [data-do="shop"].active:after { content:none }
   #quickLinks :is(a,button) { justify-content:flex-start }
 }
 
-/* The extended readouts and camera deck remain available from Pause. */
-.simpleView #hud:not(.guided,.drifting) :is(#strain,#burn,#waterReadout,#airReadout,#costRate,.speedRow),
+/* The display preference is separate from the menu and camera controls. */
+#hud:not(.expert,.drifting) :is(#strain,#burn,#waterReadout,#airReadout,#costRate,.speedRow),
 .simpleView #hud:not(.guided,.drifting) .tools :is([data-do=rate],[data-do=fullscreen]) { display:none }
-/* Leave the two live rates in one corner. Units stay in the reading
-   order and the full display, even when the short display is active. */
-:is(.simpleView #hud, #hud.guided) #vitals {
+.displayPicker { display:grid; gap:6px }
+.displayPicker small { color:var(--muted); font-size:13px; line-height:1.45 }
+/* The entire pill is a hit target. Leave the recovery gauge below it free. */
+#hud #displayToggle {
+  position:static; gap:3px; color:#cee1ea; font-size:12px; transform:none;
+  border-left:1px solid #cee9ff44; padding-left:6px;
+}
+#displayToggle::after { content:''; position:absolute; inset:-9px -3px; border-radius:24px }
+#displayToggle[aria-pressed=true] svg { transform:rotate(180deg) }
+#hud.expert #displayToggle { color:var(--aqua) }
+#hud.ready.expert #displayToggle span::after { content:' ✓' }
+#hud.ready.expert:not(.guided) #displayToggle svg { display:none }
+#hud:not(.ready) #displayToggle span, #hud.guided #displayToggle span,
+#hud.drifting #displayToggle { display:none }
+#hud.guided:not(.expert) #displayToggle { width:8px; padding:0; border:0 }
+#hud #vitals #displayToggle svg { width:12px; height:12px }
+#hud #vitals, #hud:not(.ready, .count, .protocol) #vitals {
   font-size: 12px;
   gap: 7px;
   padding: 4px 8px;
   background: #021b2dc9;
   border: 1px solid #b1e6f42e;
 }
-:is(.simpleView #hud, #hud.guided) #vitals :is(#heart,#lungs) {
+#hud #vitals :is(#heart,#lungs) {
   gap: 4px;
   font-variant-numeric: tabular-nums;
 }
-:is(.simpleView #hud, #hud.guided) #vitals #lungs { padding-left: 7px }
-:is(.simpleView #hud, #hud.guided) #vitals svg { width: 15px; height: 15px }
-:is(.simpleView #hud, #hud.guided) .rateUnit {
+#hud #vitals :is(#lungs,#strain) { padding-left:7px }
+#hud #vitals svg { width:15px; height:15px }
+#hud .rateUnit {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -6146,17 +6160,72 @@ header nav [data-do="shop"].active:after { content:none }
   clip-path: inset(50%);
 }
 @media(max-width:600px) and (orientation:portrait) {
-  #hud.airing .rateUnit { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   /* Keep the rates anchored under the controls across the waterline,
      including on phones whose camera cutout pushes the controls down. */
-  :is(.simpleView #hud, #hud.guided) {
+  #hud {
     --rates-top: calc(max(2.5vh, env(safe-area-inset-top)) + 50px);
     --reserve-top: max(calc(12% + 26px), calc(var(--rates-top) + 36px));
   }
 }
-.simpleView #hud:not(.drifting) .resource::before { top:-10px }
+#hud:not(.drifting) .resource::before { top:-10px }
 @media(max-width:600px) {
-  .simpleView #hud:not(.guided,.drifting) #ruler { display:none }
+  #hud:not(.expert,.guided,.drifting) #ruler { display:none }
+}
+
+/* Group the extra readings under depth. Leave the centre for the line. */
+#hud.expert .instruments {
+  --readout: clamp(12px, 1vw, 15px);
+  text-shadow:0 1px 4px #001423;
+}
+#hud.expert .instruments .data {
+  display:inline-flex; align-items:center; margin:4px 9px 0 0;
+  gap:5px; font-size:calc(var(--readout) + 1px);
+}
+#hud.expert .instruments svg { width:1.12em; height:1.12em; color:var(--aqua) }
+#hud.expert .data #pressure { display:inline; font-size:var(--readout) }
+#hud.expert :is(#waterReadout,#airReadout,#paceInfo,#laneTrim) {
+  font-size:var(--readout); line-height:1.52;
+}
+#hud.expert #waterReadout { margin-top:6px }
+#hud.expert #airReadout { margin-top:2px }
+#hud.expert :is(#waterReadout,#airReadout) svg { vertical-align:-.2em; margin-right:5px }
+#hud.expert #waterReadout div:first-child svg { color:var(--thermal) }
+@media(max-width:600px) and (orientation:portrait) {
+  #hud.expert .instruments {
+    --readout:clamp(11px,3vw,12px);
+    width:min(146px,calc(100vw - 2 * var(--g) - 153px));
+    top:max(12%, calc(env(safe-area-inset-top) + 58px));
+  }
+  #hud.expert .instruments::before { right:-6px }
+  #hud.expert .instruments .data { margin-right:5px; gap:3px }
+  #hud.expert .instruments .speedRow { margin-right:0 }
+  #hud.expert #vitals { gap:5px; padding-inline:6px; font-size:11.5px }
+  #hud.expert #strain { font-size:11px }
+  #hud.expert #ruler { top:max(32%, calc(var(--reserve-top) + 145px)) }
+}
+@media(max-width:365px) and (orientation:portrait) {
+  /* Clear the far hand after the last pull. Pool clocks need more digits. */
+  #hud.expert:has(#waterReadout) #ruler { right:34px }
+  #hud.expert:has(#waterReadout) #index { width:21px }
+}
+@media(max-height:740px) and (orientation:landscape) {
+  #hud.expert .instruments { --readout:11.5px; top:max(13%,58px) }
+  #hud.expert #value { font-size:clamp(30px,7.5vh,46px) }
+  #hud.expert .instruments .data { margin-top:2px }
+  #hud.expert :is(#waterReadout,#airReadout,#paceInfo,#laneTrim) { line-height:1.35; margin-top:2px }
+  #hud.expert #airReadout span { display:inline-block; margin-right:6px }
+}
+@media(max-height:390px) and (orientation:landscape) {
+  /* Put the clock and speed next to the depth to free two rows. */
+  #hud.expert .instruments { top:55px; --readout:11px }
+  #hud.expert #phase { font-size:11px }
+  #hud.expert #value { float:left; font-size:28px; margin-right:10px }
+  #hud.expert .instruments .data { display:flex; font-size:11px; min-height:15px; margin:1px 0 }
+  #hud.expert #waterReadout { clear:both }
+  #hud.expert #laneTrim { clear:both }
+  #hud.expert .resource { bottom:18%; font-size:12px }
+  #hud.expert #secondaryGauge { margin-top:6px }
+  #hud.expert #mouthfill { bottom:calc(18% - 44px) }
 }
 
 /* Show the blade and its effect before reference material and price history. */

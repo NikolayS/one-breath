@@ -97,6 +97,10 @@ At [Lighthouse Bay](https://freediver.dev/#surface-9?code=CWT&target=40), the li
 
 In the upper right, the pink heart shows your simulated diver’s beats per minute. The aqua lungs show breaths per minute during preparation and recovery. The lungs disappear during a breath hold. Both readings work with the sound off.
 
+**Tap the heart or press I** at the buoy or during a dive to switch between **Simple** and **Expert**. You can also choose **Dive display** in Pause or Settings. Your browser remembers that choice independently of the home screen and dive setup.
+
+Simple keeps the main readings, warnings and dive controls. Expert adds speed, effort, air volume, CO₂ urge and reserve use per second. On the line, watch the temperature through a thermocline and the buoyancy reading change from positive (↑) to negative (↓). In the pool, look for lap progress and trim. Switching displays leaves the simulation and equalization settings alone.
+
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
 
 On your first dives the game gives one instruction at a time, at the moment you need it: hold **Kick**, equalize on the gold gauge, take the tag, come up and signal. **Skip tips** turns them off. They also stop for good once a dive goes to plan.
@@ -554,7 +558,7 @@ Reproduce the reported example, trace the shared code and identify the other ite
 
 | Browser | Checks |
 | --- | --- |
-| Chromium and WebKit | `qa/audio-return.ts`, `qa/first-link.ts`, `qa/gear-identity.ts`, `qa/welcome.ts`, `qa/two-thumbs.ts` |
+| Chromium and WebKit | `qa/audio-return.ts`, `qa/first-link.ts`, `qa/gear-identity.ts`, `qa/dive-display.ts`, `qa/welcome.ts`, `qa/two-thumbs.ts` |
 | Chromium | `qa/webgl-loss.ts`, `qa/tune-kit.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 27 scenes of `qa/depth-scenes.ts` |
 
 The suite needs [Playwright](https://playwright.dev/) with both browsers and doesn’t install them. Use `PLAYWRIGHT_PATH`, `CHROME_BIN` and `WEBKIT_BIN` for a custom installation. Each run has its own temporary folder and a free port, so two runs don’t meet.

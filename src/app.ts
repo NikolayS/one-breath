@@ -147,8 +147,42 @@ let welcoming = opened == null && !left && !location.hash
 let guidedRun = false
 // Keep the display preference independent of a player's progress and links.
 const viewKey = 'onebreath.fullControls'
+const instrumentsKey = 'onebreath.diveDisplay'
 let fullControls = false
+let chosenDisplay: 'simple' | 'expert' | null = null
 try { fullControls = localStorage.getItem(viewKey) === '1' } catch {}
+try {
+  const choice = localStorage.getItem(instrumentsKey)
+  if (choice === 'simple' || choice === 'expert') chosenDisplay = choice
+} catch {}
+// Honour the old Full controls preference until a player makes a separate
+// choice for the dive. Never change a save, a dive plan or a shared URL.
+const expertDisplay = () => chosenDisplay === null ? fullControls && !guidedRun : chosenDisplay === 'expert'
+function renderDisplay() {
+  const hud = $('#hud')
+  if (!hud) return
+  const expert = expertDisplay()
+  hud.classList.toggle('expert', expert)
+  const toggle = $('#displayToggle')
+  if (toggle) {
+    toggle.setAttribute('aria-pressed', String(expert))
+    toggle.title = 'Switch to ' + (expert ? 'Simple' : 'Expert') + ' dive display (I)'
+  }
+}
+function chooseDisplay(expert: boolean) {
+  chosenDisplay = expert ? 'expert' : 'simple'
+  try { localStorage.setItem(instrumentsKey, chosenDisplay) } catch {}
+  renderDisplay()
+}
+function displayPicker() {
+  return '<div class="displayPicker"><label class="spread">Dive display' +
+    select('diveDisplay', [['simple','Simple'],['expert','Expert']], expertDisplay() ? 'expert' : 'simple', 'Dive display') +
+    '</label><small>Expert adds buoyancy, temperature, pressure, speed and effort. ' +
+    (touchHints.matches ? 'Tap the heart' : 'Click the heart or press I') + ' to switch during a dive.</small></div>'
+}
+function bindDisplayPicker() {
+  $('#diveDisplay').onchange = e => chooseDisplay(e.target.value === 'expert')
+}
 function displayControls(full: boolean) {
   fullControls = full
   document.documentElement.classList.toggle('simpleView', !full)
@@ -886,6 +920,7 @@ function settings() {
     'settings',
     'Settings',
     '<div class="stack">' +
+      displayPicker() +
       audioControls() +
       '<label class="spread">Depth alarm' +
       select(
@@ -947,6 +982,7 @@ function settings() {
       '</div>',
   )
   bindAudioControls()
+  bindDisplayPicker()
   bindProgress()
   $('#alarm').onchange = (ev) => {
     state.alarm = Number(ev.target.value)
@@ -1248,6 +1284,7 @@ function action(raw) {
   const [a, b] = raw.split('.')
   if (a === 'simpleView' || a === 'fullView') {
     displayControls(a === 'fullView')
+    renderDisplay()
     try { localStorage.setItem(viewKey, fullControls ? '1' : '0') } catch {}
     if (paused && inplay) pause(false)
     else if (sheet.open) close()
@@ -1425,7 +1462,7 @@ document.addEventListener('click', (e) => {
   if (!b || b.disabled || liftedOver(e)) return
   // After a tap or click, Space should start the dive. Keep focus
   // when the camera button was reached and activated by keyboard.
-  if (b.dataset.do === 'firstView' && e.detail > 0) b.blur()
+  if ((b.dataset.do === 'firstView' || b.dataset.do === 'toggleDisplay') && e.detail > 0) b.blur()
   action(b.dataset.do)
 })
 sheet.addEventListener('cancel', (e) => {
@@ -1793,7 +1830,10 @@ async function start(floating = false, firstPerson = false, guided = false, inst
       '<div id="lungs" title="Breathing rate in breaths per minute">' + icon('lungs', 18) +
         '<b id="breaths"></b><span class="rateUnit"> breaths/min</span></div>' +
       '<div id="inhaleVolume" hidden>' + icon('lungs', 18) + '<b id="inhaleText"></b></div>' +
-      '<div id="strain"></div><div id="burn"></div>' + restGauge('nextReserve') + '</div>' +
+      '<div id="strain"></div><div id="burn"></div>' +
+      btn('toggleDisplay', '<span>Expert</span>' + icon('down',14), '',
+        'id="displayToggle" aria-label="Expert dive display" aria-keyshortcuts="I"') +
+      restGauge('nextReserve') + '</div>' +
       '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +
       icon('clock', 19) +
       '<b id="timer"></b></div><div class="data speedRow">' +
@@ -1801,9 +1841,9 @@ async function start(floating = false, firstPerson = false, guided = false, inst
       '<b id="velocity"></b></div>' +
       (dive.pool
         ? '<div class="data"><span id="pressure"></span></div><div id="laneTrim"></div>'
-        : '<div id="waterReadout"><div><b id="temperature"></b> · <span id="pressure"></span></div>' +
-          '<div>Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
-      '<div id="airReadout"><span>Air <b id="litres"></b></span><span>CO₂ urge <b id="urge"></b></span></div>' +
+        : '<div id="waterReadout"><div>' + icon('thermo',14) + '<b id="temperature"></b> · <span id="pressure"></span></div>' +
+          '<div>' + icon('water',14) + 'Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
+      '<div id="airReadout"><span>' + icon('lungs',14) + 'Air <b id="litres"></b></span><span>CO₂ urge <b id="urge"></b></span></div>' +
       '<div id="paceInfo"></div></div>' +
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="costRate"></b><b id="energy"></b></div><div class="bar reserveBar"><i id="gas"></i><span id="lastLengthMark" hidden></span></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
@@ -1825,6 +1865,7 @@ async function start(floating = false, firstPerson = false, guided = false, inst
       '<div id="surfaceSignals" hidden></div></div>',
   )
   const hud = $('#hud')
+  renderDisplay()
   hud.inert = true
   try {
     const [{ DiveScene, sharedRenderer }, { Film }] = await Promise.all([import('./scene.ts'), import('./film.ts')])
@@ -2836,6 +2877,7 @@ function pause(value = true, background = false) {
         pretty(dive.code, dive.target) +
         '</p>' +
         btn('resume', icon('play', 18) + 'Resume', 'primary') +
+        displayPicker() +
         (guidedRun ? '' : btn(fullControls ? 'simpleView' : 'fullView',
           icon('sliders',18) + (fullControls ? 'Simple view' : 'Full controls') + ' & resume','secondary')) +
         btn('restart', icon('rotate', 18) + 'Restart dive', 'secondary') +
@@ -2848,6 +2890,7 @@ function pause(value = true, background = false) {
         '</div>',
     )
     bindAudioControls()
+    bindDisplayPicker()
   } else {
     if (!background) close()
     activateAudio(!background)
@@ -2893,6 +2936,7 @@ function leave(switchingSite = false) {
 }
 function gameAction(a, b?) {
   if (((!scene && !chart) || !dive) && modal !== 'results') return
+  if (a === 'toggleDisplay') return chooseDisplay(!expertDisplay())
   if (a === 'pause') return pause()
   if (a === 'resume') return pause(false)
   if (a === 'airNow') {
@@ -2995,7 +3039,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if ((!scene && !chart) || dive.finished || modal === 'surfacePlan' || dive.changing) return
-  if (k === 'Space' && (e.target as Element).matches?.('.planButton:focus-visible, .quickDepth button:focus-visible, .firstView:focus-visible')) return
+  if (k === 'Space' && (e.target as Element).matches?.('.planButton:focus-visible, .quickDepth button:focus-visible, .firstView:focus-visible, #displayToggle:focus-visible')) return
   if (!paused && cameraControls?.key(e)) return
   if (k === 'KeyP' || k === 'Escape') {
     e.preventDefault()
@@ -3003,6 +3047,11 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (paused) return
+  if (k === 'KeyI' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault()
+    if (!e.repeat) gameAction('toggleDisplay')
+    return
+  }
   if (['Space', 'KeyE', 'KeyQ', 'KeyT', 'KeyC', 'KeyV', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
   if (dive.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(k)) {
     e.preventDefault()
