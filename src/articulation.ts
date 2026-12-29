@@ -1616,21 +1616,34 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     ? flex(p.arrival, .55, .84) * (1 - flex(pose, .55, .88)) * (1 - brace) * (1 - turn) * (1 - hold) * (1 - bearing) : 0
   const leadHand = s < 0 ? approach : 0
   if (leadHand) {
-    const clear = 1 - flex(pose, .10, .47)
-    const arc = pulse(pose, .13, .4, .65, .84)
-    target.x -= .069 * clear * leadHand
-    target.z += .059 * clear * leadHand
-    // Swimming into the finish leaves a bare hand less time to settle, so it
-    // comes up a little further around the outside of the tube.
-    const wide = p.bare ? .035 * p.power : 0
-    target.x = mix(target.x, -.421 + .76 * wide, arc * leadHand)
-    target.z = mix(target.z, .062 - .65 * wide, arc * leadHand)
     pole.lerp(V(.47, -.82, -1.05), leadHand)
   } else if (approach) {
     pole.lerp(V(.54, -.91, -.21), approach * .8)
   }
+  if (s < 0 && !pool && !p.safety && p.anchor && release < 1) {
+    // Measure the shoulder below one fixed landing point on the moving
+    // cover. Fold the elbow as the body rises and come in over the edge
+    // before the fingers curl. A sideways search is especially visible
+    // here, when the camera is level with the wrist.
+    const lock = p.arrival && !p.drift ? flex(pose, .68, .99) : flex(pose, .62, .97)
+    const guide = p.arrival && p.tubeBasis && lock < 1 && !p.drift
+      ? flex(p.arrival, .54, p.pull ? .88 : .775) * (1 - brace) * (1 - turn) * (1 - hold) * (1 - bearing) : 0
+    if (guide) {
+      const rise = Y.clone().applyQuaternion(p.tubeBasis)
+      const height = rise.dot(p.anchor.clone().sub(origin))
+      const extension = .235 + .29 * flex(height, .39, 1.5)
+      const below = .045 * Math.log1p(Math.exp((height - extension) / .045))
+      const outside = flex(height, .09, .50)
+      const arc = V(.084, 0, -.155).multiplyScalar(outside).applyQuaternion(p.tubeBasis)
+      // Keep space for the last finger to roll onto the cover even
+      // when a wave lifts the shoulder ahead of the hand.
+      const lift = .014 * pulse(height, .08, .19, .32, .50) + .023 * flex(pose, .48, .75)
+      arc.addScaledVector(rise, lift - below)
+      target.lerp(arc.add(p.anchor), guide * (1 - release))
+    }
+    target.lerp(p.anchor, lock * (1 - release))
+  }
   if (support > 0) {
-    if (p.anchor) target.lerp(p.anchor, smooth((pose - 0.62) / 0.35) * (1 - release))
     pole.lerp(V(-0.55, -1, -0.46), smooth((pose - 0.32) / 0.68) * (1 - release))
     pole.y -= 0.63 * sin(PI * pose) * (1 - release)
     pole.x -= 0.41 * sin(PI * pose) * (1 - release)
@@ -1641,12 +1654,6 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       // room for the weight shift onto the tube.
       const neutral = restingAxis.clone().applyQuaternion(p.gripFrame).negate()
       pole.lerp(neutral, .87 * smooth((support - .65) / .35) * (1 - p.rest) * (1 - p.snorkel))
-      if (p.arrival && pose < .99) {
-        // Round the curved shoulder of the float before taking weight.
-        // A straight reach cuts across the fabric on fast ascents.
-        target.addScaledVector(V(0, .023, 0).applyQuaternion(p.gripFrame),
-          pulse(pose, .62, .76, .86, .99) * p.arrival)
-      }
       if (p.drift && p.snorkel) {
         // Face down, the forearm swings across the raised side of the
         // cover. Lift in the buoy's frame on the way out and on return.
@@ -2233,10 +2240,14 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     const extra = Math.max(0, Math.abs(fold) - (bearing || rideGrip ? .425 : ok ? .47 : .57))
     if (extra > 0) palm.multiply(around(X, Math.sign(fold) * (extra - .15 * Math.tanh(extra / .15)) * influence))
   }
-  if (contactAmount > 0) {
+  // Turn the open palm into its landing plane before the elbow comes
+  // underneath. Only the fingers wait for contact to close on the tube.
+  const facing = s < 0 && p.gripFrame && p.arrival && !p.drift && !p.safety && !pool
+    ? flex(pose, .34, .955) * (1 - release) : contactAmount
+  if (facing > 0) {
     const radial = V(-0.29, 0.054, 0.956).normalize()
     const contact = frame(restingAxis, radial).premultiply(p.gripFrame)
-    palm.slerp(contact, contactAmount)
+    palm.slerp(contact, facing)
   }
   if (s < 0 && tag > 0 && !p.reverse && (p.tab || p.tagCarry)) {
     // The same hold on the card from whichever side the arm comes in. The hand
@@ -2634,6 +2645,7 @@ export function articulate(body, params) {
     acknowledge: params.acknowledge || 0,
     finish: params.finish,
     anchor: params.anchor,
+    tubeBasis: params.tubeBasis,
     gripFrame: params.gripFrame,
     voice: params.voice || 0,
     safety: body.safety,

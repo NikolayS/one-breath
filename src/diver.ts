@@ -352,6 +352,7 @@ interface PoseTargets {
   pivotPalm?: T.Vector3
   pivotPole?: T.Vector3
   anchor?: T.Vector3
+  tubeBasis?: T.Quaternion
   gripFrame?: T.Quaternion
   rope?: { axis: T.Vector3, tilt: T.Quaternion, point: T.Vector3, lead: T.Vector3, offset: number, grip: number }
   harnessClearance?: number

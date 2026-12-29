@@ -47,6 +47,10 @@ for (const [code, id, target, buoyModel = 0] of cases) {
   const lead = w.cord.geometry.attributes.position
   const nearest = new Map()
   const support = w.player.arms[0]
+  // Track relative to the moving cover. A collision-free wrist can still
+  // look like it's trying several places before choosing where to land.
+  const first = V(), previous = V(), planted = V()
+  let path = 0, samples = 0, slip = 0, speed = 0
   let reaching = 0, raised = 0, bend = 0
   function record(part, gap, time) {
     const key = part.includes('Hand') ? 'hand' : part === 'Head' ? 'head' : part === 'lead' ? 'lead' : 'body'
@@ -68,6 +72,18 @@ for (const [code, id, target, buoyModel = 0] of cases) {
     w.buoy.updateWorldMatrix(true, false)
     inverse.copy(w.buoy.matrixWorld).invert()
     pose.multiplyMatrices(inverse, root.matrixWorld)
+    if (frame <= 0 && d.d <= 1.03) {
+      point.copy(support.c).applyMatrix4(pose)
+      if (samples) {
+        speed = Math.max(speed, previous.distanceTo(point) * hz)
+        path += Math.hypot(point.x - previous.x, point.z - previous.z)
+      } else first.copy(point)
+      previous.copy(point)
+      if (!frame) planted.copy(point)
+      samples++
+    } else if (frame > 0 && frame <= hz / 2) {
+      slip = Math.max(slip, point.copy(support.c).applyMatrix4(pose).distanceTo(planted))
+    }
     skin(suit, null, vertices)
     for (let i = 0; i < names.length; i++) {
       point.fromArray(vertices, 3 * i).applyMatrix4(pose)
@@ -82,6 +98,9 @@ for (const [code, id, target, buoyModel = 0] of cases) {
     }
   }
   const label = code + ' ' + sites[id].name + ' ' + target + 'm · buoy ' + buoyModel
+  const excess = path - Math.hypot(first.x - previous.x, first.z - previous.z)
+  assert(samples > 15 && excess < .02 && speed < 1.75 && slip < .001,
+    label + ' wrist detour ' + mm(excess) + ' mm, speed ' + speed.toFixed(2) + ' m/s, slip ' + mm(slip) + ' mm')
   assert(reaching >= 6 && raised < .82 && bend < .78,
     label + ' last reach ' + [reaching, raised, bend].join('/'))
   const report = []

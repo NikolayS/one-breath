@@ -1254,14 +1254,14 @@ export class DiveScene {
         .sub(this.diveLine.sample(anchor - .037, V())).normalize()
         .applyQuaternion(root.quaternion.clone().invert())
     }
-    if (!pool && pose.pose > 0.62) {
+    if (!pool && (pose.pose > .62 || pose.arrival > .54)) {
       // Anchor the resting hand in float coordinates while both bodies bob.
       const grip = gripPoint.clone()
       const cover = floatCover(d.gear)
       if (cover) grip.add(V(cover.shiftX, cover.gripY, cover.shiftZ))
       pose.anchor = root.worldToLocal(this.buoy.localToWorld(grip))
-      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
-        .multiply(cover ? compactFrame : restingFrame)
+      pose.tubeBasis = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
+      pose.gripFrame = pose.tubeBasis.clone().multiply(cover ? compactFrame : restingFrame)
     }
     if (d.sled) {
       // The same line station drives the prop and both hands. Leave
