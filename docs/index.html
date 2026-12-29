@@ -21,7 +21,7 @@
 <!-- Generated from src/first-view.ts by bun run build. -->
 <script id="first-view">document.documentElement.classList.add("openingLink");document.addEventListener("DOMContentLoaded",()=>{if(!document.documentElement.classList.contains("openingLink"))return;let b=document.createElement("button");b.id="retryLink",b.textContent="Game couldn’t load. Try again",b.onclick=()=>location.reload(),document.body.append(b)},{once:!0});if(!location.hash&&location.protocol!=="file:"){let b=document.createElement("link");b.rel="preload",b.as="image",b.href="assets/deans.webp",document.head.append(b)}</script>
 <link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=86a61d56d5008c5a">
+<link rel="stylesheet" href="style.css?v=e087b97e2e42f595">
 </head>
 <body>
 <div id="world"><div id="photo"></div><canvas id="marine" aria-hidden="true"></canvas></div>
@@ -63,12 +63,18 @@
 <h1 id="name">Dean’s<br>Blue Hole</h1>
 <div id="conditions" class="conditions"></div>
 <div id="kitLine"></div>
-<button id="enduranceLink" data-do="log.Training" title="View training progress"></button>
+<div class="homeProgress"><button id="enduranceLink" data-do="log.Training" title="View training progress"></button>
+<button data-do="simpleView" class="simpleSwitch">Simple view</button></div>
 <div class="buttons">
 <button class="primary" data-do="start"><i data-icon="play"></i>Start dive</button>
 <button class="secondary" data-do="setup"><i data-icon="sliders"></i>Dive setup</button>
 </div>
 </section>
+<div id="quickLinks">
+<button data-do="sites"><i data-icon="globe"></i>All sites</button>
+<a href="#first-dive"><i data-icon="goal"></i>Guided 10 m</a>
+<button data-do="fullView"><i data-icon="sliders"></i>Full controls</button>
+</div>
 <div id="bottom">
 <div id="destinations"></div>
 <div id="hints"><button id="coveLink" hidden></button><button data-do="arch" id="archLink" hidden><i data-icon="water"></i>Swim the Arch</button><button data-do="broadcast" class="watchLive"><i data-icon="broadcast"></i>Watch broadcast</button><button data-do="help"><i data-icon="help"></i>How to play</button><button title="Full screen" aria-label="Full screen" class="icon" data-do="fullscreen"><i data-icon="full"></i></button></div>
@@ -79,6 +85,6 @@
 <section id="game" hidden></section>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="build/game.js?v=69e34506b5001219"></script>
+<script type="module" src="build/game.js?v=f877626bc449072a"></script>
 </body>
 </html>

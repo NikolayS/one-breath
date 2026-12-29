@@ -196,6 +196,11 @@ for (const [index, o] of cases.entries()) {
       else if (reply(d) > .98) {
         assert(handLow > .05 && handHigh < .5, when + ' reply not beside the face')
         const own = fingers(who, 1).map(p => p.project(camera))
+        if (!d.pool) {
+          const [left, right] = limits(own, 'x')
+          assert(left > limits(cheeks, 'x')[1], when + ' the reply crosses the safety diver’s mask')
+          assert(right < 1, when + ' the reply is off screen')
+        }
         if (own.every(p => Math.abs(p.x) < 1 && Math.abs(p.y) < 1)) answered++
       }
     }
@@ -321,6 +326,7 @@ if (!part || part[0] === 0) for (const mode of ['Training', 'Competition']) for 
       if (training && reply(d) > .98) {
         const hand = box(fingers(who, 1))
         assert(inside(hand) && apart(hand, hood(who)), when + ' the answer comes out from behind a hood')
+        assert(hand.x[1] < hood(who).x[0], when + ' the safety reaches across their face')
         assert(apart(hand, face(athlete)), when + ' the answer hides the athlete')
         answers++
       }

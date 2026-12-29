@@ -3727,7 +3727,7 @@ button.diveMoment:hover { border-color: var(--aqua); }
 }
 
 .finTile {
-  background: #203e50 url(assets/kit-studio-2.webp) no-repeat;
+  background: #203e50 url(assets/kit-studio-2.webp?v=3) no-repeat;
   background-size: 400% 1000%;
 }
 .finDetail {
@@ -6052,4 +6052,93 @@ header nav [data-do="shop"].active:after { content:none }
   .instrumentDive .depthLine { top: 23%; bottom: 46%; left: 44% }
   .depthMark { font-size: 10px }
   .instrumentDive.recovered .depthLine { display: none }
+}
+
+/* A saved diver can start with the last plan, change sites or open the
+   lesson without scanning the full dashboard. Keep the shop in reach. */
+#quickLinks { display:none }
+.homeProgress { display:flex; align-items:baseline; gap:15px }
+#hero .homeProgress .simpleSwitch {
+  font-size:13px; padding:0; min-width:0; height:32px; color:var(--aqua)
+}
+.simpleView #home :is(#conditions,.homeProgress,#bottom,#wxButton),
+.simpleView body:not(.inner) header :is(nav,[data-do=settings],.line,#balance,.cash>svg) { display:none }
+.simpleView body:not(.inner) header .menuOp,
+.simpleView body:not(.inner) header .shopLabel { display:inline-flex; align-items:center; gap:7px; color:var(--aqua) }
+.simpleView body:not(.inner) header .menuOp { color:white }
+.simpleView body:not(.inner) header .cash {
+  background:#073441b3; border:1px solid #6affdd59; padding:9px 13px; border-radius:11px; font-size:15px
+}
+.simpleView body:not(.inner) header .cash svg { width:19px; height:19px }
+.simpleView .wxLocation .eyebrow { max-width:100% }
+.simpleView #hero { top:49%; bottom:auto; max-width:calc(100% - 2 * var(--side)); transform:translateY(-50%) }
+.simpleView #hero #kitLine { margin:clamp(18px,3vh,32px) 0; gap:14px }
+.simpleView #hero #kitLine .kitEvent { flex:none }
+.simpleView #hero #kitLine .kitGear { max-width:min(310px,48vw) }
+.simpleView #quickLinks {
+  display:flex; position:absolute; bottom:max(4vh, env(safe-area-inset-bottom)); left:var(--side);
+  color:#d2e7ed; border-top:1px solid #bce8fa35; gap:clamp(24px,3vw,48px); padding:11px 0 0
+}
+#quickLinks :is(a,button) {
+  font:inherit; font-weight:650; font-size:15px; display:inline-flex; align-items:center;
+  justify-content:center; color:inherit; gap:8px; padding:0; min-height:44px; text-decoration:none
+}
+#quickLinks svg { width:18px; height:18px; color:var(--aqua) }
+#quickLinks :is(a,button):hover { color:var(--aqua) }
+@media(max-width:760px) and (orientation:portrait) {
+  .simpleView #home #hero { top:auto; bottom:19%; transform:none; width:calc(100% - var(--side) * 2) }
+  .simpleView #hero .buttons > button { flex:1; padding-inline:8px }
+  .simpleView #hero #kitLine { margin:18px 0 24px; gap:10px }
+  .simpleView #hero #kitLine button { font-size:13px }
+  .simpleView #hero #kitLine .kitGear { max-width:none }
+  .simpleView #quickLinks { width:calc(100% - 2 * var(--side)); justify-content:space-between; gap:6px; bottom:max(3vh, env(safe-area-inset-bottom)) }
+  #quickLinks :is(a,button) { flex-direction:column; font-size:13px; gap:6px; min-width:22%; min-height:55px }
+  #quickLinks svg { width:20px; height:20px }
+  .simpleView body:not(.inner) header .cash { padding:8px; font-size:13px }
+}
+@media(max-width:365px) {
+  #quickLinks :is(a,button),.simpleView #hero #kitLine button,#hero .homeProgress .simpleSwitch { font-size:11px }
+  .homeProgress { gap:7px }
+  .homeProgress #enduranceLink .xpTrack { width:38px }
+  .simpleView body:not(.inner) header .cash { padding:7px; font-size:12px }
+}
+@media(max-height:610px) {
+  .simpleView #hero { top:43% }
+  .simpleView #hero #kitLine { margin:9px 0 12px }
+  .simpleView #quickLinks { bottom:1vh; padding-top:3px; gap:18px }
+  #quickLinks :is(a,button) { font-size:12px }
+}
+@media(max-height:450px) and (orientation:landscape) {
+  .simpleView #hero { top:52%; max-width:62vw }
+  .simpleView #hero #kitLine { margin:6px 0 }
+  .simpleView #quickLinks { left:auto; right:var(--side); top:52%; bottom:auto; transform:translateY(-50%); flex-direction:column; gap:5px; border-top:0 }
+  #quickLinks :is(a,button) { justify-content:flex-start }
+}
+
+/* The extended readouts and camera deck remain available from Pause. */
+.simpleView #hud:not(.guided,.drifting) :is(#heart,#lungs,#strain,#burn,#waterReadout,#airReadout,#costRate,.speedRow),
+.simpleView #hud:not(.guided,.drifting) .tools :is([data-do=rate],[data-do=fullscreen]),
+.simpleView #hud:not(.guided,.drifting) #vitals:has(#nextReserve[hidden]):has(#inhaleVolume[hidden]) { display:none }
+.simpleView #hud:not(.drifting) .resource::before { top:-10px }
+@media(max-width:600px) {
+  .simpleView #hud:not(.guided,.drifting) #ruler { display:none }
+}
+
+/* Show the blade and its effect before reference material and price history. */
+#sheet .productInfo { gap:11px; min-width:0 }
+#sheet .productBrand { gap:7px }
+.productBrand .label { letter-spacing:.1em; font-size:12px }
+.productBrand .directLink { flex:none; padding:7px 10px; font-size:12px }
+.productGain { gap:8px }
+.productGain h3 { font-size:19px }
+.productGain .gold { display:flex; align-items:center; gap:6px; font-weight:750 }
+.productSpecs { border-top:1px solid var(--border) }
+.productSpecs summary { padding:13px 0; cursor:pointer; color:var(--aqua); font-size:14px; font-weight:700 }
+@media(max-width:740px) {
+  #sheet:has(.productInfo) .modal { padding:18px }
+  #sheet:has(.productInfo) .modal > div:first-child { margin-bottom:12px }
+  .finDetail .finStage { height:clamp(185px, 32dvh, 296px) }
+  .finDetail .productInfo { gap:9px }
+  .productGain h3 { font-size:16px }
+  .productBrand .label { font-size:11px }
 }

@@ -1549,6 +1549,7 @@ export class DiveScene {
           balance: standing,
           acknowledge: watching ? 0 : pose.finish?.acknowledged ?? 0,
           signal: answering,
+          answering: !!answering,
           signalRoll: watching ? 0 : outside.roll,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
           breath: 0.34 * tread * sin(t * 1.28),
@@ -1735,7 +1736,7 @@ export class DiveScene {
       // By a pool wall, and with a safety diver out at the buoy, the raised
       // hand opens away from the person it is meant for. Keep enough of the
       // water across a phone to hold both.
-      const across = sign && (pool || !official(d)) ? 360/PI*Math.atan((pool ? mix(.60,.675,pose.lane.landing) : .60)/aspect) : 0
+      const across = sign && (pool || !official(d)) ? 360/PI*Math.atan((pool ? mix(.60,.675,pose.lane.landing) : .76)/aspect) : 0
       // A lens that turns back round the face opens the view a little to the
       // sides, until it is lifted off.
       const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
@@ -2365,7 +2366,7 @@ export class DiveScene {
     const pair = d.sta && !d.drift ? follow : answered
     if (answered) {
       const { x, z } = upright ? laneEscort(d, anchor, 1) : this.answering.root.position
-      const share = (d.pool && wide ? .52 : upright ? .55 : .40) * answered
+      const share = (d.pool && wide ? .52 : upright ? .55 : !d.pool && !official(d) ? .53 : .40) * answered
       center.x = mix(center.x, x, share)
       center.z = mix(center.z, z, share)
     } else center.x += (wide ? official(d) ? .80 : .40 : .18) * pair

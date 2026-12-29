@@ -283,11 +283,14 @@ export class Monofin {
     parent.add(root)
     const mat = (...args) => materials.mat(...args)
     const ink = shades[variant] ?? shades[model]
-    const accent = kit.livery || (variant === 7 ? 0xf6bd54 : [0, 13, 14].includes(variant) ? kit.fin || 0x70dbdb : ink)
+    // A team colour can tint an existing print. It cannot add the 4X
+    // artwork to another make (or to a different Molchanovs model).
+    const fourX = variant === 7 || variant === 14
+    const accent = fourX ? kit.livery || (variant === 7 ? 0xf6bd54 : kit.fin || 0xe5e7e7) : ink
     const wing = wings[variant]
     const blade = variant === 1 || variant === 2 || variant === 11 || variant === 12
       ? mat(ink, .57, .024)
-      : materials.laminate?.(ink, accent, variant === 7 || variant === 14) || mat(ink, 0.72, 0.07, 1)
+      : materials.laminate?.(ink, accent, fourX, variant === 6) || mat(ink, 0.72, 0.07, 1)
     const rim = mat(wing?.rail ?? (variant === 1 ? 0x166ab0 : 0x111821), 0.68, 0.047)
     const wrap = mat(wing?.wing ?? (variant === 5 ? 0x191d22 : 0x30333a), 0.44, 0.025)
     const outline = wing?.cut ?? (variant === 5 ? hyperCarbon : variant === 1 ? competitor : planform)
@@ -469,16 +472,49 @@ export class Monofin {
   }
 }
 
+// Simplified original lettering for the white-wing option, drawn once per
+// blade material. The reference shows a dark web with a central print.
+// https://www.cetmacomposites.it/it/home/74-monopinna-taras.html
+export function tarasPrint() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'center'
+  ctx.save()
+  ctx.translate(256, 126)
+  ctx.transform(1.34, 0, -.23, 1, 0, 0)
+  ctx.font = '900 41px sans-serif'
+  ctx.fillText('TARAS', 0, 0)
+  ctx.restore()
+  ctx.font = 'bold 32px sans-serif'
+  ctx.fillText('CETMA', 256, 369)
+  ctx.font = '12px sans-serif'
+  ctx.fillText('C O M P O S I T E S', 256, 386)
+  const print = new T.CanvasTexture(canvas)
+  print.flipY = false
+  return { tarasPrint: { value: print } }
+}
+
 // Metre-space UVs are constant during deformation, so neither the weave nor
 // the livery slides. Filter the twill out when the blade is only a few pixels.
 export const layup = `
 uniform vec3 stripe;
 uniform float race;
+#ifdef TARAS
+uniform sampler2D tarasPrint;
+#endif
 vec3 laminatePaint(vec2 xy,vec3 carbon) {
   vec2 tow = xy*322.;
   float filterWidth = max(fwidth(tow.x),fwidth(tow.y));
   vec2 thread = sin(3.14159*tow);
   float weave = thread.x*thread.y*(1.-smoothstep(.34,1.35,filterWidth));
+  vec3 web = carbon*(.99+.52*weave*(1.-.88*smoothstep(.16,.3,carbon.r)));
+  #ifdef TARAS
+  vec2 decal = vec2(.5-xy.x/.51,(xy.y-.25)/.51);
+  return mix(web,vec3(.89,.91,.92),texture2D(tarasPrint,decal).a);
+  #endif
+  if (race < .5) return web;
   float x=abs(xy.x),y=xy.y;
   float sweep = max(0.,(.549-y)/.14);
   float line = x - (.156+.057*sweep*sweep+.008*(.72-y));
@@ -486,7 +522,7 @@ vec3 laminatePaint(vec2 xy,vec3 carbon) {
   float band = 1.-smoothstep(.013-aa,.013+aa,abs(line));
   float pin = 1.-smoothstep(.006-aa,.006+aa,abs(line-.031));
   float clipY = .411+.83*(x-.207);
-  float print = smoothstep(clipY-aa,clipY+aa,y)*max(band,pin*race)*step(.002,length(carbon-stripe));
-  return mix(carbon*(.99+.52*weave*(1.-.88*smoothstep(.16,.3,carbon.r))),stripe,print);
+  float print = smoothstep(clipY-aa,clipY+aa,y)*max(band,pin);
+  return mix(web,stripe,print);
 }
 `

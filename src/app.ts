@@ -145,6 +145,15 @@ if (left) state.logs.unshift(left)
 // player chooses a path, so refreshing an untouched welcome still works.
 let welcoming = opened == null && !left && !location.hash
 let guidedRun = false
+// Keep the display preference independent of a player's progress and links.
+const viewKey = 'onebreath.fullControls'
+let fullControls = false
+try { fullControls = localStorage.getItem(viewKey) === '1' } catch {}
+function displayControls(full: boolean) {
+  fullControls = full
+  document.documentElement.classList.toggle('simpleView', !full)
+}
+displayControls(fullControls)
 let chart: InstrumentDive | null = null
 function welcome(active: boolean) {
   welcoming = active
@@ -374,7 +383,7 @@ function menuView(keep = true) {
   const kitName = (item.price ? item.brand + ' ' : '') + item.name + (gearIndex === 3 && !/suit/i.test(item.name) ? ' wetsuit' : '')
   const profile = state.system + ' · ' + state.code + ' · ' + pretty(state.code,state.target) +
     (state.lighting === night && !s.pool && !s.indoor ? ' · Night' : '')
-  $('#kitLine').innerHTML = btn('setup', '<span>' + esc(profile) + '</span>', 'kitEvent') +
+  $('#kitLine').innerHTML = btn('setup', '<span>' + esc(profile) + '</span>', 'kitEvent', 'title="' + esc(event.name) + '"') +
     btn('slot.-1',icon(gearIndex === 3 ? 'suit' : 'fin',17)+'<span>'+esc(kitName)+'</span>'+icon('down',14),'kitGear',
       'title="View equipped gear" aria-label="Equipped gear · '+esc(kitName)+'"')
   $('#enduranceLink').innerHTML = trainingLink(state.training, state.code) + icon('down', 14)
@@ -1237,6 +1246,14 @@ function conditions(id) {
 }
 function action(raw) {
   const [a, b] = raw.split('.')
+  if (a === 'simpleView' || a === 'fullView') {
+    displayControls(a === 'fullView')
+    try { localStorage.setItem(viewKey, fullControls ? '1' : '0') } catch {}
+    if (paused && inplay) pause(false)
+    else if (sheet.open) close()
+    else $('#hero [data-do="start"]').focus({preventScroll: true})
+    return
+  }
   if (a === 'guided') return beginLesson()
   if (a === 'instruments') return beginLesson(true)
   if (a === 'simulator') {
@@ -1323,9 +1340,12 @@ function action(raw) {
       'sections',
       'Menu',
       '<div class="stack">' +
+        btn(fullControls ? 'simpleView' : 'fullView', fullControls ? 'Simple view' : 'Full controls', 'secondary') +
         Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'), (v) =>
           btn(v.dataset.do, v.textContent, 'secondary'),
         ).join('') +
+        btn('settings', 'Settings', 'secondary') +
+        btn('help', 'How to play', 'secondary') +
         btn(ringsHere(), 'Bubble rings', 'secondary') +
         homeLink +
         '</div>',
@@ -2760,8 +2780,10 @@ function drawHud() {
   }
   const skip = coach && !protocol && !guidedRun ? ' ' + btn('skipLesson', 'Skip tips', 'lessonSkip') : ''
   const edit = !guidedRun && ready && !away?.returning && !d.changing
-  const planLabel = pool ? 'Dive & gear' : 'Depth & gear'
-  const direct = edit && !pool && !away
+  // The plan opens with the discipline selector and all the fin choices.
+  // Only duplicate those choices on the water in the expanded view.
+  const planLabel = pool ? 'Dive & gear' : fullControls ? 'Depth & gear' : 'Dive setup'
+  const direct = fullControls && edit && !pool && !away
   const codeLabel = direct && !d.sled ? '' : d.code + ' · '
   const settings = edit ? btn('surfacePlan',
     icon('sliders', 17) + '<span>' + planLabel + '</span><b>' + codeLabel + pretty(d.code, d.target) +
@@ -2812,6 +2834,8 @@ function pause(value = true, background = false) {
         pretty(dive.code, dive.target) +
         '</p>' +
         btn('resume', icon('play', 18) + 'Resume', 'primary') +
+        (guidedRun ? '' : btn(fullControls ? 'simpleView' : 'fullView',
+          icon('sliders',18) + (fullControls ? 'Simple view' : 'Full controls') + ' & resume','secondary')) +
         btn('restart', icon('rotate', 18) + 'Restart dive', 'secondary') +
         btn('end', 'Return to dive sites', 'secondary') +
         (touchHints.matches && !guidedRun ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
@@ -3707,14 +3731,23 @@ async function product(id) {
     'item',
     g.name,
     (model ? '<div class="finDetail">' + gearInspector(buoy, fins) : '') +
-      '<div class="stack">' +
+      '<div class="stack productInfo">' +
       (model ? '' : productPhoto(g)) +
-      '<div class="spread wrapRow">'+label(g.brand + ' · ' + g.slot)+copyAction()+'</div>' +
-      '<div class="spread wrapRow"><h3>' +
-      description(g) +
-      '</h3><small>' +
-      slots[g.s][4] +
-      '</small></div>' +
+      '<div class="spread productBrand">'+label(esc(g.brand))+copyAction()+'</div>' +
+      '<div class="spread wrapRow productGain"><h3>' + description(g) + '</h3>' +
+      (g.price ? '<span class="gold">' + coins(g.price) + '</span>' : '') + '</div>' +
+      (equipped
+        ? btn('close', icon('check', 19) + 'Equipped', 'secondary')
+        : owned
+          ? btn('buy.' + id, 'Equip', 'primary')
+          : locked(g) ? btn('close', 'Opens at level ' + needs(g) + '. You are level ' + fitness(state.training, state.code).level, 'secondary')
+          : state.credits >= g.price
+            ? btn('buy.' + id, 'Buy & equip  ' + coins(g.price), 'primary')
+            : btn('close', 'Earn ' + n(g.price - state.credits) + ' more credits', 'secondary')) +
+      (fins || buoy ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
+      '<details class="productSpecs"' + (fullControls ? ' open' : '') +
+        '><summary>Specs & comparison</summary><div class="stack">' +
+      '<p>' + esc(g.slot) + ' · ' + esc(slots[g.s][4]) + '</p>' +
       (equipped
         ? ''
         : '<p class="sub">Replacing ' +
@@ -3730,7 +3763,6 @@ async function product(id) {
       (g.s === 6 ? '<p>Fitted automatically in the pool. For depth, choose Club fluid goggles under Face gear at the buoy. Keep using Equalize.</p>' :
         lensStyle(g.id) ? '<p>Your diver wears these with the selected nose clip. Both hands stay free when you tap Equalize.</p>' :
         g.s === 2 ? '<p>This mask covers the nose. Select goggles to use a clip instead.</p>' : '') +
-      (fins || buoy ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
       (brandDetails[g.brand]
         ? '<details class="gearFacts"><summary>More about ' +
           esc(g.brand) +
@@ -3742,16 +3774,7 @@ async function product(id) {
       'Balance ' + n(state.credits) +
       ' credits' +
       (owned || state.credits < g.price ? '' : ' · After purchase ' + n(state.credits - g.price)) +
-      '</p>' +
-      (equipped
-        ? btn('close', icon('check', 19) + 'Equipped', 'secondary')
-        : owned
-          ? btn('buy.' + id, 'Equip', 'primary')
-          : locked(g) ? btn('close', 'Opens at level ' + needs(g) + '. You are level ' + fitness(state.training, state.code).level, 'secondary')
-          : state.credits >= g.price
-            ? btn('buy.' + id, 'Buy & equip  ' + coins(g.price), 'primary')
-            : btn('close', 'Earn ' + n(g.price - state.credits) + ' more credits', 'secondary')) +
-      '</div>' +
+      '</p></div></details></div>' +
       (model ? '</div>' : ''),
     model,
   )

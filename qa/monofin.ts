@@ -35,7 +35,19 @@ for (const item of all) {
   const fin = new Monofin(new Group(), materials, perks, false)
   const pos = fin.object.geometry.attributes.position
   const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
-  const worn = new Monofin(new Group(), materials, perks)
+  // A yellow suit should never copy a different manufacturer's blade graphics.
+  const fourX = ['1-7', '1-14'].includes(item.id)
+  let printed = false
+  const worn = new Monofin(new Group(), { ...materials,
+    laminate(ink: number, accent: number, stripes: boolean, taras: boolean) {
+      assert.equal(stripes, fourX, item.name)
+      assert.equal(taras, item.id === '1-6', item.name)
+      assert.equal(accent, fourX ? 0xf6da56 : ink, item.name)
+      printed = stripes || taras
+      return materials.mat(ink)
+    }
+  }, { ...perks, livery: 0xf6da56 })
+  assert.equal(printed, fourX || item.id === '1-6', item.name)
   const wornSize = new Box3().setFromObject(worn.root, true).getSize(new Vector3())
   near(size.x, wornSize.x, .0003)
   near(size.y, wornSize.y, .0003)

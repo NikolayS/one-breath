@@ -1911,11 +1911,16 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // instead of folding the wrist back against the face.
     const rail = p.lane?.side === 1 ? p.lane.landing : 0
     const arc = sin(PI * ok)
-    pole.lerp(V((pool ? .24 : .72) + .26 * arc, -1, .23), ok)
+    pole.lerp(V((p.answering ? .35 : pool ? .24 : .72) + .26 * arc, -1, .23), ok)
     // Leave a strip of open water between the raised forearm and the
     // shoulder. At a lane edge keep the hand inside the gutter.
     const span = pool ? 0 : .034
-    target.lerp(V(.209 + span - .112 * rail + .011 * sin(time * 2), .628 - .012 * cos(time * 2.4), .407 + .121 * rail), ok)
+    // The safety answers just beside the cheek with the elbow under the
+    // hand. The athlete reaches farther to present the sign to the judges.
+    const mark = p.answering ? V(.304, .596, .212) : V(.209 + span - .112 * rail, .628, .407 + .121 * rail)
+    mark.x += .011 * sin(time * 2)
+    mark.y -= .012 * cos(time * 2.4)
+    target.lerp(mark, ok)
     target.z += .063 * arc
     target.x += .042 * arc
   }
@@ -2656,6 +2661,7 @@ export function articulate(body, params) {
     remove,
     signal: signal * (1 - (params.handRelease || 0)),
     signalRoll: params.signalRoll || 0,
+    answering: params.answering,
     lowering: params.handRelease > 0,
     rideBlend: style === 'sled' || style === 'stone' ? 1 : rideBlend,
     entry,

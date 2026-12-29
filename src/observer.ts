@@ -49,17 +49,14 @@ const returningBuddy = (d: Dive) => d.pool && !official(d) && direction(d) < 0
 // the safety swimmer leaves the picture on a phone. They come up `near`, clear
 // of the athlete's last pull, and ease back to their `post` over the first
 // breaths. There both faces and both raised hands fit side by side, and the
-// mask in the athlete's other hand shows between their hood and the answer. `turn`
-// brings the shoulders round until the hand that answers clears their own hood. `orbit` is as far as
+// the raised hand stays on its own side of the safety's face. `orbit` is as far as
 // the lens can go before the athlete's hand covers the athlete's cheek.
 export const outside = {
-  near: { x: .84, z: .52, turn: -.55 }, post: { x: .99, z: .78, turn: -.85 }, answer: -1.15, roll: .4,
+  near: { x: .84, z: .52, turn: -.32 }, post: { x: .99, z: .78, turn: -.13 }, answer: .32, roll: -.70,
   from: 4.3, over: 3.6, orbit: .125, bend: [V(-.9, 0, .3), V(.7, 0, .95)],
 }
 const easedBack = (d: Dive, k: 'x' | 'z' | 'turn') => mix(outside.near[k], outside.post[k], smooth(onSurface(d) / 1.8))
-/** How far their shoulders are turned from the line to the athlete. The arm that
- * goes up to answer brings its shoulder further round, clear of the mask. The
- * wrist makes up for it with a `roll`, so that the circle still faces them. */
+/** Square the chest with the athlete before raising the hand. */
 export const shoulderTurn = (d: Dive) => mix(easedBack(d, 'turn'), outside.answer, reply(d))
 
 /** Where the person being answered ends up, in metres on the surface. */
@@ -153,7 +150,7 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   const restingYaw = mix(mix(arriving, rest, settle), glance, unclip)
   // A wide screen has room for the hand beside the face. On a phone let
   // the two share the frame, the hand taking the larger part.
-  const answer = mix(mix(face, hand, .4), (face + hand) / 2 + toward * .08, narrow)
+  const answer = mix(mix(face, hand, .4), (face + hand) / 2 + toward * (d.pool || official(d) ? .08 : .02), narrow)
   const mask = heading + (d.pool ? (lane?.shoulderTurn || 0) - mix(.58, .79, narrow) : -mix(.40, .85, narrow))
   const lift = smooth(pose.remove / .78) * (1 - smooth((pose.remove - .844) / .78))
   const { age } = signed(d)

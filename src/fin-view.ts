@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Monofin, layup, pocket } from './monofin.ts'
+import { Monofin, layup, pocket, tarasPrint } from './monofin.ts'
 import { Bifin } from './diver.ts'
 import { coreShell, coreFittings } from './buoy.ts'
 import { floatCover } from './float-fit.ts'
@@ -58,16 +58,18 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
   const camera = new T.OrthographicCamera(-0.44, 0.44, 0.44, -0.44, 0.01, 30)
   camera.position.z = 4
   const materials = new Map()
-  function finish(rgb, polish, accent?, pro?) {
-    const key = [rgb, polish, accent, pro].join('-')
+  function finish(rgb, polish, accent?, pro?, taras = false) {
+    const key = [rgb, polish, accent, pro, taras].join('-')
     if (!materials.has(key)) {
       materials.set(
         key,
         new T.ShaderMaterial({
+          defines: taras ? { TARAS: 1 } : {},
           vertexShader: vertex,
           fragmentShader: fragment,
           side: T.DoubleSide,
           uniforms: {
+            ...(taras ? tarasPrint() : {}),
             base: { value: vec(rgb) },
             polish: { value: polish },
             stripe: { value: vec(accent || 0) },
@@ -82,7 +84,7 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
   const pair = []
   const fin = kit.showFloat || kit.showFace || kit.showClip || kit.showPair ? null : new Monofin(
     pivot,
-    { mat: (c, p) => finish(c, p), laminate: (c, a, pro) => finish(c, 0.56, a, pro) },
+    { mat: (c, p) => finish(c, p), laminate: (c, a, pro, taras) => finish(c, 0.56, a, pro, taras) },
     kit,
     false,
   )

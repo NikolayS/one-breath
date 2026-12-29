@@ -31,7 +31,8 @@ function bootstrap(images: Record<string, [string, string]>, styles: string) {
     files[name] = make(bytes, type)
   }
   const css = document.createElement('style')
-  css.textContent = styles.replace(/assets\/[\w.-]+/g, (k) => files[k])
+  // Version parameters belong to the hosted files, not to the blob URLs.
+  css.textContent = styles.replace(/(assets\/[\w.-]+)(?:\?v=[\w.-]+)?/g, (_, k) => files[k])
   document.head.append(css)
 }
 const code = await bundle(entries.game)

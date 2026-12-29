@@ -1,4 +1,4 @@
-import { layup } from './monofin.ts'
+import { layup, tarasPrint } from './monofin.ts'
 import { optics, rockLight } from './seascape.ts'
 import { archRimDepth, cliffRimDepth, dahabFade, lipCover, reefCrust } from './reef-light.ts'
 import { sceneImage } from './scene-image.ts'
@@ -1163,20 +1163,21 @@ export class Sea {
     // step, so nothing changes on the frame that no longer draws the ceiling.
     this.top.visible = !!(this.site.pool || this.site.indoor) || (d - .4) * this.u.fog.value * .8 < 4.1
   }
-  laminate(color, stripe, race) {
-    const key = 'fin-' + [color, stripe, race].join('-')
+  laminate(color, stripe, race, taras = false) {
+    const key = 'fin-' + [color, stripe, race, taras].join('-')
     if (!this.mats.has(key)) {
       this.mats.set(
         key,
         new T.ShaderMaterial({
           side: T.DoubleSide,
-          defines: { FIN_LAMINATE: 1 },
+          defines: taras ? { FIN_LAMINATE: 1, TARAS: 1 } : { FIN_LAMINATE: 1 },
           vertexShader: vertex,
           fragmentShader: bodyFragment,
           uniforms: {
             ...this.u,
             base: { value: vec(color) },
             stripe: { value: vec(stripe) },
+            ...(taras ? tarasPrint() : {}),
             race: { value: +race },
             shine: { value: 0.55 },
             glow: { value: 0.33 },
