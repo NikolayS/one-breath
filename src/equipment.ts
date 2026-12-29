@@ -3,7 +3,7 @@ import { fittedEvent } from './engine.ts'
 import { fitting, tuning } from './balance.ts'
 import { sites } from './world.ts'
 import { catalog } from './gear-catalog.ts'
-import { clubGoggles, eyewear } from './eyewear.ts'
+import { clubGoggles, eyewear, facePreview } from './eyewear.ts'
 export const slots: [string, string, string, number, string][] = [
   ['Bifins', 'Training bifins', 'speed', 12, 'CWTB, DYNB and VWT'],
   ['Monofins', 'Club monofin', 'speed', 12, 'CWT, VWT, DYN and speed'],
@@ -88,6 +88,34 @@ export const studioTiles = [
   '0-6', '0-25', '0-26', '0-27',
   '0-28', '0-29', '0-30', '0-31',
 ]
+// Fixed slots, independent of display order. A new SKU must be assigned
+// a tile explicitly, otherwise it would shift every later product.
+export const extraTiles = [
+  '0-0', '0-1', '0-2', '0-3', '0-4', '0-5',
+  '0-7', '0-8', '0-9', '0-10', '0-11', '0-12',
+  '0-13', '0-14', '0-15', '0-16', '0-17', '0-18',
+  '0-19', '0-20', '0-21', '0-22', '0-23', '0-24',
+  '0-32', '0-33', '0-34', '0-35', '0-36', '0-37',
+  '0-38', '0-39', '0-40', '0-41', '0-42', '0-43',
+  '2-1', '2-2', '2-3', '2-4', '2-5', '2-8',
+  '2-9', '2-11', '2-12', '2-13', '2-14', '2-15',
+  '2-16', '2-17', '2-18', '2-19', '2-20', '2-21',
+  '2-22', '2-23', '2-24', '2-25', '2-26', '2-27',
+  '2-28', '2-32', '2-33', '2-34', '2-35', '2-36',
+]
+// A model number is reused across makes. Only the slot and catalogue ID
+// together identify a blade. Keep these fields together in films and saves.
+export function bladeKit(item: typeof gear[number]) {
+  const id = Number(item.id.split('-')[1])
+  return { fin: item.color, finModel: item.model,
+    finVariant: item.s === 1 ? id : null, bifinVariant: item.s === 0 ? id : null }
+}
+const buoyColor = item => [0xff5527, 0xffdf12, 0xff651c][item.model] ?? item.color
+export function studioKit(item: typeof gear[number]) {
+  if (item.s < 2) return { ...bladeKit(item), showPair: item.s === 0 }
+  if (item.s === 10) return { buoy: buoyColor(item), buoyModel: item.model, showFloat: true }
+  return facePreview(item)
+}
 export function applies(s, ev) {
   return [
     ev.style === 'bi',
@@ -128,17 +156,14 @@ export function loadout(state, ev, site: Partial<typeof sites[number]> = sites[s
     ...(ev.finReturn && ev.style === 'mono' ? { vwtMono: 1 } : {}),
     eff: Math.min(0.1, state.completed.length * 0.01),
     suitModel: set[3].model,
-    finModel: set[+(ev.style === 'mono')].model,
-    finVariant: ev.style === 'mono' ? Number(set[1].id.split('-')[1]) : null,
-    bifinVariant: ev.style === 'bi' ? Number(set[0].id.split('-')[1]) : null,
-    buoy: [0xff5527, 0xffdf12, 0xff651c][set[10].model] ?? set[10].color,
+    ...bladeKit(set[+(ev.style === 'mono')]),
+    buoy: buoyColor(set[10]),
     buoyModel: set[10].model,
     snorkelColor: set[11].price ? set[11].color : 0x42dfd3,
     snorkelModel: set[11].model,
     suit: set[3].color,
     watch: set[4].price ? set[4].color : 0xffc435,
     ...eyewear(set[2], set[6], ev.pool),
-    fin: set[+(ev.style === 'mono')].color,
     strap: set[5].color,
     collar: fit.neckKg ? (set[8].price ? set[8].color : 0x26333c) : null,
     belt: set[7].price ? set[7].color : 0x070d12,
@@ -152,6 +177,7 @@ export function loadout(state, ev, site: Partial<typeof sites[number]> = sites[s
     if (c) perks.suit = perks.fin = perks.mask = perks.livery = c
   }
   const blade = ev.style === 'bi' || ev.style === 'mono'
+  if (!blade) perks.bifinVariant = null
   perks.flex = blade ? tune.flex || 0 : 0
   if (perks.flex) {
     perks.speed = (perks.speed || 0) + 0.052 * perks.flex

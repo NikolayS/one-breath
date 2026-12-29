@@ -24,10 +24,10 @@ export const catalog: ProductRow[] = [
   // Bifins
   ['0-1', 'SEAC', 'Motus', 2, 1,
     listing('USD', 111.92, 'https://www.scuba.com/seac-motus-freediving-fins/p/secfmnbk47', 'Black 47/48 · sale'),
-    { note: 'Interchangeable blades sit at 22° to the pockets. See the Motus spread in the SEAC catalog.', spec: 'https://www.seacsub.com/wp-content/uploads/2022/SEAC%202022%20Collection%20PL-EL-RU-ZH-AR_80dpi.pdf#page=168' }],
+    { color: 0x24272c, note: 'Interchangeable blades sit at 22° to the pockets. See the Motus spread in the SEAC catalog.', spec: 'https://www.seacsub.com/wp-content/uploads/2022/SEAC%202022%20Collection%20PL-EL-RU-ZH-AR_80dpi.pdf#page=168' }],
   ['0-2', 'C4 Carbon', 'UP Black', 3, 2,
     listing('EUR', 109, 'https://diverstore.net/en/fins/4494-c4-fins-umberto-pelizzari-medium.html', 'Medium · sale'),
-    { note: 'The black Umberto Pelizzari model has technopolymer blades and MB foot pockets.', spec: 'https://c4carbon.com/freediving/en/product/fins-umberto-pelizzari/' }],
+    { color: 0x292d32, note: 'The black Umberto Pelizzari model has technopolymer blades and MB foot pockets.', spec: 'https://c4carbon.com/freediving/en/product/fins-umberto-pelizzari/' }],
   ['0-3', 'BlackTech', 'ICE CLEAR', 5, 3,
     listing('EUR', 352, 'https://blacktech.equipment/product/ice-fins/', 'From · excl. EU VAT')],
   ['0-4', 'Breier', 'FD 820 B(x)C8', 7, 4,

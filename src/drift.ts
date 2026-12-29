@@ -533,6 +533,10 @@ export function driftPose(world, pose, root, t, swell) {
   // feet dip below it while the neck keeps the mask directed downwards.
   const prone = pose.snorkel || 0
   const dip = .76 * (1 - (s.clearance ?? 1)) * k * prone
+  // Settle the blades below the hips before circling the line. The chest
+  // already contributes part of this angle during the turn.
+  const tuck = !prone || s.pool ? 0 : 1.40 * smooth((3.55 - hypot(s.x, s.z + .49)) / 2.35) * smooth((k - .08) / .60)
+  pose.finTuck = Math.max(0, tuck * prone - dip)
   const pitch = mix(-.07 + pose.trim * 1.535, 1.456, prone) - dip
   pose.tuckHead = dip
   // Track travel at the neck. If we move the belt along that path instead,
@@ -545,9 +549,18 @@ export function driftPose(world, pose, root, t, swell) {
   // Square the chest to the float before reaching for the grip. Otherwise
   // the wrist has to cross the whole body as the final turn unwinds.
   const facing = s.returning && s.from.away ? k * mix(0.12, 1, k / s.from.away) : k
+  const yaw = mix(root.rotation.y, s.heading, facing)
+  if (prone && !s.pool && k > 0 && k < 1) {
+    // Blend the neck positions first, then rotate the torso about the
+    // neck. Interpolating the two hip positions instead sweeps the head
+    // inside the tube halfway through a face-down return.
+    const pivot = .57 * prone
+    root.position.x += pivot * (mix(sin(root.rotation.y), sin(s.heading), k) - sin(yaw))
+    root.position.z += pivot * (mix(cos(root.rotation.y), cos(s.heading), k) - cos(yaw))
+  }
   root.rotation.set(
     pitch,
-    mix(root.rotation.y, s.heading, facing),
+    yaw,
     0.024 * sin(0.76 * t) + 0.022 * drive * sin(s.cycle * 2 * PI),
   )
 }

@@ -13,7 +13,6 @@ const maskShape = id => ({
   ...(id === sphera && { maskModel: SPHERA }),
   ...(antifog.includes(id) && { antifog: 1 }),
 })
-export const faceItem = g => g.s === 6 || ['2-0', '2-30', '2-31'].includes(g.id) || !!lensStyle(g.id)
 
 export function legacySwimKit(perks) {
   // Recordings used only the stock palette before clip models were saved.

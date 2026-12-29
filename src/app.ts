@@ -60,8 +60,8 @@ import { icon, hydrate } from './icons.ts'
 import { turnAge, events, fittedEvent, distanceText, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
-import { slots, gear, bonus, gain, needs, loadout, fresh, buy, extendKit, noteSpent, applies, studioTiles } from './equipment.ts'
-import { facePreview, lensStyle, sphera } from './eyewear.ts'
+import { slots, gear, bonus, gain, needs, loadout, fresh, buy, extendKit, noteSpent, applies, studioTiles, extraTiles, studioKit } from './equipment.ts'
+import { lensStyle, sphera } from './eyewear.ts'
 import { spheraTile } from './assets/sphera-tile.ts'
 import { brands, brandNotes } from './brands.ts'
 import { atlas, likeness } from './atlas.ts'
@@ -3510,7 +3510,7 @@ function logbook(which) {
   }
   pageOf('log', html,tab)
 }
-const modelled = g => studioTiles.includes(g.id)
+const modelled = g => studioTiles.includes(g.id) || extraTiles.includes(g.id)
 // The studio sheet has a fixed grid. Later models bring a picture along.
 const ownTile = { [sphera]: spheraTile }
 const inspected = g => modelled(g) || !!ownTile[g.id]
@@ -3518,9 +3518,12 @@ const productPhoto = (g) => {
   if (ownTile[g.id])
     return '<div class="productPhoto" style="background:#8fa7b3 url(' + ownTile[g.id] + ') center/cover"></div>'
   if (modelled(g)) {
-    const tile = studioTiles.indexOf(g.id)
-    return '<div class="productPhoto finTile" data-fin="' + g.id + '" style="background-position:' +
-      (tile % 4) * 100 / 3 + '% ' + Math.floor(tile / 4) * 100 / (studioTiles.length / 4 - 1) + '%"></div>'
+    const extra = extraTiles.includes(g.id)
+    const sheet = extra ? extraTiles : studioTiles, columns = extra ? 6 : 4
+    const tile = sheet.indexOf(g.id), rows = sheet.length / columns
+    return '<div class="productPhoto finTile' + (extra ? ' extraTile' : '') + '" data-fin="' + g.id +
+      '" style="background-size:' + columns * 100 + '% ' + rows * 100 + '%;background-position:' +
+      (tile % columns) * 100 / (columns - 1) + '% ' + Math.floor(tile / columns) * 100 / (rows - 1) + '%"></div>'
   }
   const i = g.model
   const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
@@ -3703,7 +3706,7 @@ function withItem(g) {
   test.equipped[g.s] = g.id
   return test
 }
-const gearInspector = (buoy, fins) => `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
+const gearInspector = (buoy, fins) => `<div class="finShowroom"><div id="finStage" class="finStage"><small>In-game model · Drag to rotate</small></div>
   <div class="finAngles" role="group" aria-label="Equipment views">
    <button data-angle="front" aria-pressed="true">${buoy ? 'Top' : 'Front'}</button>
    <button data-angle="side" aria-pressed="false">Side</button>
@@ -3717,7 +3720,7 @@ async function product(id) {
     equipped = state.equipped[g.s] === id
   const current = gear.find((x) => x.id === state.equipped[g.s])
   const test = withItem(g)
-  const fins = g.s === 1 || (g.s === 0 && modelled(g))
+  const fins = g.s < 2
   const buoy = g.s === 10 && modelled(g)
   const model = inspected(g)
   const ev = fittedEvent(events[state.code], state.tune)
@@ -3760,6 +3763,9 @@ async function product(id) {
           compare +
           '</p>') +
       priceReference(g) +
+      (g.s === 2 && !lensStyle(g.id) && g.id !== sphera
+        ? '<p>The game uses a shared low-volume mask shape. Lens and skirt details vary on the real equipment.</p>'
+        : fins ? '<p>Shown in stock colors. Your dive uses the accents and flex selected in Tune kit.</p>' : '') +
       (g.s === 6 ? '<p>Fitted automatically in the pool. For depth, choose Club fluid goggles under Face gear at the buoy. Keep using Equalize.</p>' :
         lensStyle(g.id) ? '<p>Your diver wears these with the selected nose clip. Both hands stay free when you tap Equalize.</p>' :
         g.s === 2 ? '<p>This mask covers the nose. Select goggles to use a clip instead.</p>' : '') +
@@ -3783,9 +3789,9 @@ async function product(id) {
     try {
       const { inspectFin } = await import('./fin-view.ts')
       if (!host.isConnected || !sheet.open) return
-      const showPair = g.s === 0
-      studioView = inspectFin(host, { ...loadout(test, showPair ? events.CWTB : events.CWT).perks,
-        showPair, showFloat: buoy, ...facePreview(g) })
+      // The shop shows stock finishes. Only apply the diver's stiffness
+      // here. The dive preview and equipped rig wear their chosen accents.
+      studioView = inspectFin(host, { ...studioKit(g), flex: state.tune?.flex })
     } catch (err) {
       if (!host.isConnected || !sheet.open) return
       const retry = document.createElement('button')

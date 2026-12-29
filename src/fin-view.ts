@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Monofin, layup, pocket, tarasPrint } from './monofin.ts'
+import { Monofin, layup, patch, pocket, tarasPrint } from './monofin.ts'
 import { Bifin } from './diver.ts'
 import { coreShell, coreFittings } from './buoy.ts'
 import { floatCover } from './float-fit.ts'
@@ -51,6 +51,29 @@ export function frameHeight(aspect, yaw, pitch, flex) {
     (flex ? .235 : .14) * z * Math.abs(Math.cos(pitch))
   return Math.max(.438, Math.max(.438, Math.min(.535, reach)) / aspect)
 }
+// Neutral full-foot training pocket for paired blades without a bespoke
+// mould. Loft from the sole around the toe, over the instep and into a
+// hollow collar. The centre of the ankle stays at the worn boot's origin.
+function closedHeel(foot, side, mat) {
+  const rubber = mat(0x141c24, .51), lining = mat(0x080f17, .18)
+  // Back, toe, half width and height above the sloped sole in millimetres.
+  const rings = [
+    [92, 93, 1, 0], [-42, 253, 50, 1], [-53, 268, 55, 8],
+    [-56, 266, 56, 25], [-55, 233, 55, 48], [-54, 146, 51, 75],
+    [-53, 90, 48, 95], [-50, 83, 46, 99], [-45, 78, 41, 99],
+    [-43, 76, 39, 94], [-44, 87, 40, 62], [-39, 100, 38, 28], [20, 21, 1, 12],
+  ]
+  function shell(t, u) {
+    const a = u * Math.PI * 2, j = Math.min(Math.floor(t), rings.length - 2)
+    const [rear, front, radius, h] = rings[j].map((n, i) => n + (rings[j+1][i] - n) * (t - j))
+    const y = rear + (front - rear) * (.5 + .5 * Math.cos(a))
+    const s = Math.sin(a)
+    const x = radius * Math.sign(s) * Math.abs(s) ** .75 - side * Math.max(0, y - 135) * .045
+    return [x * .001, y * .001, (h + .274 * y - 32) * .001]
+  }
+  patch(foot, rubber, 8, 48, (t, u) => shell(t * 8, u))
+  patch(foot, lining, 4, 48, (t, u) => shell(8 + t * 4, u))
+}
 export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
   const scene = new T.Scene(),
     pivot = new T.Group()
@@ -97,8 +120,9 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
       const blade = new Bifin(body, foot)
       blade.flex(0, 0, 0)
       pair.push(blade)
-      pocket(foot, side, mat, false, kit.bifinVariant === 25 ? 12 : 13, 0)
-      foot.position.set(side * .10, (blade.length + .10) * .5, 0)
+      if (blade.fullHeel) closedHeel(foot, side, mat)
+      else pocket(foot, side, mat, false, kit.bifinVariant === 25 ? 12 : 13, 0)
+      foot.position.set(side * .10, (blade.length + (blade.fullHeel ? .05 : .10)) * .5, 0)
       foot.rotation.z = Math.PI + side * .04
     }
   } else if (fin) {
@@ -154,7 +178,7 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
   back.visible = !cutout
   return {
     draw(width, height, yaw, pitch, roll, phase, ratio) {
-      const h = kit.showPair ? .51 * Math.max(1, height / width) :
+      const h = kit.showPair ? (pair[0].fullHeel ? .55 : .51) * Math.max(1, height / width) :
         fin && !cutout ? frameHeight(width / height, yaw, pitch, phase != null) :
         .438 * Math.max(1, height / width)
       const w = (h * width) / height

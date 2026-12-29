@@ -4,7 +4,7 @@
 // one metre at a time, so limit those too. Nothing here touches storage or the DOM.
 import { events, clamp } from './engine.ts'
 import { sites, tour } from './world.ts'
-import { gear, noted, slots } from './equipment.ts'
+import { bladeKit, gear, noted, slots } from './equipment.ts'
 import { trainingProfile } from './training.ts'
 import { isPhoto } from './photos.ts'
 import { cleanWarnings } from './warnings.ts'
@@ -124,8 +124,14 @@ export function cleanLog(v: unknown) {
   // Derive the blade from the stored slot. Earlier exports dropped the
   // boolean and rendered a parked monofin as two separate fins.
   const parked = stowed && gear.find(g => g.id === stowed.id && g.s < 2)
-  if (optional.kit && parked)
-    (optional.kit as Loose).stowed = { ...numbers(stowed, [], ['finVariant', 'bifinVariant']), id: parked.id, mono: parked.s === 1 }
+  if (optional.kit && parked) {
+    const blade = bladeKit(parked)
+    // Earlier exports may omit the variant. The actual item ID wins over
+    // a missing or contradictory model, even when both used the same tier.
+    const accent = finite(stowed.livery) ? stowed.livery : undefined
+    ;(optional.kit as Loose).stowed = { ...numbers(stowed), ...blade,
+      fin: accent || blade.fin, id: parked.id, mono: parked.s === 1 }
+  }
   // The scorecard shows these three together. Older dives have none of them.
   const kit = optional.kit as Loose
   if (kit && !['suitMm', 'beltKg', 'neckKg'].every(k => finite(kit[k]))) delete kit.suitMm

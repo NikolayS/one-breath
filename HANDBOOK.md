@@ -539,13 +539,20 @@ Run `bun run typecheck` to check TypeScript in the game, guide, build tools and 
 
 See the [December playtest](qa/realism.md) for specific scenes to try, repeated measurements and limitations.
 
+### Following a bug across the game
+
+Reproduce the reported example, trace the shared code and identify the other items, modes and transitions that use it. Test the affected cases alongside one that should stay unchanged. For animation, watch the approach and release as well as the final pose.
+
+- **Gear.** Run `bun qa/monofin.ts` and `bun qa/backup.ts` to check the catalogue, equipment selection and saved kits. With Playwright, `bun run check:browser --only "gear identity"` compares pixels in both monofin shaders, changes the colour and visits the models in both orders. It also opens each 3D product on a phone-sized screen. For visual checks, use the [studio](http://127.0.0.1:5091/qa/catalogue.html) and [additional bifins and masks](http://127.0.0.1:5091/qa/catalogue.html?extra) with the preview running.
+- **Buoy contact.** Run `bun qa/rise.ts` for surfacing, `bun qa/snorkel.ts` for leaving and rejoining the float and `bun qa/rope-clearance.ts` for the path of the blades. Check the wrist relative to the moving float, the head against the cover and the fins against the line. Include an interrupted departure.
+
 ### Browser suite
 
 `bun run check:browser` runs the optional browser checks as one release check. It starts its own preview, plays every case on the current source and stops what it started. The browsers are headless and muted, and run one at a time. Run `bun run check:build` as well to confirm that the published files match that source.
 
 | Browser | Checks |
 | --- | --- |
-| Chromium and WebKit | `qa/audio-return.ts`, `qa/first-link.ts`, `qa/two-thumbs.ts` |
+| Chromium and WebKit | `qa/audio-return.ts`, `qa/first-link.ts`, `qa/gear-identity.ts`, `qa/welcome.ts`, `qa/two-thumbs.ts` |
 | Chromium | `qa/webgl-loss.ts`, `qa/tune-kit.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 27 scenes of `qa/depth-scenes.ts` |
 
 The suite needs [Playwright](https://playwright.dev/) with both browsers and doesn’t install them. Use `PLAYWRIGHT_PATH`, `CHROME_BIN` and `WEBKIT_BIN` for a custom installation. Each run has its own temporary folder and a free port, so two runs don’t meet.

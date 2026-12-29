@@ -2,6 +2,7 @@
 // against the inflatable alone misses blades passing through the rope.
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
+import { tubeClearance } from './buoy-contact.ts'
 import { SurfaceSwim } from '../src/drift.ts'
 import { Dive } from '../src/engine.ts'
 import { V } from '../src/ocean.ts'
@@ -35,13 +36,24 @@ routes.push(
   [60, 9.35, (t) => 1.5 * Math.PI - 1.68 * t],
   [60, 9.35, (t) => 0.5 * Math.PI + 1.68 * t],
 )
-for (const [id, code] of [
-  [31, 'CWT'],
-  [70, 'CWTB'],
+for (const [id, code, prone, buoyModel] of [
+  [31, 'CWT', false, 0],
+  [70, 'CWTB', false, 0],
+  [31, 'CWT', true, 0],
+  [70, 'CWTB', true, 0],
+  [31, 'CWT', true, 2],
+  [70, 'CWTB', true, 2],
 ] as const) {
-  const w = cameraScene(0)
-  const d = (w.dive = new Dive({ code, site: sites[id], target: 10 }))
+  const perks = { buoyModel }
+  const gapToFloat = tubeClearance(perks)
+  const w = cameraScene(0, perks)
+  const d = (w.dive = new Dive({ code, site: sites[id], target: 10, perks }))
   w.render(0)
+  if (prone) {
+    d.snorkeling = true
+    d.snorkel = 1
+    w.render(0)
+  }
   const { root, mono, legs } = w.player
   const blades = code === 'CWT' ? [mono.object] : legs.map((l) => l.blade.object)
   let minOut = Infinity,
@@ -73,8 +85,8 @@ for (const [id, code] of [
       if (swim.away === 1 && Math.hypot(swim.x, swim.z + 0.49) < 1.85) {
         for (const arm of w.player.arms) {
           for (const finger of arm.fingers) {
-            const { x, y, z } = w.buoy.worldToLocal(root.localToWorld(p.copy(finger[2].to)))
-            minHand = Math.min(minHand, Math.hypot(Math.hypot(x, z) - 0.465, y - 0.014) - 0.154)
+            const tip = w.buoy.worldToLocal(root.localToWorld(p.copy(finger[2].to)))
+            minHand = Math.min(minHand, gapToFloat(tip))
           }
         }
       }
@@ -87,7 +99,7 @@ for (const [id, code] of [
     assert(swim.done && swim.distance < 1e-4, code + ' failed to return')
   }
   console.log(
-    code,
+    code, prone ? 'snorkel' : 'upright', 'float', buoyModel,
     routes.length,
     'routes, clearance (m) blade out/back and fingers, peak trim/body/camera rates',
     ...[minOut, minBack, minHand, maxPitch, maxBody, maxCam].map((v) => v.toFixed(3)),

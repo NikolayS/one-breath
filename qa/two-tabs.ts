@@ -42,7 +42,9 @@ class Browser {
   perKey: Record<string, number> = {}
   queue: (() => void)[] = []
   open() {
-    const document = Object.assign(new EventTarget(), { hidden: false })
+    const document = Object.assign(new EventTarget(), {
+      hidden: false, documentElement: { classList: { toggle() {} } },
+    })
     const window = Object.assign(new EventTarget(), { document }), me = { window, awake: true }
     this.tabs.push(me)
     const localStorage = {

@@ -128,7 +128,7 @@ const wings = {
     } },
 }
 
-function patch(root, material, rows, cols, at) {
+export function patch(root, material, rows, cols, at) {
   const geometry = new T.BufferGeometry()
   const p = [],
     uv = [],
@@ -285,12 +285,14 @@ export class Monofin {
     const ink = shades[variant] ?? shades[model]
     // A team colour can tint an existing print. It cannot add the 4X
     // artwork to another make (or to a different Molchanovs model).
-    const fourX = variant === 7 || variant === 14
+    // A legacy film may only have the shared performance model. Keep
+    // its shape, but never infer a manufacturer's print from that number.
+    const fourX = kit.finVariant === 7 || kit.finVariant === 14
     const accent = fourX ? kit.livery || (variant === 7 ? 0xf6bd54 : kit.fin || 0xe5e7e7) : ink
     const wing = wings[variant]
     const blade = variant === 1 || variant === 2 || variant === 11 || variant === 12
       ? mat(ink, .57, .024)
-      : materials.laminate?.(ink, accent, fourX, variant === 6) || mat(ink, 0.72, 0.07, 1)
+      : materials.laminate?.(ink, accent, fourX, kit.finVariant === 6) || mat(ink, 0.72, 0.07, 1)
     const rim = mat(wing?.rail ?? (variant === 1 ? 0x166ab0 : 0x111821), 0.68, 0.047)
     const wrap = mat(wing?.wing ?? (variant === 5 ? 0x191d22 : 0x30333a), 0.44, 0.025)
     const outline = wing?.cut ?? (variant === 5 ? hyperCarbon : variant === 1 ? competitor : planform)

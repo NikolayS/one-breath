@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { Mesh, Group, MeshBasicMaterial, Box3, Vector3 } from 'three'
 import { Monofin, ankleY, ankleZ, planform } from '../src/monofin.ts'
 import { Athlete, Bifin } from '../src/diver.ts'
-import { gear, fresh, buy, loadout, studioTiles } from '../src/equipment.ts'
-import { faceItem } from '../src/eyewear.ts'
+import { gear, fresh, buy, loadout, studioTiles, extraTiles, studioKit } from '../src/equipment.ts'
+import { sphera } from '../src/eyewear.ts'
 import { frameHeight } from '../src/fin-view.ts'
 import { readFileSync } from 'node:fs'
 import { events } from '../src/engine.ts'
@@ -16,15 +16,52 @@ const materials = { mat(...rgb) {
 } }
 const near = (a, b, eps = 0.0001) => assert(Math.abs(a - b) < eps, a + ' vs ' + b)
 const all = gear.filter((g) => g.s === 1)
-const rendered = gear.filter(g => g.s === 1 || (g.s === 10 && g.model >= 2) || faceItem(g) ||
-  (g.s === 0 && g.brand === 'Molchanovs'))
-assert.deepEqual([...studioTiles].sort(), rendered.map(g => g.id).sort())
-const studio = readFileSync(new URL('../docs/assets/kit-studio-2.webp', import.meta.url))
-assert.match(studio.toString('ascii', 8, 16), /^WEBPVP8[ X]$/)
-const extended = studio[15] === 88
-assert.equal(extended ? studio.readUIntLE(24, 3) + 1 : studio.readUInt16LE(26), 4 * 400)
-assert.equal(extended ? studio.readUIntLE(27, 3) + 1 : studio.readUInt16LE(28), studioTiles.length / 4 * 400)
-assert(studio.length < 550000)
+const rendered = gear.filter(g => g.s <= 2 || g.s === 6 || (g.s === 10 && g.model >= 2))
+assert.deepEqual([...studioTiles, ...extraTiles, sphera].sort(), rendered.map(g => g.id).sort())
+for (const [file, tiles, columns, size] of [
+  ['kit-studio-2', studioTiles, 4, 400], ['kit-pairs-masks', extraTiles, 6, 288],
+] as const) {
+  const studio = readFileSync(new URL('../docs/assets/' + file + '.webp', import.meta.url))
+  assert.match(studio.toString('ascii', 8, 16), /^WEBPVP8[ X]$/)
+  const extended = studio[15] === 88
+  assert.equal(extended ? studio.readUIntLE(24, 3) + 1 : studio.readUInt16LE(26), columns * size)
+  assert.equal(extended ? studio.readUIntLE(27, 3) + 1 : studio.readUInt16LE(28), tiles.length / columns * size)
+  assert(studio.length < 550000)
+}
+// Verify identities after real equipment selection, including every color
+// override, pool race and both VWT ascent styles. Replays store this kit.
+let combinations = 0
+for (const g of gear.filter(g => g.s < 2)) {
+  const state = fresh(), preview = studioKit(g)
+  state.credits = g.price
+  assert(buy(state, g.id) && 'showPair' in preview)
+  assert.equal(preview.showPair, g.s === 0)
+  const variant = Number(g.id.split('-')[1])
+  for (const ev of Object.values(events)) {
+    if (ev !== events.VWT && ev.style !== (g.s ? 'mono' : 'bi')) continue
+    for (let color = 0; color <= 5; color++) {
+      state.tune = { color, vwtMono: g.s }
+      const { perks } = loadout(state, ev)
+      assert.equal(perks.finVariant, g.s ? variant : null)
+      assert.equal(perks.bifinVariant, g.s ? null : variant)
+      assert.equal(perks.finVariant, preview.finVariant)
+      assert.equal(perks.bifinVariant, preview.bifinVariant)
+      assert.equal(perks.finModel, preview.finModel)
+      assert.equal(perks.fin, color ? perks.livery : preview.fin)
+      combinations++
+    }
+  }
+}
+console.log(combinations + ' fin, accent and discipline combinations')
+for (const finModel of [6, 7]) {
+  const legacy = new Monofin(new Group(), { ...materials,
+    laminate(ink, accent, stripes, taras) {
+      assert(!stripes && !taras && ink === accent, 'Unidentified blade borrowed a print')
+      return materials.mat(ink)
+    },
+  }, { finModel, livery: 0xf6da56 })
+  legacy.root.traverse(m => m instanceof Mesh && m.geometry.dispose())
+}
 const outlines = new Set()
 let framingChecks = 0
 for (const item of all) {
@@ -157,20 +194,30 @@ for (const item of all) {
 
 // Check the actual deformed fins worn by the athlete. Match the distance
 // between the outer rails and verify the short training fin fits its listing.
-for (const item of gear.filter(g => g.s === 0 && g.brand === 'Molchanovs')) {
+for (const item of gear.filter(g => g.s === 0)) {
   const saved = fresh()
   saved.credits = item.price
   assert(buy(saved, item.id))
   const { perks: kit } = loadout(saved, events.CWTB)
   const blade = new Bifin({ kit, sea: materials, finTrim: materials.mat(kit.fin) }, new Group())
+  const tinted = new Bifin({ kit: { ...kit, livery: 0xf6da56 }, sea: materials,
+    finTrim: materials.mat(0xf6da56) }, new Group())
+  assert.equal(blade.fullHeel, item.brand !== 'Molchanovs')
   blade.flex(0, 0, 0)
   const p = blade.geo.attributes.position
   const width = p.getX(p.count - 1) - p.getX(p.count - 17)
-  near(width, ['0-25', '0-28'].includes(item.id) ? .20 : .19)
+  if (item.brand === 'Molchanovs') near(width, ['0-25', '0-28'].includes(item.id) ? .20 : .19)
+  if (item.id === '0-7' || item.id === '0-43') {
+    near(width, .195)
+    near(blade.length, item.id === '0-7' ? .80 : .57)
+  }
   if (item.id === '0-25') near(p.getY(p.count - 1), .58, .005)
   if (item.id === '0-28') near(blade.length, .57)
   for (let i = 0; i < 12; i++) {
     blade.flex(i * Math.PI / 6, 1, 0)
+    tinted.flex(i * Math.PI / 6, 1, 0)
+    for (const j of [0, 1]) assert.deepEqual(blade.stripes[j].geometry.attributes.position.array,
+      tinted.stripes[j].geometry.attributes.position.array, item.id + ' changed shape with color')
     assert(p.array.every(Number.isFinite))
     near(p.getX(p.count - 1) - p.getX(p.count - 17), width)
   }

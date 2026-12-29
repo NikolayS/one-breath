@@ -32,12 +32,12 @@ function hud() {
   const nodes = new Map<string, any>()
   const $ = (id: string) => { if (!nodes.has(id)) { const n = node(id); n.classList.owner = n; nodes.set(id, n) } return nodes.get(id) }
   const names = ['$', 'd', 'e', 'sta', 'pool', 'ready', 'count', 'protocol', 'plate', 'wall', 'ears', 'locked', 'turnWarning', 'chargeNow', 'eqWarn', 'setText', 'icon', 'smooth', 'deckOf', 'restAdvice', 'state']
-  const run = new Function(...names, js.transformSync(pressed + '\n' + row.replace(/\bdeck\(d\)/g, 'deckOf(d)')))
+  const run = new Function(...names, 'guidedRun', js.transformSync(pressed + '\n' + row.replace(/\bdeck\(d\)/g, 'deckOf(d)')))
   const labels: Record<string, string> = {}
   return (d: any) => {
     const ears = d.phase === 'down' && !d.braking
     run($, d, d.e, d.sta, d.pool, d.phase === 'ready', d.phase === 'count', d.phase === 'protocol', d.phase === 'plate', d.phase === 'wall',
-      ears, d.eqLocked, d.lowDescentReserve, d.fillDue, d.ears > .61, (id, text) => { labels[id] = String(text) }, () => '', x => x, (decks as any).deck, restAdvice, rested)
+      ears, d.eqLocked, d.lowDescentReserve, d.fillDue, d.ears > .61, (id, text) => { labels[id] = String(text) }, () => '', x => x, (decks as any).deck, restAdvice, rested, false)
     const [kick, eq, turn] = ['#thrust', '#eq', '#turn'].map($)
     return { shown: [kick, eq, turn].map(b => !b.hidden), off: [kick.off || kick.disabled, eq.disabled, turn.disabled], labels }
   }

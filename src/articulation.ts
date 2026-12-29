@@ -317,6 +317,7 @@ function lowerBody(body, p) {
         knee += .55 * a.first * (1 - a.load)
       }
     }
+    if (shod) hip += p.finTuck
     // Keep both carbon rails outside the centre plane, even when the
     // tips overtake the ankles and pass each other on the return sweep.
     const bifins = style === 'bi'
@@ -1617,6 +1618,9 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const leadHand = s < 0 ? approach : 0
   if (leadHand) {
     pole.lerp(V(.47, -.82, -1.05), leadHand)
+    // The stone haul leaves this wrist close to the shoulder. Keep the
+    // elbow out as the hand lifts past it, especially after an early turn.
+    if (stone) pole.x -= .52 * pulse(p.arrival, .50, .64, .73, .91)
   } else if (approach) {
     pole.lerp(V(.54, -.91, -.21), approach * .8)
   }
@@ -1654,12 +1658,17 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       // room for the weight shift onto the tube.
       const neutral = restingAxis.clone().applyQuaternion(p.gripFrame).negate()
       pole.lerp(neutral, .87 * smooth((support - .65) / .35) * (1 - p.rest) * (1 - p.snorkel))
-      if (p.drift && p.snorkel) {
-        // Face down, the forearm swings across the raised side of the
-        // cover. Lift in the buoy's frame on the way out and on return.
-        const arc = p.snorkel * pulse(p.drift, 0, .192, .273, .54)
-        target.addScaledVector(V(.018, .116, .008).applyQuaternion(p.gripFrame), arc)
-        pole.lerp(V(-.31, -1, -.19), arc)
+      if (p.drift && p.snorkel && p.tubeBasis && p.anchor) {
+        // Approach the same point on the cover from just outside the rim.
+        // A lift added to the swimming stroke sent the hand in, out and
+        // back in again as the body turned. Reverse the path on release.
+        const k = p.drift
+        const guide = p.snorkel * (1 - flex(k, .37, .61))
+        const over = flex(k, 0, .42)
+        const path = V(.173 * over + .046 * pulse(k, .10, .25, .26, .405), -.46 * flex(k, .066, .57),
+          -.18 * flex(k, 0, .48)).applyQuaternion(p.tubeBasis)
+        target.lerp(path.add(p.anchor), guide)
+        pole.lerp(V(-.31, -1, -.19), p.snorkel * pulse(k, 0, .192, .273, .54))
       }
     }
     if (p.rest) pole.applyAxisAngle(X, 1.19 * p.rest)
@@ -2242,8 +2251,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   }
   // Turn the open palm into its landing plane before the elbow comes
   // underneath. Only the fingers wait for contact to close on the tube.
-  const facing = s < 0 && p.gripFrame && p.arrival && !p.drift && !p.safety && !pool
-    ? flex(pose, .34, .955) * (1 - release) : contactAmount
+  let facing = contactAmount
+  if (s < 0 && p.gripFrame && !p.safety && !pool) {
+    if (p.arrival && !p.drift) facing = flex(pose, .34, .955) * (1 - release)
+    else if (p.snorkel && p.drift)
+      facing = Math.max(facing, p.snorkel * (1 - flex(p.drift, .14, .55)))
+  }
   if (facing > 0) {
     const radial = V(-0.29, 0.054, 0.956).normalize()
     const contact = frame(restingAxis, radial).premultiply(p.gripFrame)
@@ -2616,6 +2629,7 @@ export function articulate(body, params) {
     rest: params.rest || 0,
     snorkel: params.snorkel || 0,
     tuckHead: params.tuckHead || 0,
+    finTuck: params.finTuck || 0,
     checkTag: params.checkTag || 0,
     lineSight: params.lineSight || 0,
     freefall: params.freefall || 0,

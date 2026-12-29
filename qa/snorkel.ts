@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
-import { probePalm } from './buoy-contact.ts'
+import { probePalm, tubeClearance } from './buoy-contact.ts'
 import { V } from '../src/ocean.ts'
 import { displacement } from '../src/swell.ts'
 import { Dive, events, snorkelLead } from '../src/engine.ts'
@@ -94,37 +94,58 @@ assert(slip < .005 && bend < .47)
 
 // Come back to the same grip while looking down. During this turn the
 // shoulder and the hand rotate in different frames relative to the float.
-for (const buoyModel of [0, 2, 3, 4]) {
+// Exercise both directions and an immediate change of mind while the hand
+// is still releasing. Track the moving cover, not just the final contact.
+for (const [prone, depart] of [[false, 174], [true, 174], [true, 25]] as const)
+for (const { model: buoyModel } of gear.filter(g => g.s === 10)) {
   const perks = { buoyModel, snorkelModel: 2 }
   const w = cameraScene(2, perks)
   const d = w.dive = new Dive({ code: 'CWTB', site: chop, target: 15, perks })
   const probe = probePalm(w)
-  d.snorkeling = true
-  d.snorkel = 1
+  const gapToFloat = tubeClearance(perks)
+  d.snorkeling = prone
+  d.snorkel = +prone
   w.time = 5.4
   w.render(0)
   const swim = d.drift = new SurfaceSwim(d, w)
   const elbow = () => w.player.root.localToWorld(w.player.arms[0].b.clone())
   const previous = elbow()
+  const arm = w.player.arms[0]
+  const wrist = () => w.buoy.worldToLocal(w.player.root.localToWorld(arm.c.clone()))
+  const initial = wrist(), from = V(), prev = V()
+  let samples = 0, path = 0, retreat = 0, closest = Infinity
   let jump = 0
   let minimum = Infinity, when = 0, last = 0
   for (let i = 0; i < 900 && !swim.done; ++i) {
-    if (i === 174) swim.returnHome()
+    if (i === depart) swim.returnHome()
     w.time += 1/60
-    swim.advance(1/60, i < 174, 0)
+    swim.advance(1/60, i < depart, 0)
     w.render(0)
+    const skull = w.buoy.worldToLocal(w.player.head.localToWorld(V(0, .075, .02)))
+    assert(gapToFloat(skull) > .11, 'head swung through buoy on return')
     const current = elbow()
     jump = Math.max(jump, previous.distanceTo(current))
     previous.copy(current)
     last = probe()
+    if (swim.returning && swim.away <= .30) {
+      const point = wrist()
+      if (samples++) path += prev.distanceTo(point)
+      else from.copy(point)
+      prev.copy(point)
+      closest = Math.min(last, closest)
+      retreat = Math.max(retreat, last - closest)
+    }
     if (last < minimum) {
       minimum = last
       when = swim.age
     }
   }
-  assert(swim.done && last < .002, 'Did not recover the grip while snorkeling')
-  console.log('Buoy %d · palm gap %s mm, largest elbow step %s mm',
-    buoyModel, (minimum * 1000).toFixed(2), (jump * 1000).toFixed(1))
+  const label = 'Buoy ' + buoyModel + (prone ? ' prone' : ' upright') + ' at frame ' + depart
+  assert(swim.done && last < .002 && initial.distanceTo(prev) < .001, label + ' missed the original grip')
+  assert(samples > 10 && path - from.distanceTo(prev) < .016 && retreat < .008,
+    label + ' hand searched for the buoy, retreat ' + retreat + ' m')
+  console.log('%s · palm gap %s mm, largest elbow step %s mm',
+    label, (minimum * 1000).toFixed(2), (jump * 1000).toFixed(1))
   assert(jump < .07, 'Elbow snaps when turning back to the buoy')
   assert(minimum >= 0, 'Hand through buoy ' + buoyModel + ' at ' + when + ' s by ' + -minimum * 1000 + ' mm')
 }

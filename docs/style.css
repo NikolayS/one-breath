@@ -3728,7 +3728,9 @@ button.diveMoment:hover { border-color: var(--aqua); }
 
 .finTile {
   background: #203e50 url(assets/kit-studio-2.webp?v=3) no-repeat;
-  background-size: 400% 1000%;
+}
+.finTile.extraTile {
+  background-image: url(assets/kit-pairs-masks.webp);
 }
 .finDetail {
   display: grid;
@@ -4019,6 +4021,10 @@ button.diveMoment:hover { border-color: var(--aqua); }
   border-color: var(--aqua);
 }
 #prepState time {
+  /* Only the digits tick. Keep them out of the surface overlay's
+     shadow and gradient repaint when the counter advances. */
+  will-change: transform;
+  text-shadow: none;
   font-variant-numeric: tabular-nums;
   font-weight: 550;
   color: #c0eadd;

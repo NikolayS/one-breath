@@ -34,12 +34,19 @@ function grid(rows, cols) {
   geo.setIndex(ix)
   return geo
 }
-// Water and shop use the same cuts. Distances are metres. The first column
-// is the flexible section from our boot to the blade tips. The heel and
-// boot add about 10 cm. Blade widths and length conventions are in the catalog.
+// Metres from the blade root. The first 15 cm are bonded to the foot.
+// Where sources measure from the bend, include the sole exactly once.
+// Tip curvature, finish and pocket transitions are artist's fits.
 const cuts = {
   // reach, width, centre notch, blade colour, shoulder transition
+  // https://apneapassion.com/equipment/dossier-and-xrays/seac-motus-fins/
+  // https://b2b.seacsub.com/seacsub/176/apnea-pinne/0710034/talent-camo-marrone.html
+  1:  [.77, .22, .030, 0x181f26, .91],
+  42: [.64, .22, .030, 0x1a2023, .88],
   6:  [.77, .19, .035, 0x1c222a, .29],
+  // https://alchemy.gr/products/alchemy-v3-30 and /products/alchemy-v3-30-pro
+  7:  [.80, .195, .024, 0x161923, .27],
+  43: [.57, .195, .024, 0x161923, .38],
   25: [.48, .20, .013, 0x2f8f9c, .55],
   26: [.64, .19, .026, 0x788fa0, .37],
   27: [.64, .19, .026, 0x1b2330, .37],
@@ -47,8 +54,25 @@ const cuts = {
   29: [.77, .19, .035, 0x727e8e, .29],
   30: [.73, .19, .019, 0x181d26, .42],
   31: [.73, .19, .019, 0x647783, .42],
+  // https://apneapassion.com/equipment/dossier-and-xrays/cressi-gara-modular-impulse-fins/
+  33: [.78, .20, .040, 0x19212a, .68],
+  // https://apneapassion.com/news-and-advices/novelties/mares-pure-passion-fins-online-exclusive-offer/
+  37: [.75, .19, .022, 0x171a20, .32],
+  38: [.713, .19, .022, 0x164763, .35],
+  // Standard length. https://www.leaderfins.com/us/100-carbon-bi-fins.html
+  40: [.80, .20, .031, 0x161d25, .31],
+  41: [.80, .20, .031, 0x191b22, .31],
+}
+// Keep shared training shapes unbranded. The old colour lookup reused
+// performance tiers, so several unrelated carbon blades came out as ICE.
+const bladeFinish: Record<number, number> = {
+  2: 0x16181d, 3: 0x9dbac7, 8: 0x18202b,
+  9: 0x151c24, 10: 0x182029, 14: 0x16181e, 15: 0x164469, 17: 0x17222a,
+  19: 0x9cabb3, 20: 0x152234, 23: 0x141820, 24: 0x17232f,
+  35: 0x171c23, 36: 0x465665,
 }
 export class Bifin {
+  readonly fullHeel: boolean
   declare geo: T.BufferGeometry
   declare model: number
   declare length: number
@@ -63,7 +87,9 @@ export class Bifin {
 
   constructor(body, foot) {
     this.geo = grid(33, 17)
-    const cut = cuts[body.kit.bifinVariant]
+    const id = body.kit.bifinVariant
+    const cut = cuts[id]
+    this.fullHeel = !(id === 6 || (id >= 25 && id <= 31))
     this.model = body.kit.finModel || 0
     this.length = cut ? cut[0] : .745 * (1 + (this.model % 4) * .022)
     // Vertices in a row share a bending plane. Store the foot-to-tip cut,
@@ -92,8 +118,8 @@ export class Bifin {
       this.profile.set([.30 - .392 * smooth(u / .37),
         gain * cos(1.58 * u), gain * sin(1.58 * u), .48 * u], 4 * j)
     }
-    const color = cut?.[3] ?? [0x0b2539, 0x151f2b, 0x171522, 0x9dbac7, 0x0c2342, 0x192427, 0x305163, 0x15141e][this.model]
-    this.rail = body.kit.livery ? 0.015 : 0.005
+    const color = cut?.[3] ?? bladeFinish[body.kit.bifinVariant] ?? 0x0b2539
+    this.rail = .005
     this.object = mesh(foot, this.geo, body.sea.mat(color, 0.8, 0.067, 1))
     this.object.frustumCulled = false
     this.stripes = [-1, 1].map(() => {

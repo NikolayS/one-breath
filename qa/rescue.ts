@@ -10,7 +10,8 @@ import { waterline } from '../src/surface.ts'
 const { Rescue } = await import('../src/rescue.ts').catch(() => ({})) as any
 const src = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const shown = src.match(/^  if \(dive\.blackout \|\| dive\.intervention\) \{[\s\S]*?^  \}/m)![0]
-assert(/scene\.render\(/.test(shown), 'A blackout is two words on a black screen')
+assert(/display\.rescue\.step\(dt\)[\s\S]+if \(!display\.rescue\.done\)\s*\{\s*display\.render\(dt\)/.test(shown),
+  'A blackout must render the rescue until the response is complete')
 assert(Rescue)
 
 const pool = sites.find(s => s.pool)!

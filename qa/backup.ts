@@ -5,7 +5,7 @@ import { damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile, trimL
 import { SharedSave, keptKey } from '../src/tabs.ts'
 import { applyRestore, markAfterFailure, planRestore } from '../src/restore.ts'
 import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
-import { buy, extendKit, fresh, keepsGain, loadout } from '../src/equipment.ts'
+import { buy, extendKit, fresh, gear, keepsGain, loadout } from '../src/equipment.ts'
 import { Dive, events, range } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film } from '../src/film.ts'
@@ -101,8 +101,15 @@ assert.deepEqual(back.photos, [['0-1', picture]])
   assert.equal(trimLogs([{ ...pair, legs: undefined, film: [null] }], 0, 0)[0].legs, undefined)
   const upFirst = [pair.film.find(row => row[6] === 2), ...pair.film]
   assert.equal(trimLogs([{ ...pair, legs: undefined, film: upFirst }], 0, 0)[0].legs, undefined)
-  const parked = cleanLog({ ...old, kit: { ...old.kit, stowed: { id: '1-1', finVariant: 1 } } })
-  assert.deepEqual((parked.kit as any).stowed, { id: '1-1', finVariant: 1, mono: true })
+  for (const g of gear.filter(g => g.s < 2)) {
+    const parked = cleanLog({ ...old, kit: { ...old.kit, stowed: {
+      id: g.id, finVariant: 7, bifinVariant: 25, finModel: 7, livery: 0xf6da56,
+    } } })
+    const variant = Number(g.id.split('-')[1])
+    assert.deepEqual((parked.kit as any).stowed, { id: g.id, mono: g.s === 1,
+      finVariant: g.s ? variant : null, bifinVariant: g.s ? null : variant,
+      finModel: g.model, fin: 0xf6da56, livery: 0xf6da56 })
+  }
 }
 assert.deepEqual([back.savedAt, back.skipped, back.rings], [1_800_000_000_000, 0, 7])
 const settled = extendKit(restoreProfile(fresh(), back.profile))
