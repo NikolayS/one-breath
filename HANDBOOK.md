@@ -95,6 +95,8 @@ At [Lighthouse Bay](https://freediver.dev/#surface-9?code=CWT&target=40), the li
 
 ## A full dive
 
+In the upper right, the pink heart shows your simulated diver’s beats per minute. The aqua lungs show breaths per minute during preparation and recovery. The lungs disappear during a breath hold. Both readings work with the sound off.
+
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
 
 On your first dives the game gives one instruction at a time, at the moment you need it: hold **Kick**, equalize on the gold gauge, take the tag, come up and signal. **Skip tips** turns them off. They also stop for good once a dive goes to plan.

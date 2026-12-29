@@ -1788,8 +1788,10 @@ async function start(floating = false, firstPerson = false, guided = false, inst
       btn('pause', icon('pause'), 'icon', 'title="Pause (P)" aria-label="Pause"') +
       '</div></div>' +
       '<div id="vitals" role="group" aria-label="Simulated diver">' +
-      '<div id="heart">' + icon('pulse', 19) + '<b id="bpm"></b> bpm</div>' +
-      '<div id="lungs">' + icon('lungs', 18) + '<b id="breaths"></b> breaths/min</div>' +
+      '<div id="heart" title="Heart rate in beats per minute">' + icon('pulse', 19) +
+        '<b id="bpm"></b><span class="rateUnit"> bpm</span></div>' +
+      '<div id="lungs" title="Breathing rate in breaths per minute">' + icon('lungs', 18) +
+        '<b id="breaths"></b><span class="rateUnit"> breaths/min</span></div>' +
       '<div id="inhaleVolume" hidden>' + icon('lungs', 18) + '<b id="inhaleText"></b></div>' +
       '<div id="strain"></div><div id="burn"></div>' + restGauge('nextReserve') + '</div>' +
       '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +

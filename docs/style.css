@@ -5481,10 +5481,10 @@ header nav [data-do="shop"].active:after { content:none }
   #strain, #lungs { padding-left: 7px; }
 }
 @media (max-width: 600px) and (orientation: portrait) {
-  #vitals { top: max(calc(2.5vh + 45px), calc(env(safe-area-inset-top) + 45px)); }
+  #vitals { top: var(--rates-top, calc(max(2.5vh, env(safe-area-inset-top)) + 45px)); }
   #hud.drifting #vitals { margin-top: 18px }
   #hud:not(.ready, .count, .protocol) #vitals {
-    top: 12%;
+    top: var(--rates-top, 12%);
     gap: 5px;
     font-size: 11.5px;
     padding: 0;
@@ -5494,11 +5494,10 @@ header nav [data-do="shop"].active:after { content:none }
   }
   #heart svg { width: 16px; }
   #hud:not(.ready, .count, .protocol) #burn { display: none; }
-  #hud .resource { top: calc(12% + 26px); }
-  #hud #mouthfill, #hud #glideMeter { top: calc(12% + 111px); }
+  #hud .resource { top: var(--reserve-top, calc(12% + 26px)); }
+  #hud #mouthfill, #hud #glideMeter { top: calc(var(--reserve-top, 12% + 26px) + 85px); }
   #hud #ruler { top: max(32%, calc(12% + 160px)); }
   #hud:has(#mouthfill:not([hidden])) #ruler { top: max(34%, calc(12% + 172px)); }
-  #hud.airing.ready #lungs, #hud.airing.protocol #lungs { display: none; }
 }
 @media (max-height: 580px) and (orientation: landscape) {
   #hud #ruler { top: max(24%, calc(3vh + 100px)); }
@@ -6003,9 +6002,9 @@ header nav [data-do="shop"].active:after { content:none }
 
 /* Keep the goal, reserve, turn, warnings and exit available throughout. */
 #hud.guided .diveHead .tools > :not([data-do="pause"], [data-do="audioGame"]),
-#hud.guided :is(#prepState,#heart,#lungs,#strain,#burn,.speedRow,#waterReadout,#airReadout,#paceInfo,#costRate,#glideMeter,#ruler,#rest,#snorkel,#detach),
+#hud.guided :is(#prepState,#strain,#burn,.speedRow,#waterReadout,#airReadout,#paceInfo,#costRate,#glideMeter,#ruler,#rest,#snorkel,#detach),
 #hud.guided .signalButtons button:not(.alert) { display: none !important }
-#hud.guided #vitals:has(#nextReserve[hidden]) { display: none }
+#hud.guided #inhaleVolume { display: none }
 #hud.guided.ready #trainer b { display: block }
 #hud.guided .signalButtons button.alert { min-width: min(230px,80vw) }
 .guideExit { display: block; margin-top: 18px; width: fit-content; font-weight: 700 }
@@ -6122,9 +6121,39 @@ header nav [data-do="shop"].active:after { content:none }
 }
 
 /* The extended readouts and camera deck remain available from Pause. */
-.simpleView #hud:not(.guided,.drifting) :is(#heart,#lungs,#strain,#burn,#waterReadout,#airReadout,#costRate,.speedRow),
-.simpleView #hud:not(.guided,.drifting) .tools :is([data-do=rate],[data-do=fullscreen]),
-.simpleView #hud:not(.guided,.drifting) #vitals:has(#nextReserve[hidden]):has(#inhaleVolume[hidden]) { display:none }
+.simpleView #hud:not(.guided,.drifting) :is(#strain,#burn,#waterReadout,#airReadout,#costRate,.speedRow),
+.simpleView #hud:not(.guided,.drifting) .tools :is([data-do=rate],[data-do=fullscreen]) { display:none }
+/* Leave the two live rates in one corner. Units stay in the reading
+   order and the full display, even when the short display is active. */
+:is(.simpleView #hud, #hud.guided) #vitals {
+  font-size: 12px;
+  gap: 7px;
+  padding: 4px 8px;
+  background: #021b2dc9;
+  border: 1px solid #b1e6f42e;
+}
+:is(.simpleView #hud, #hud.guided) #vitals :is(#heart,#lungs) {
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+:is(.simpleView #hud, #hud.guided) #vitals #lungs { padding-left: 7px }
+:is(.simpleView #hud, #hud.guided) #vitals svg { width: 15px; height: 15px }
+:is(.simpleView #hud, #hud.guided) .rateUnit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media(max-width:600px) and (orientation:portrait) {
+  #hud.airing .rateUnit { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  /* Keep the rates anchored under the controls across the waterline,
+     including on phones whose camera cutout pushes the controls down. */
+  :is(.simpleView #hud, #hud.guided) {
+    --rates-top: calc(max(2.5vh, env(safe-area-inset-top)) + 50px);
+    --reserve-top: max(calc(12% + 26px), calc(var(--rates-top) + 36px));
+  }
+}
 .simpleView #hud:not(.drifting) .resource::before { top:-10px }
 @media(max-width:600px) {
   .simpleView #hud:not(.guided,.drifting) #ruler { display:none }

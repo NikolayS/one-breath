@@ -133,6 +133,20 @@ try {
   for (const instruments of [true, false]) {
     const {page,context,shot:capture,press,ready,calls} = await profile(instruments ? 'all' : mobile ? 'high' : '')
     const shot = name => capture((instruments ? 'plot-' : '') + name)
+    const checkRates = async (breathing: boolean) => {
+      const rates = await page.evaluate(() => {
+        const pulse = document.querySelector('#bpm')!.getBoundingClientRect()
+        const breath = document.querySelector('#breaths')!.getBoundingClientRect()
+        const panel = document.querySelector('#vitals')!.getBoundingClientRect()
+        const tools = document.querySelector('.diveHead .tools')!.getBoundingClientRect()
+        return {
+          pulse: pulse.width > 0 && Number(document.querySelector('#bpm')!.textContent) > 0,
+          breath: breath.width > 0 && Number(document.querySelector('#breaths')!.textContent) > 0,
+          compact: panel.width < 120 && panel.top >= tools.bottom && panel.right <= innerWidth,
+        }
+      })
+      assert.deepEqual(rates, { pulse: true, breath: breathing, compact: true })
+    }
     await page.goto(origin)
     await press('#welcome [data-do=guided]')
     if (instruments) {
@@ -145,6 +159,7 @@ try {
     assert.match(await page.locator('#trainer').innerText(), mobile ? /Tap Equalize/ : /Press E/)
     await page.waitForTimeout(1250)
     await shot('surface')
+    await checkRates(true)
     if (instruments) {
       assert.equal(await page.locator('#game canvas').count(),0)
       await press('#game [data-do=pause]')
@@ -162,6 +177,7 @@ try {
     console.log('Playing at',page.url(),(await calls()).join(' '))
     await press('#thrust')
     await page.locator('#hud:not(.count,.ready) #thrust').waitFor()
+    await checkRates(false)
     // The ordinary tap helper doesn't hold a finger or allow a second one.
     // Use the same WebKit touch protocol as two-thumbs.ts.
     const touch = async (type, id, selector) => {
@@ -207,6 +223,7 @@ try {
     for (let i=0;i<3;i++) {
       const selector = '#hud.protocol [data-do="signal.'+i+'"].alert'
       await page.locator(selector).waitFor()
+      if (i === 0) await checkRates(true)
       assert.equal(await page.locator('.signalButtons button:visible').count(),1)
       await page.waitForTimeout(700)
       if (i===0) await shot('finish')
