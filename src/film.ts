@@ -4,7 +4,7 @@ import { address, paceComparison } from './routes.ts'
 import { V } from './ocean.ts'
 import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
-import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
+import { bindCamera, photoButton, broadcastButton, broadcastDisplay, revealButton } from './camera.ts'
 import { afterword, signals, waterline } from './surface.ts'
 import { watchPlay } from './play-focus.ts'
 import { turnAge, Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
@@ -698,7 +698,7 @@ export function playFilm(host, state, log, done, bindSound,
       broadcastButton +
       '<button id="orbit" class="chip selected">Orbit</button>' +
       '<button id="playSound" class="icon" aria-label="Sound" aria-keyshortcuts="M"></button>' +
-      '<button title="Camera" class="icon" id="filmCam">' +
+      '<button title="Camera" aria-label="Change camera" class="icon" id="filmCam">' +
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
@@ -758,6 +758,8 @@ export function playFilm(host, state, log, done, bindSound,
     visibleUntil = performance.now() + 2800
     strip.classList.remove('quiet')
   }
+  strip.insertAdjacentHTML('beforeend', revealButton)
+  strip.querySelector('.showControls').onclick = reveal
   host.addEventListener('pointermove', reveal)
   host.addEventListener('pointerdown', reveal)
   host.addEventListener('focusin', reveal)
@@ -992,13 +994,11 @@ export function playFilm(host, state, log, done, bindSound,
   slider.onpointerup = finishScrub
   slider.ontouchend = finishScrub
   const cameraControls = bindCamera(scene, {
-    canMove: () => copy.view !== 3,
+    canMove: () => !clip?.busy,
     canShoot: () => !clip?.busy,
     wake,
     onMove: () => {
-      if (copy.view === 2) return
-      orbit(false)
-      copy.view = 0
+      if (cinematic) orbit(false)
     },
     freeze: () => {
       resumeFilm = running

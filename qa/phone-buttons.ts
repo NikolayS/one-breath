@@ -38,6 +38,7 @@ const pages: Record<string, string> = {
   goal: `<dialog open id="sheet" class="surfacePlan"><div id="planGoal" class="${goal.className}">${goal.innerHTML}</div></dialog>`,
   dive: '<section id="game"><div id="hud">' + head(app, `'<div class="diveHead"><div class="row"><img`) + '</div></section>',
   silenced: '<section id="game"><div id="hud">' + waiting(head(app, `'<div class="diveHead"><div class="row"><img`)) + '</div></section>',
+  onAir: '<section id="game"><div id="hud" class="ready airing">' + waiting(head(app, `'<div class="diveHead"><div class="row"><img`)) + '</div></section>',
   swim: '<section id="game"><div id="hud" class="survey">' + head(survey, `'<div class="diveHead"><div><div class="label">Free swim`) + '</div></section>',
   home: '<main id="menu"><div id="bottom"><div id="destinations">' + ['Bahamas', 'Egypt', 'Mexico', 'Honduras', 'Pool'].map(n => `<button class="thumb"><span>${n}</span></button>`).join('') +
     '<button class="thumb poolJump"><span>Deep pools</span></button><button class="allSites"><span>All sites</span></button></div></div></main>',
@@ -59,7 +60,7 @@ else {
         await Bun.sleep(150)
         for (let i = 0; i < 100 && !await run('document.readyState==="complete"&&location.pathname==="/' + page + '"').catch(() => false); i++) await Bun.sleep(60)
       }
-      for (const page of ['dive', 'silenced', 'swim']) for (const size of [[390, 844], [360, 740], [320, 690]]) {
+      for (const page of ['dive', 'silenced', 'onAir', 'swim']) for (const size of [[390, 844], [360, 740], [320, 690]]) {
         await open(page, size)
         const { boxes, title } = await run(`(()=>{const box=e=>{const{left,top,right,bottom,width,height}=e.getBoundingClientRect();return{left,top,right,bottom,width,height,name:e.getAttribute('aria-label')||e.title||e.textContent}};
           return{boxes:[...document.querySelectorAll('.diveHead button')].filter(e=>e.getClientRects().length).map(box),title:box(document.querySelector('.diveHead > :first-child'))}})()`)
@@ -69,7 +70,8 @@ else {
           if (b.right > size[0] - 4 || (i && b.left < boxes[i - 1].right + 2)) faults.push(`${at}: ${b.name} runs into its neighbour or the edge`)
         })
         if (title.right > boxes[0].left || title.width < 88) faults.push(`${at}: the name has ${title.width.toFixed(0)} px`)
-        if (page === 'silenced' && !boxes.some((b: any) => b.name === 'Tap to resume sound')) faults.push(at + ': no way to resume the sound')
+        if (['silenced', 'onAir'].includes(page) && !boxes.some((b: any) => b.name === 'Tap to resume sound')) faults.push(at + ': no way to resume the sound')
+        if (page !== 'swim' && !boxes.some((b: any) => b.name === 'Change camera')) faults.push(at + ': no way to cycle cameras')
         if (!boxes.some((b: any) => /pause/i.test(b.name))) faults.push(at + ': no Pause')
       }
       for (const size of [[390, 844], [320, 690]]) {

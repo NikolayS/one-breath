@@ -38,7 +38,8 @@ const disciplines: Rows = [
 const more = (touch: boolean): Rows => [
   [touch ? 'Heart' : 'I', (touch ? 'Tap the heart' : 'Press I') + ' to switch between Simple and Expert readings.'],
   ...(touch ? [
-    ['Look', 'Drag to look around. Pinch to zoom.'],
+    ['Camera', 'Tap the camera to cycle views. Drag to look around. Pinch to zoom in third person.'],
+    ['Photo', 'Tap the image to hide or show the tools. Tap × to return to the dive.'],
     ['Swim', 'Leave the buoy, hold Swim and slide left or right to steer.'],
   ] : [
     ['D S R', 'At the buoy: depth and gear, snorkel, recline.'],

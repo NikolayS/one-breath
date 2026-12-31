@@ -136,11 +136,17 @@ export const playStyle = `
   #hud .diveHead .tools .icon { width:44px; height:44px }
 }
 @media (max-width:600px) {
-  /* Without its device the speaker is the way back to sound, so it shows. */
-  #hud:not(.survey) .diveHead [data-do="audioGame"]:not(.audioWaiting), #hud:not(.airing) .diveHead .broadcastSwitch, #hud.airing .diveHead [data-do="view"] { display:none }
+  /* Keep the same cycle button on air. The separate Broadcast shortcut
+     returns to the previous view and is available in Pause. */
+  #hud:not(.survey) .diveHead [data-do="audioGame"]:not(.audioWaiting), #hud .diveHead .broadcastSwitch { display:none }
   .above #vitals { translate:0 7px }
 }
-@media (max-width:340px) { #hud:not(.survey) .diveHead:has(.audioWaiting) [data-do="view"] { display:none } }
+@media (max-width:380px) {
+  #hud.ready:not(.survey) .diveHead:has(.audioWaiting) [data-do="rate"] { display:none }
+}
+@media (max-width:340px) {
+  #hud:not(.survey) .diveHead:has(.audioWaiting) { left:10px; right:10px }
+}
 @media (max-width:720px) and (orientation:portrait) {
   #destinations .thumb:nth-child(3) { display:none }
   #destinations .thumb:nth-child(5) { display:flex }

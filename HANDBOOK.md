@@ -345,7 +345,9 @@ Tap **First person** beside the preparation timer or [start at the buoy in first
 
 A long wait over cold water can fog the lens from the edges, on some dives only. Fog stays clear of the line and the instruments, never changes a result and goes when the mask comes off. Lenses sold as anti-fog fog less, and fluid goggles never do.
 
-You keep your chosen view as you surface, remove your face gear and signal OK. Press **V** to switch between first person and your previous camera, even during the protocol. On a phone, tap the camera icon to cycle views. [Watch the last few metres and surface protocol in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=10&system=AIDA&view=first&at=15).
+Tap the camera icon or press **C** to cycle through **Track → Chase → First person → Broadcast → Track**. In any of the three outside views, drag to orbit the diver during freefall. Pinch or scroll to zoom. The separate Broadcast shortcut toggles back to the previous camera.
+
+You keep your chosen view as you surface, remove your face gear and signal OK. Press **V** to switch between first person and your previous camera, even during the protocol. [Watch the last few metres and surface protocol in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=10&system=AIDA&view=first&at=15).
 
 In **Settings → Depth alarm**, choose an interval or turn the computer off. Listen for a single beep on descent and a rising pair on ascent. On line dives of 15 m or more, three quick beeps warn you when the plate is 5 m away. They replace any interval beep at that depth.
 
@@ -355,7 +357,7 @@ Public dive and pool replays remember the side, chase, first-person, broadcast a
 
 Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
-Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore controls. **Save photo** or **F** exports a PNG of the 3D scene. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
+Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore the tools. **Show controls** brings them back, and **×** exits even with the tools hidden. **Save photo** or **F** exports a PNG of the 3D scene without the controls. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
 
 ## Play
 

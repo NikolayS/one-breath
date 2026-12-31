@@ -61,6 +61,41 @@ for (const mode of ['buoy', 'mask', 'mask descent', 'descent', 'fin', 'pool', 'p
 }
 console.log('Left and right camera drags passed at the buoy, in the pool, underwater and in photos')
 
+// Check the actual projected picture during a passive descent. Chase used to
+// ignore pitch, and the broadcast cut used to discard all manual input.
+for (const view of [0, 1, 3]) for (const aspect of [390 / 844, 16 / 9]) {
+  const w = cameraScene(view), cam = w.camera
+  w.time = 31
+  cam.aspect = aspect
+  cam.updateProjectionMatrix()
+  w.dive = new Dive({ site: sites[1], code: 'CWT', target: 60 })
+  Object.assign(w.dive, { phase: 'down', t: 31, d: 34, best: 34, drive: 0, v: .94 })
+  const shot = () => {
+    w.render(0)
+    cam.updateMatrixWorld()
+    assert.equal(w.state.view, view)
+    assert.equal(w.feed, view === 3 ? 'Diveye' : '')
+    return cam.getWorldDirection(V())
+  }
+  const original = shot(), right = V(1, 0, 0).applyQuaternion(cam.quaternion)
+  const up = V(0, 1, 0).applyQuaternion(cam.quaternion)
+  w.rotate(75, 0)
+  assert(shot().dot(right) > .1, 'Horizontal drag in view ' + view)
+  w.rotate(-75, -60)
+  assert(shot().dot(up) > .1, 'Vertical drag in view ' + view)
+  w.rotate(0, 60)
+  assert(shot().distanceTo(original) < 1e-5)
+  const span = (distance: number) => {
+    w.distance = distance
+    shot()
+    const p = w.player.root.position.clone()
+    return p.clone().add(up).project(cam).distanceTo(p.project(cam))
+  }
+  const normal = span(1)
+  assert(span(.7) > normal * 1.2 && span(1.4) < normal * .85, 'Zoom in view ' + view)
+}
+console.log('Freefall orbit, tilt and zoom passed in Track, Chase and Broadcast')
+
 // Only the live portrait side camera should make room for the gauges.
 // Respect an orbit chosen before the turn. A first drag afterwards should
 // move from the current shot, without snapping back to replay framing.
@@ -137,7 +172,7 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
     [1512, 861, false],
     [390, 844, true],
   ] as const) {
-    const w = cameraScene(0)
+    const w = cameraScene(Bun.argv.includes('--broadcast') ? 3 : Bun.argv.includes('--chase') ? 1 : 0)
     const { camera, player } = w
     w.host.clientWidth = w.w = width
     w.host.clientHeight = w.h = height

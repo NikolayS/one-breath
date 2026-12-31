@@ -70,6 +70,9 @@ export const photoButton =
   icon('full') +
   '</button>'
 
+export const revealButton =
+  '<button type="button" class="chip showControls">' + icon('sliders', 17) + 'Show controls</button>'
+
 // The live surface view and the replay use the same touch and camera controls.
 // A session owns one canvas at a time. No listeners on window survive a dive.
 export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, resume }: {
@@ -84,6 +87,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
   bar.hidden = true
   bar.innerHTML =
     '<div class="photoTools" role="group" aria-label="Photo controls">' +
+    revealButton +
     '<button class="chip" title="Switch between orbiting the diver and looking around" id="aimLens">' +
     icon('rotate', 17) +
     '<span>Orbit</span></button>' +
@@ -103,10 +107,9 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     hint = get('.lensHint'),
     dial = get('#photoZoom')
   const shutter = get('#shutter')
-  let saved,
-    hideTimer,
-    sequence = 0
-  const pointers = new Map()
+  let saved, hideTimer
+  let tapRadius = 0
+  const pointers = new Map<number, { x: number, y: number }>()
   const refresh = () => wake?.()
   const fixed = () => (dive.drift ? dive.drift.eyes : scene.state.view >= 2)
   const blank = () => ({ yaw: 0, pitch: 0, orbit: 0, zoom: 1, free: fixed() })
@@ -137,7 +140,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     host.classList.add('framing')
     bar.classList.remove('clear')
     update()
-    message('Drag to frame · Scroll or pinch to zoom · Tap the image to hide controls')
+    message('Drag to frame · Pinch or scroll to zoom · Tap to hide or show controls')
   }
   function close() {
     if (!scene.framing) return
@@ -202,6 +205,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     }
   }
   launch.onclick = open
+  get('.showControls').onclick = () => bar.classList.remove('clear')
   get('#closeLens').onclick = close
   shutter.onclick = savePhoto
   get('#resetLens').onclick = reset
@@ -227,25 +231,33 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
   }
   canvas.onpointerdown = (e) => {
     if (!scene.framing && !canMove()) return
-    if (!scene.framing) onMove?.()
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    sequence = pointers.size === 1 ? 0 : 100
+    // A pinch stays a pinch after one finger lifts. Ignore fingertip jitter
+    // around the original contact until a real drag starts.
+    tapRadius = scene.framing && pointers.size === 1 ? (e.pointerType === 'touch' ? 10 : 4) : 0
   }
   canvas.onpointermove = (e) => {
     const old = pointers.get(e.pointerId)
     if (!old) return
     const dx = e.clientX - old.x,
       dy = e.clientY - old.y
-    sequence += Math.hypot(dx, dy)
+    if (tapRadius && Math.hypot(dx, dy) <= tapRadius) return
+    tapRadius = 0
     const before = pointers.size === 2 ? gap() : 0
     old.x = e.clientX
     old.y = e.clientY
     if (before) zoom(gap() / before)
-    else if (pointers.size === 1) move(dx, dy)
+    else if (pointers.size === 1 && (dx || dy)) {
+      if (!scene.framing) onMove?.()
+      move(dx, dy)
+    }
   }
   canvas.onpointerup = (e) => {
-    if (pointers.delete(e.pointerId) && scene.framing && sequence < 4) bar.classList.toggle('clear')
+    const start = pointers.get(e.pointerId)
+    pointers.delete(e.pointerId)
+    if (start && tapRadius && scene.framing && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= tapRadius)
+      bar.classList.toggle('clear')
   }
   canvas.onlostpointercapture = canvas.onpointercancel = (e) => pointers.delete(e.pointerId)
   canvas.onwheel = (e) => {

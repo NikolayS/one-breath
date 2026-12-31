@@ -85,11 +85,89 @@ try {
   await page.goto(origin + '/docs/?silent=1&from=menu#settings')
   assert.equal(await picker.inputValue(), 'simple')
   await picker.selectOption('expert')
-  await page.goto(link)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(link + '&view=first')
   await ready()
   await mode(true)
   assert.deepEqual(errors, [])
   console.log('PASS ·', engine, 'pause and Settings share one display preference')
+
+  // A CSS swap used to replace the camera with a "back to previous"
+  // button on air. Tap the same physical spot all the way round.
+  const cycle = async () => {
+    const camera = page.locator('#hud [data-do=view]')
+    const box = await camera.boundingBox()
+    assert(box && await camera.evaluate((b: HTMLElement) => b.offsetWidth >= 44 && b.offsetHeight >= 44))
+    for (const view of ['Broadcast', 'Track', 'Chase', 'First person']) {
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+      await page.waitForFunction((name: string) => document.querySelector('#toast')?.textContent === name + ' camera' &&
+        document.querySelector('#hud')!.classList.contains('airing') === (name === 'Broadcast'), view)
+      assert(await camera.isVisible(), 'Lost the camera in ' + view)
+    }
+  }
+  for (let i = 0; i < 3; i++) await cycle()
+  const shortcut = page.locator('dialog[open] [data-do=airNow]')
+  for (const label of ['Broadcast camera', 'Return to First person']) {
+    await page.locator('#hud [data-do=pause]').tap()
+    assert.equal(await shortcut.innerText(), label)
+    await shortcut.tap()
+  }
+  await page.locator('#hud.ownEyes:not(.airing)').waitFor()
+  await page.locator('.photoLaunch').tap()
+  const show = page.locator('.viewfinder .showControls')
+  const image = () => page.touchscreen.tap(190, 350)
+  await image()
+  assert(await show.isVisible() && !await page.locator('#shutter').isVisible())
+  await show.tap()
+  assert(await page.locator('#shutter').isVisible())
+  if (engine === 'chromium') {
+    // Exercise the real pointer capture path. A pinch and a one-finger
+    // drag must never toggle the tools. A small finger wobble is a tap.
+    const cdp = await page.context().newCDPSession(page)
+    const fingers = (type: string, ...xs: number[]) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: xs.map((x, id) => ({ x, y: 350, id })),
+    })
+    await fingers('touchStart', 145, 245)
+    await fingers('touchMove', 115, 275)
+    await fingers('touchEnd')
+    assert(parseFloat(await page.locator('#photoZoom').innerText()) > 1.3)
+    await fingers('touchStart', 145)
+    await fingers('touchMove', 205)
+    await fingers('touchEnd')
+    assert(await page.locator('#shutter').isVisible())
+    await fingers('touchStart', 145)
+    await fingers('touchMove', 151)
+    await fingers('touchEnd')
+    await show.tap()
+    await cdp.detach()
+  }
+  await image()
+  await image()
+  assert(await page.locator('#shutter').isVisible())
+  await image()
+  assert(await show.isVisible())
+  await page.setViewportSize({ width: 320, height: 568 })
+  await show.tap()
+  await page.touchscreen.tap(150, 230)
+  assert(await show.isVisible())
+  await page.locator('#closeLens').tap()
+  await ready()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#thrust').tap()
+  await page.locator('#hud:not(.count,.ready) #thrust').waitFor()
+  await cycle()
+  await page.goto(origin + '/docs/?silent=1&replay=1#broadcast-31')
+  const wake = page.locator('.film .showControls')
+  await wake.waitFor()
+  await wake.tap()
+  await page.locator('#filmCam').tap()
+  await page.locator('.film:not(.airing) .photoLaunch').tap()
+  await image()
+  await show.tap()
+  await page.locator('#closeLens').tap()
+  await page.locator('#exitFilm').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('PASS ·', engine, 'repeated camera cycles at the buoy and underwater, photo controls and direct exit')
 } finally {
   await browser.close()
 }

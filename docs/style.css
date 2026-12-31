@@ -4152,7 +4152,10 @@ button.diveMoment:hover { border-color: var(--aqua); }
   padding-bottom: max(4vh, env(safe-area-inset-bottom), 14px);
 }
 .viewfinder[hidden],
-.viewfinder.clear {
+.viewfinder:not(.clear) .showControls,
+.viewfinder.clear .photoTools > :not(.showControls, #closeLens),
+.viewfinder.clear .lensHint,
+.film > .showControls {
   display: none;
 }
 .photoTools,
@@ -4188,6 +4191,17 @@ button.diveMoment:hover { border-color: var(--aqua); }
 }
 .photoTools .icon {
   width: 39px;
+}
+.viewfinder.clear .photoTools {
+  padding: 3px;
+  gap: 2px;
+}
+.viewfinder.clear .showControls,
+.viewfinder.clear #closeLens {
+  height: 44px;
+}
+.viewfinder.clear #closeLens {
+  width: 44px;
 }
 #photoZoom {
   min-width: 55px;
@@ -4379,6 +4393,20 @@ button.diveMoment:hover { border-color: var(--aqua); }
 }
 .film.airing.quiet :is(.scrub, .diveHead) * {
   pointer-events: none;
+}
+@media (any-pointer: coarse), (max-width: 760px) {
+  .film.airing.quiet > .showControls {
+    position: absolute;
+    bottom: max(3vh, env(safe-area-inset-bottom), 14px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    background: #031825de;
+    white-space: nowrap;
+  }
 }
 .film.airing .scrub {
   bottom: max(2vh, env(safe-area-inset-bottom));

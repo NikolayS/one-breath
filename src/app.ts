@@ -1732,6 +1732,11 @@ function setCamera(next = (scene.state.view + 1) % views.length) {
   notify(views[state.view] + ' camera')
   save()
 }
+// The dedicated broadcast shortcut has a return address. The camera
+// cycle always advances, including when the current view is on air.
+function toggleBroadcast() {
+  if (scene && !dive.drift) setCamera(scene.state.view === 3 ? scene.previousView ?? 0 : 3)
+}
 // Two frames later the first is on the screen. A hidden page has no frames.
 const painted = () => new Promise<void>(done => {
   setTimeout(done, 120)
@@ -1948,15 +1953,13 @@ async function start(floating = false, firstPerson = false, guided = false, inst
 }
 function bindDiveView() {
   onAir = broadcastDisplay(scene)
-  game.querySelector('.broadcastSwitch').onclick = () =>
-    setCamera(scene.state.view === 3 ? scene.previousView || 0 : 3)
+  game.querySelector('.broadcastSwitch').onclick = toggleBroadcast
   cameraControls = bindCamera(scene, {
     freeze: () => {
       if (dive.drift) powerUp()
     },
-    canMove: () => !!dive.drift || scene.state.view === 0 ||
-      (scene.state.view === 2 && dive.phase !== 'count') ||
-      (scene.state.view !== 3 && dive.phase === 'ready'),
+    // Only the non-tracking cameras are recentered during the countdown.
+    canMove: () => !!dive.drift || scene.state.view === 0 || dive.phase !== 'count',
     canShoot: () => dive.phase === 'ready' && !paused,
   })
   acc = 0
@@ -2882,7 +2885,8 @@ function pause(value = true, background = false) {
           icon('sliders',18) + (fullControls ? 'Simple view' : 'Full controls') + ' & resume','secondary')) +
         btn('restart', icon('rotate', 18) + 'Restart dive', 'secondary') +
         btn('end', 'Return to dive sites', 'secondary') +
-        (touchHints.matches && !guidedRun ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
+        (touchHints.matches && !guidedRun && scene && !dive.drift ? btn('airNow', icon('broadcast', 18) +
+          (scene.state.view === 3 ? 'Return to ' + views[scene.previousView ?? 0] : 'Broadcast camera'), 'secondary') : '') +
         audioControls() +
         (deviceCheck?.report() ?? '') +
         (guidedRun ? '<p>Follow the line to 10 m. When the gauge turns gold, ' +
@@ -2941,7 +2945,7 @@ function gameAction(a, b?) {
   if (a === 'resume') return pause(false)
   if (a === 'airNow') {
     pause(false)
-    return $('.broadcastSwitch').click()
+    return toggleBroadcast()
   }
   if (a === 'end') return leave()
   if (a === 'details' && modal === 'results') return showResult()
@@ -3077,7 +3081,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
   if (k === 'KeyV') gameAction('firstView')
-  if (k === 'KeyB' && !dive.drift) setCamera(scene.state.view === 3 ? scene.previousView || 0 : 3)
+  if (k === 'KeyB') toggleBroadcast()
   if (k === 'KeyM') audioSwitch()
   if (/^Digit[123]$/.test(k)) gameAction('signal', Number(k.slice(-1)) - 1)
 })

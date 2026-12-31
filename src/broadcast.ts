@@ -248,6 +248,30 @@ export function broadcastShot(world, path, water) {
     height = Math.max(path.height, path.width / cam.aspect)
     world.feed = 'Diveye'
   }
+  // Orbit the current broadcast subject without moving the physical pod or
+  // its cable. Optical zoom preserves the clearance of the pilot's route.
+  if (!d.drift && (world.yaw || world.pitch)) {
+    const eye = cam.position
+    const radius = eye.distanceTo(focus)
+    const az = Math.atan2(eye.x - focus.x, eye.z - focus.z) + world.yaw
+    const elevation = clamp(Math.asin((eye.y - focus.y) / radius) + world.pitch, -1.36, 1.36)
+    const span = radius * Math.cos(elevation)
+    eye.set(span * Math.sin(az), radius * Math.sin(elevation), span * Math.cos(az)).add(focus)
+    if (pool) eye.z = clamp(eye.z, -24.83, 24.83)
+    if (above) eye.y = Math.max(.16, eye.y)
+    else {
+      if (pool) eye.y = Math.max(-2.32, eye.y)
+      if (world.chamber) {
+        const limit = (world.chamber.radius - .34) / Math.max(.01, Math.hypot(eye.x, eye.z))
+        if (limit < 1) { eye.x *= limit; eye.z *= limit }
+        eye.y = Math.max(eye.y, -d.site.max + .16)
+      }
+      if (world.shoreFloor) eye.y = Math.max(eye.y, .57 - world.shoreFloor(eye.x, eye.z))
+      world.clearReef?.(eye, focus)
+      eye.y = Math.min(-.23, eye.y)
+    }
+  }
+  if (!d.drift) height *= world.distance
   const fov = (360 / Math.PI) * Math.atan(height / (2 * cam.position.distanceTo(focus)))
   if (Math.abs(fov - cam.fov) > 0.001) {
     cam.fov = fov

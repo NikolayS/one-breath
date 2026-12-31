@@ -1934,6 +1934,8 @@ export class DiveScene {
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island + (.27 + .32*profile) * shelf -
           .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19 + .21 * cnfEntry) * earlyView
+      // Offset the moving chase angle without flipping over the vertical.
+      if (chase) elev = clamp(elev + this.pitch, -1.36, 1.36)
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       if (behind && portrait) target.z -= .42 * (1 - smooth((d.d - 4.7) / 2.2))
       // The scooter bow rides above both sets of fingertips on ascent.
