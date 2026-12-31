@@ -4,6 +4,7 @@ import { Dive, clamp } from './engine.ts'
 import { demo, inspect } from './film.ts'
 import { fresh, gear, loadout } from './equipment.ts'
 import { eliteProfile, trainingProfile } from './training.ts'
+import { lanePlan } from './speed-apnea.ts'
 
 // Give the two speed opponents real recoveries. Their equipment, practice
 // and decisions stay fixed when the player upgrades or changes their PB.
@@ -18,7 +19,7 @@ function speedOpponent(d: Dive, pro: boolean) {
   }
   const swimmer = pro ? eliteProfile(d.code) : trainingProfile()
   return demo(d.code, d.site.id, d.target, loadout(kit, d.e, d.site).perks,
-    d.rules.name, swimmer, 0, 0, undefined, { recoverTo: pro ? 65 : 80 }, 'stock', d.opts.mode)
+    d.rules.name, swimmer, 0, 0, undefined, lanePlan(d.sprint, pro), 'stock', d.opts.mode)
 }
 export function fastest(logs, code, target) {
   return logs

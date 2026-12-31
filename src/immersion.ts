@@ -125,7 +125,11 @@ export function lineDraw(d: Dive) {
 // plate, while the body unfolds, and closer again after a turn in midwater, where
 // the shoulder is still coming up into reach.
 export function ascentReach(d: Dive, plant: number, span = catchReach) {
-  const first = d.e.style === 'pull' && d.up && !d.tag ? .19 * (1 - smooth((d.best - plant - .5) / .8)) : 0
+  // A shallow reversal takes the swimmer out to the buoy during the
+  // first pull. Set the station closer before that shoulder swings away.
+  const underFloat = 1 - smooth((d.best - 3) / .75)
+  const first = d.e.style === 'pull' && d.up && !d.tag
+    ? (.19 + .14 * underFloat) * (1 - smooth((d.best - plant - .5) / .8)) : 0
   return span - Math.max(first, .07 * smooth((plant - d.target + 1.25) / 1.05))
 }
 

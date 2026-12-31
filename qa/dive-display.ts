@@ -100,12 +100,27 @@ try {
     assert(box && await camera.evaluate((b: HTMLElement) => b.offsetWidth >= 44 && b.offsetHeight >= 44))
     for (const view of ['Broadcast', 'Track', 'Chase', 'First person']) {
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-      await page.waitForFunction((name: string) => document.querySelector('#toast')?.textContent === name + ' camera' &&
+      await page.waitForFunction((name: string) => document.querySelector('#cameraStatus')?.textContent === name + ' camera' &&
         document.querySelector('#hud')!.classList.contains('airing') === (name === 'Broadcast'), view)
+      assert(await page.locator('#cameraStatus').evaluate((el: HTMLElement) => {
+        const tools = document.querySelector('#hud .tools')!.getBoundingClientRect()
+        const box = el.getBoundingClientRect()
+        return box.height > 0 && box.right <= tools.left && el.scrollWidth <= el.clientWidth + 1
+      }), 'Camera name clipped or covering controls in ' + view)
+      if (view === 'Broadcast') assert(await page.locator('#hud').evaluate((el: HTMLElement) => {
+        const gauge = el.querySelector<HTMLElement>('.instruments')!.getBoundingClientRect()
+        const badge = el.querySelector<HTMLElement>('.station')!.getBoundingClientRect()
+        return !gauge.height || !badge.height || badge.top > gauge.bottom
+      }), 'The broadcast station covers a readout')
       assert(await camera.isVisible(), 'Lost the camera in ' + view)
     }
   }
   for (let i = 0; i < 3; i++) await cycle()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await cycle()
+  await page.waitForFunction(() => !document.querySelector('#cameraStatus')?.textContent)
+  assert(await page.locator('#location').isVisible(), 'Camera label did not give back the site')
+  await page.setViewportSize({ width: 390, height: 844 })
   const shortcut = page.locator('dialog[open] [data-do=airNow]')
   for (const label of ['Broadcast camera', 'Return to First person']) {
     await page.locator('#hud [data-do=pause]').tap()

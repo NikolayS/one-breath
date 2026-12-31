@@ -76,7 +76,15 @@ function play({ code, site, target, hz, early, clip, sink = Infinity }: Take, ev
           assert.equal(d.cycle, control.cycle, 'An arm pull that never happened')
         }
         // The hand on the rope and its hold change together.
-        if (control.plantDepth !== plant) assert.equal(d.cycle, control.cycle, 'A new hold in the old hand')
+        if (control.plantDepth !== plant) {
+          const hand = Math.floor(2 * before)
+          if (even && code === 'FIM' && d.phase === 'down' && plant != null && control.plantDepth != null &&
+              Math.abs(control.cycle - before) <= .1 && hand !== Math.floor(2 * control.cycle)) {
+            const sample = before + (control.cycle - before) * (left / tick)
+            assert(Math.abs(d.cycle - sample) < 1e-10, 'Handover jumped ahead of the rest of the pose')
+            assert.equal(d.plantDepth, Math.floor(2 * d.cycle) === hand ? plant : control.plantDepth, 'Wrong rope station')
+          } else assert.equal(d.cycle, control.cycle, 'A new hold in the old hand')
+        }
         seen = d.t
         deadline = d.deadline
         was = d.phase
@@ -117,6 +125,7 @@ const lines: Take[] = [
   { code: 'CNF', site: 1, target: 45, hz: 60, sink: 17 },
   { code: 'CNF', site: 1, target: 45, hz: 120, sink: 14 },
   { code: 'FIM', site: 31, target: 15, hz: 50 },
+  { code: 'FIM', site: 0, target: 10, hz: 144 },
   { code: 'VWT', site: 1, target: 30, hz: 60 },
   { code: 'NLT', site: 1, target: 30, hz: 144, clip: true },
   { code: 'SKA', site: 1, target: 30, hz: 60 },

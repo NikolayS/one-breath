@@ -63,6 +63,25 @@ A separate [Athens 2025 senior results sheet][25] gives repeat measurements for 
 
 The [CMAS rules, §§4.1.3.2 and 4.2.2.2–3][rules] time the race from signal to finish pad and allow recovery at each 50 m wall. These totals include any rest. Neither swimming speed nor wall time can be isolated from them. Zaffaroni’s 16×50 was two years earlier. The 2022 medal table labels 16×50 correctly, although its recap says 16×60 in error. The independent meet report confirms 16 lengths of 50 m.
 
+### What the pace swimmers actually do
+
+Run `bun qa/race-pace.ts` to drive a second swimmer with the same training and equipment as each generated rival. The held run keeps Sprint down and leaves the wall at a fixed reserve. The paced run varies the kick and glide and budgets the next length from the last one. The times below are in seconds at 90 simulation steps per second. Each arrow goes from held to paced. The final 100 m includes recovery after the preceding touch.
+
+| Rival | Race | Total | First 100 m | Last 100 m | All wall rest |
+|---|---|---:|---:|---:|---:|
+| Pro | 2×50 | 34.43 → 34.43 | 34.43 | 34.43 | 2.62 |
+| Pro | 4×50 | 102.50 → 95.00 | 34.43 → 41.16 | 68.07 → 53.84 | 36.81 → 27.76 |
+| Pro | 8×50 | 257.81 → 236.71 | 34.43 → 48.24 | 80.87 → 58.52 | 120.80 → 94.19 |
+| Pro | 16×50 | 645.93 → 575.30 | 36.57 → 55.96 | 106.80 → 66.20 | 351.17 → 263.77 |
+| Club | 2×50 | 55.81 → 55.81 | 55.81 | 55.81 | 12.92 |
+| Club | 4×50 | 145.66 → 142.86 | 55.81 → 61.78 | 89.85 → 81.08 | 58.15 → 53.49 |
+| Club | 8×50 | 350.56 → 338.60 | 55.81 → 65.36 | 106.67 → 92.49 | 172.86 → 153.30 |
+| Club | 16×50 | 855.07 → 796.44 | 58.24 → 75.59 | 135.71 → 111.84 | 492.75 → 407.22 |
+
+The paced Pro is 3.69, 15.46 and 31.61 seconds slower than the fastest selected 2024 swims for 2, 4 and 8 lengths. It finishes 2.31 seconds ahead of Toparlak's 2022 swim. The game uses the historical wall start for 16×50. Only the current CMAS competition distances use the block and late-finish limits described above.
+
+Against the separate [574.39 s observation in #73](https://github.com/NikolayS/one-breath/issues/73), the paced Pro finishes 0.91 s later. The first and last pairs fall within the approximate video windows of 55–65 and 55–70 s. We used those windows to tune the rival. Independent middle splits, per-wall timing and matched real equipment are still missing. The Club rows show what the starter profile can do in the game.
+
 ## Additional competition performances
 
 | Code | Athlete | m | Elapsed | s | Competition and timing source |

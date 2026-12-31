@@ -1318,7 +1318,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     ? (atPlate ? 1 : p.lineTrail) * (1 - p.freefall) * smooth(p.power / .65) *
       pulse((p.f + (s < 0 ? .13 : .63)) % 1, .025, .15, .384 + p.carry, .5 + p.carry)
     : 0
-  const pinch = clipGrip || (s === p.pinchSide ? eq * (1 - clearMask) * (s < 0 ? 1 - reach : 1) : 0)
+  // At the plate the support hand can take the line on either beat.
+  // Let go of the mask during the reach, before this short catch loads.
+  // Waiting for turnCatch would hurry the wrist across in a few frames.
+  const clearForTag = s < 0 ? reach : atPlate
+    ? flex(reach, .27, .71) * pulse((p.f + .2) % 1, .06, .226, .44, .57) : 0
+  const pinch = clipGrip || (s === p.pinchSide ? eq * (1 - clearMask) * (1 - clearForTag) : 0)
   const unwind = clipGrip && !p.tubePoint
     ? around(X, -.35 * p.unwind).multiply(around(Y, s * p.unwind)).multiply(around(Z, .6 * s * p.unwind)) : null
   const face = unwind ? Head.q.clone().premultiply(unwind) : Head.q
@@ -1499,6 +1504,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // The reaching fingers pass the goggles, then unfurl toward the
   // next station once the chest is facing the rope again.
   const returning = p.pull && p.reverse ? p.reverse.clear * p.reverse.rotation * high : 0
+  // After a shallow turn the first recovery already passes the bridle.
+  // Keep the trailing wrist behind the line as the chest turns outward.
+  if (p.pull && p.reverse && p.arrival && s < 0)
+    target.z -= .075 * pulse(p.arrival, .085, .21, .35, .55) * pulse(p.reverse.age, 1.18, 1.46, 1.77, 2.15)
   if (returning) {
     target.y -= .214 * returning
     target.x += s * .124 * returning
@@ -1529,7 +1538,11 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   }
   // On the way to the float the body moves sideways while the thumb
   // is still hooked. Keep the grip registered until the hand opens.
-  const lineGrip = p.rope && p.arrival ? mix(1, p.rope.grip, flex(p.arrival, .14, .27)) : p.rope?.grip
+  // A shallow reversal can enter the float approach before the shoulders
+  // finish turning. Ease the far hand into that reach as the line comes
+  // alongside instead of snapping it onto the rope at 3.14 m.
+  const lineGrip = p.rope && p.arrival
+    ? mix(p.rope.grip, 1, flex(p.arrival, 0, .075) * (1 - flex(p.arrival, .14, .27))) : p.rope?.grip
   // Rotate the wrist and palm together about the contact point as
   // the forearm passes the face. The grip stays on its station.
   const purchase = hold && p.rope ? s * .21 * (1 - flex(p.f % .5, .108, .194)) : 0
@@ -1554,6 +1567,8 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     const back = flex(quit, .2, .6), clear = .03 * (back + palmUp)
     station.add(V(s * (.1065 - .008 * cant + .0774 * back + .52 * clear), 0, -.0165 - .0457 * back + .86 * clear)
       .applyAxisAngle(Y, purchase).applyQuaternion(diagonal).applyQuaternion(p.rope.tilt))
+    // Leave space for the thumb as that shoulder comes under the float.
+    if (p.arrival && p.reverse && s > 0) station.z += .007 * pulse(p.arrival, .05, .103, .13, .2)
     target.lerp(station, hold * lineGrip)
     // Approach from the side of the line, then turn the palm in. On
     // release, clear the fingertips before drawing the wrist back.
@@ -1766,8 +1781,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       const level = p.braceAxis.clone().addScaledVector(dir, -p.braceAxis.dot(dir))
       const tip = .95 * Math.tanh((len - half) * dir.dot(p.braceAxis) / Math.max(.02, swivel * level.length()) / .95)
       level.normalize()
-      const out = V(-.39, -.91, .17)
-      out.addScaledVector(dir, -out.dot(dir)).addScaledVector(level, -out.dot(level)).normalize()
+      // Keep the elbow on the same side of the grip as the shoulders
+      // turn through it. A projected reference can change sign as the
+      // torso passes the rope, flipping the forearm in a single frame.
+      const out = V().crossVectors(dir, level).normalize()
       const bend = level.multiplyScalar(tip).addScaledVector(out, sqrt(1 - tip * tip))
       const elbow = origin.clone().addScaledVector(dir, half).addScaledVector(bend, swivel)
       const along = p.turnGrip.clone().sub(elbow).projectOnPlane(p.braceAxis)
@@ -2302,6 +2319,8 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // Roll the thumb off before the palm follows the tag.
   if (tagDraw) arm.leaving += hold * Math.max(.32 * flex(handCycle, .178, .245), .27 * flex(reach, .23, .62))
   arm.indexEase = s > 0 && atPlate ? .055 * pulse(reach, .08, .22, .76, .96) : 0
+  // Loosen the index finger as the palm rolls off the line.
+  if (p.reverse?.meets && s > 0) arm.indexEase += .10 * hold * pulse(p.reverse.age, 1.38, 1.46, 1.56, 1.68)
   arm.eased = spent
   arm.hook = closed * (peel - ending)
   fingers(arm, palm, open, curl, unwind ? pinch * p.clipPinch : pinch, ok, high, face, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
@@ -2339,9 +2358,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const releaseAt = p.plant?.age ? .38 : p.pivotPalm ? .55 : atPlate ? .85 : .72
   if (tag > releaseAt && p.tab && pass < (extended ? 12 : 4)) {
     const ease = smooth((tag - releaseAt) / (1 - releaseAt))
-    // Spread the final correction over all four passes. A hand leaving
-    // a short draw has farther to travel across the cable.
-    const gain = atPlate && p.shortCatch ? 1 - (1 - .995 * ease) ** .25 : .74 * ease
+    // Spread the final correction over all four passes. Keep this curve
+    // for the whole FIM reach. The other hand can change from a short
+    // catch to a brace while these fingertips are already moving.
+    const gain = atPlate ? 1 - (1 - .995 * ease) ** .25 : .74 * ease
     const offset = p.tab
       .clone()
       .sub(inGrip(palm).add(wrist))
@@ -2828,7 +2848,7 @@ export function articulate(body, params) {
     held.visible = !mask && remove >= 0.86
     if (held.visible) {
       const arm = body.arms[0],
-        release = smooth((remove - .86) / .35)
+        release = smooth((remove - .86) / .41)
       // Once the rubber clears the hood, carry the frame in palm
       // space. A separate swing used to drive it through the fingers.
       const swing = arm.end.quaternion.clone().multiply(carryFrame)

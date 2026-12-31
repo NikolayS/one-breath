@@ -20,6 +20,7 @@ export function broadcastDisplay(scene, film = false) {
     '<div class="broadcastPhase"></div>'
   area.append(panel)
   const d = scene.dive
+  const instruments = !film && area.querySelector('.instruments')
   panel.querySelector('.venueName').textContent = d.site.name
   panel.querySelector('.broadcastEvent').textContent =
     d.code + '  /  ' + (d.sta ? 'Target ' : d.pool ? 'Distance ' : 'Announced ') + pretty(d.code, d.target)
@@ -39,6 +40,12 @@ export function broadcastDisplay(scene, film = false) {
       enabled = active
     }
     if (!active) return
+    // Anchor the live station below the actual readouts, whose height
+    // changes with the dive, display preference and device orientation.
+    if (instruments) {
+      const home = ['ready', 'count', 'protocol'].includes(d.phase) ? area : instruments
+      if (panel.parentElement !== home) home.append(panel)
+    }
     write(label, scene.feed)
     if (!film) return
     write(distance, d.sta ? clock(d.target) : distanceText(d) + ' m')

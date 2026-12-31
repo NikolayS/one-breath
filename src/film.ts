@@ -7,9 +7,9 @@ import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay, revealButton } from './camera.ts'
 import { afterword, signals, waterline } from './surface.ts'
 import { watchPlay } from './play-focus.ts'
-import { turnAge, Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
+import { fimRelease, turnAge, Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
 import { splitClock } from './pace.ts'
-import { block, blockRun, raceLimit } from './speed-apnea.ts'
+import { block, blockRun, raceLimit, type lanePlan } from './speed-apnea.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
 import { returnBlade } from './balance.ts'
@@ -40,6 +40,17 @@ export class Film {
   take(d, phase, lens?: Parameters<FilmTrack['take']>[2]) {
     if (!d.t || (d.phase === 'done' && (!d.raceLimit || this.frames.at(-1)?.[0] === Math.round(d.t * 1000)))) return
     if (d.warned) noteWarning(d)
+    // The recorder normally runs after the next physics tick. Put a
+    // sample at the command itself, even if that tick arrives late.
+    const pull = d.interruptedPull
+    if (pull && (this.frames.at(-1)?.[9] ?? -1) < 0) {
+      // A pressure change or a grip can already have recorded that tick.
+      if (this.frames.at(-1)?.[0] === Math.round(d.turnAt * 1000)) this.frames.pop()
+      if (d.t > d.turnAt) {
+        const start = Object.assign(Object.create(d), pull, { t: d.turnAt, phase: 'down', best: pull.d })
+        this.pose(start, pull.cycle)
+      }
+    }
     this.pose(d, phase)
     if (d.warned) this.track.take(d, this.frames[0], lens)
   }
@@ -53,6 +64,9 @@ export class Film {
       p = d.phase === 'done' ? d.trace.at(-1)[8] : phases.indexOf(d.phase),
       // The hand can take the plate part way through a step.
       time = Math.round((d.phase === 'plate' && prev?.[6] === 0 ? d.plateAt ?? d.t : d.t) * 1000),
+      // A millisecond locates the interrupted grip without rounding back
+      // to the previous recorded pull, up to 62 ms before the turn.
+      turn = d.interruptedPull ? Math.round(d.turnAt * 1000) / 10 : Math.round(d.turnAt * 100),
       lastPull = d.code === 'FIM' && d.up && d.d < 4.9
     if (
       prev &&
@@ -60,7 +74,7 @@ export class Film {
       !!prev[17] === d.eqLocked &&
       (prev[16] ?? null) === (d.plantDepth == null ? null : Math.round(d.plantDepth * 1000)) &&
       prev[6] === p &&
-      prev[9] === Math.round(d.turnAt * 100) &&
+      prev[9] === turn &&
       // Keep the two changes in tempo around a no-fins glide. Blending
       // straight across either one accelerates the wrist on playback.
       (d.code !== 'CNF' || (
@@ -82,7 +96,9 @@ export class Film {
     // Whole centimetres and percents are fine at five samples a second. The
     // close samples in a turn need a tenth of that to keep the speeds smooth.
     const close = nearPlate(d) || d.earlyTurn
-    const fine = (x: number) => Math.round(x * 1000) / 10
+    // The exact phase determines whether a turning hand is still closed.
+    const fine = (x: number) => d.interruptedPull && d.t === d.turnAt
+      ? Math.round(x * 1e5) / 1000 : Math.round(x * 1000) / 10
     this.frames.push([
       time,
       close ? Math.round(d.d * 1e4) / 100 : Math.round(d.d * 100),
@@ -93,7 +109,7 @@ export class Film {
       p,
       d.laps,
       Math.round(d.lastEq * 100),
-      Math.round(d.turnAt * 100),
+      turn,
       +d.tag,
       Math.round(d.best * 100),
       // Older tapes always animate the right hand (0..100). A negative
@@ -254,6 +270,18 @@ export function inspect(s, frames, second) {
   s.pinchFrom = (s.pinchSide < 0 ? -1 - pinchFrame[12] : pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
+  if (s.code === 'FIM') {
+    s.interruptedPull = undefined
+    if (s.earlyTurn && turnAge(s) < fimRelease.duration) {
+      const i = frameIndex(frames, Math.round(s.turnAt * 1000))
+      const row = frames[i]
+      // Old frames store whole centimetres. Include the rounded boundary.
+      if (row[16] != null && s.target * 100 - row[1] <= fimRelease.distance * 100) {
+        s.interruptedPull = { d: row[1] / 100, v: row[2] / 100, cycle: row[5] / 100,
+          armDrive: row[4] / 100, drive: (row[20] ?? row[4]) / 100, plantDepth: row[16] / 1000 }
+      }
+    }
+  }
   const contact = plateContact(frames)
   s.plateAt = second >= contact ? contact : undefined
   s.risen = Math.abs(frames.findLast(row => row[6] !== 6)?.[2] ?? 0) / 100
@@ -304,7 +332,8 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
 }
 export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number,
-  race: boolean | { recoverTo: number } = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock', mode = 'Training') {
+  race: boolean | ReturnType<typeof lanePlan> = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock', mode = 'Training') {
+  const rival = typeof race === 'object' ? race : undefined
   const pad = raceLimit(events[code].speedEvent, mode, system)
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training,
     mode: pad ? 'Competition' : 'Training' })
@@ -331,7 +360,7 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
       // Long enough to close two fingers on the tag, no longer. The hips are
       // still drifting over the hand when it comes away.
       const pause = turnsOnLine(d) ? d.finnedDepth ? .24 : .58 : d.finnedDepth ? .14 : .98
-      const rest = typeof race === 'object' ? race.recoverTo : 65
+      const rest = rival?.recoverTo(d) ?? 65
       if (inside > (hold || pause) && (!d.sprint || d.energy > rest)) d.turn()
     } else inside = 0
     // An elite preview spends the same reserve as the player. Alternate
@@ -347,7 +376,7 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     const press = d.sta
       ? d.focus < 0.49
       : d.pool
-        ? d.sprint || d.v < d.maxSpeed * 0.94
+        ? d.sprint ? rival?.sprint(d) ?? true : d.v < d.maxSpeed * 0.94
         : d.up
           ? returning >= 0 && (d.finalGlide && lastPulls || !coast && (!d.finalGlide || d.v > -0.14))
           : d.d < 17 || d.v < 0.41

@@ -1456,7 +1456,7 @@ function action(raw) {
 // The buttons know which finger they belong to. A sheet that opens under a
 // resting thumb is another matter.
 const liftedOver = strayLift(document, false)
-bindTaps('#eq, #turn, #mouthfill', '.signalButtons button')
+bindTaps('#eq, #turn, #mouthfill', '.signalButtons button, #hud [data-do=view]')
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-do]')
   if (!b || b.disabled || liftedOver(e)) return
@@ -1710,6 +1710,16 @@ function shareBuoy(replace: boolean, firstPerson: boolean) {
   const { site, code, target, lighting } = state
   share('surface', { site, code, target, firstPerson, lighting, vwtMono: state.tune?.vwtMono }, replace)
 }
+// Use the existing subtitle slot. The ordinary toast would cover the
+// depth and reserve on a phone precisely when the player changes view.
+let cameraTimer: ReturnType<typeof setTimeout>
+function cameraNotice(text: string) {
+  const label = $('#cameraStatus')
+  if (!label) return
+  clearTimeout(cameraTimer)
+  label.textContent = text
+  cameraTimer = setTimeout(() => { label.textContent = '' }, 1600)
+}
 function setCamera(next = (scene.state.view + 1) % views.length) {
   if (dive?.drift) {
     const swim = dive.drift
@@ -1718,7 +1728,7 @@ function setCamera(next = (scene.state.view + 1) % views.length) {
     state.view = scene.state.view = swim.eyes ? 2 : swim.view === 2 ? 0 : swim.view
     save()
     scene.pitch = 0
-    notify(swim.eyes ? 'Swimmer’s view' : 'Follow camera')
+    cameraNotice(swim.eyes ? 'Swimmer’s view' : 'Follow camera')
     drawHud()
     return
   }
@@ -1729,7 +1739,7 @@ function setCamera(next = (scene.state.view + 1) % views.length) {
     shareBuoy(true, next === 2)
     drawHud()
   }
-  notify(views[state.view] + ' camera')
+  cameraNotice(views[state.view] + ' camera')
   save()
 }
 // The dedicated broadcast shortcut has a return address. The camera
@@ -1812,7 +1822,7 @@ async function start(floating = false, firstPerson = false, guided = false, inst
       asset('assets/mark.svg') +
       '" width="38" alt="One Breath"><div><strong>' +
       site.name +
-      '</strong><small id="location">' +
+      '</strong><small id="cameraStatus" role="status"></small><small id="location">' +
       site.place +
       '</small><small id="swimProgress"></small><small class="underInfo">' +
       (state.mode === 'Competition' ? state.system : state.mode) +
@@ -2378,6 +2388,12 @@ function drawHud() {
   setText('rate', (protocol || count ? 1 : simRate) + '×')
   const rateButton = $('#rate').parentElement
   rateButton.toggleAttribute('disabled', protocol || count)
+  // A player who simplifies the menu mid-dive must still be able
+  // to see the accelerated clock and get back to real time.
+  rateButton.classList.toggle('accelerated', simRate > 1)
+  const resetRate = !fullControls && simRate > 1
+  const rateLabel = resetRate ? 'Return to real time' : 'Game speed for this dive'
+  if (rateButton.title !== rateLabel) rateButton.title = rateLabel
   const value = sta ? clock(d.t) : (d.entering ? '0.0' : distanceText(d)) + '<small> m</small>'
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
@@ -2713,7 +2729,7 @@ function drawHud() {
       title = d.sprint ? 'Race the clock' : 'Swim the lane'
       hint = d.target <= (d.laps + 1) * 50
         ? d.raceLimit ? 'Touch the pad to finish.' : 'The surface signals come next.'
-        : 'Press T only at the wall.'
+        : d.sprint > 2 ? 'Release Sprint to glide. Save reserve for the next length.' : 'Press T only at the wall.'
     }
   }
   if (d.raceLimit && (wall || phase === 'swim') && d.raceLimit - d.t <= 15)
@@ -3019,7 +3035,7 @@ function gameAction(a, b?) {
   if (a === 'firstView') setCamera(scene.state.view === 2 ? scene.outsideView : 2)
   if (a === 'rate') {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
-    simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
+    simRate = !fullControls && simRate > 1 ? 1 : rates[(rates.indexOf(simRate) + 1) % rates.length]
   }
   if (a === 'audioGame') speakerTap()
 }

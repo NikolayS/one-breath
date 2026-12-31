@@ -1926,7 +1926,11 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .lengths .legStrip i:nth-child(even) { background: var(--aqua) }
 .legCard.raceTimes .splitRow { grid-template-columns:1fr 1fr 1fr }
 .legCard.raceTimes .legStrip i:first-child { background: var(--aqua) }
-.legCard.raceTimes .legStrip i:last-child { background: #ffda82 }
+.legCard.raceTimes .legStrip i:nth-child(2) { background: #ffda82 }
+.raceTimes .racePair { display:flex; justify-content:space-between; margin-top:12px; font-size:14px }
+.raceTimes .racePair + .legStrip { margin:5px 0 }
+.raceTimes .splitKey span:nth-child(2) { color:var(--aqua) }
+.raceTimes .splitKey span:nth-child(3) { color:#ffda82 }
 .lengths .splitRow:nth-child(even) b::before { border-color: #68a7f6 }
 .lengths .splitRow:nth-child(odd) b::before { border-color: var(--aqua) }
 .lengths .splitRow b { white-space: nowrap }
@@ -3887,6 +3891,19 @@ button.diveMoment:hover { border-color: var(--aqua); }
   display: block;
   color: #effbff;
 }
+#hud #cameraStatus {
+  color: var(--aqua);
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hud #cameraStatus:not(:empty) ~ :is(#location, .underInfo) {
+  display: none;
+}
+@media (max-width: 365px) {
+  #hud #cameraStatus { font-size: 10px }
+}
 .above .diveHead {
   text-shadow:
     0 1px 12px #00101ad9,
@@ -4713,10 +4730,9 @@ button.diveMoment:hover { border-color: var(--aqua); }
 @media (min-width: 530px) and (min-height: 581px) {
   #hud.airing.ready #prepState::after { content: 'Broadcast camera'; }
 }
-@media (max-width: 760px) and (min-height: 521px) {
-  #hud.airing:not(.ready):not(.count):not(.protocol) .program {
-    top: calc(12vh + 105px);
-  }
+#hud.airing .instruments .program {
+  left: 0;
+  top: calc(100% + 9px);
 }
 
 /* The glide instrument shares the left column on desktop and tucks under
@@ -6150,7 +6166,7 @@ header nav [data-do="shop"].active:after { content:none }
 
 /* The display preference is separate from the menu and camera controls. */
 #hud:not(.expert,.drifting) :is(#strain,#burn,#waterReadout,#airReadout,#costRate,.speedRow),
-.simpleView #hud:not(.guided,.drifting) .tools :is([data-do=rate],[data-do=fullscreen]) { display:none }
+.simpleView #hud:not(.guided,.drifting) .tools :is([data-do=rate]:not(.accelerated),[data-do=fullscreen]) { display:none }
 .displayPicker { display:grid; gap:6px }
 .displayPicker small { color:var(--muted); font-size:13px; line-height:1.45 }
 /* The entire pill is a hit target. Leave the recovery gauge below it free. */

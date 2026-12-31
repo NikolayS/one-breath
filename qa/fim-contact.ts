@@ -23,6 +23,9 @@ const trials: [number, number, boolean, 'hold' | 'restart' | number, boolean | n
   // Under lift a coast can run out before the support hand arrives.
   // Take a grip above the stopper, then leave enough drive to reach it.
   [31, 10, true, 'hold', false, 3, 1.5],
+  // At Angelita a manual EQ just before the final short grip used
+  // to keep the support hand by the mask during the next draw.
+  [2, 20, false, 2.2, true, 4, 1.25],
   [0, 10, true, 'hold', false, 3, 1.25],
   [64, 5, true, 'hold', true, 5, 1],
   // Fast recovery can throw the unloaded wrist across the next grip.
@@ -34,7 +37,7 @@ const trials: [number, number, boolean, 'hold' | 'restart' | number, boolean | n
   [1, 40, true, 2.6, null],
 ]
 for (const [site, target, assist, style, below, suitMm, kg] of trials) {
-  const training = target <= 10 ? trainingProfile() : target === 20
+  const training = target <= 10 ? trainingProfile() : target === 20 && style === 'restart'
     ? trainingProfile({ xp: 500, practice: { FIM: 150 }, best: { FIM: 40 } }) : eliteProfile('FIM')
   const kit = fresh()
   if (suitMm && kg != null) kit.tune = { ...kit.tune, suitMm, saltKg: kg, freshKg: kg }

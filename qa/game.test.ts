@@ -34,6 +34,7 @@ suite([
   'frame-windows',
   'breath',
   'races',
+  'race-pace',
   'storage',
   'backup',
   'bring',

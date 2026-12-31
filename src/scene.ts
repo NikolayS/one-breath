@@ -50,6 +50,7 @@ import { shoalGrowth } from './vedra-growth.ts'
 import { craterFish, craterReef } from './molokini-reef.ts'
 import { breach } from './breach.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
+import { releaseGrip } from './release.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { finsWide, tagCarry, tagClose, type PlateTurn, type TagCarry } from './plate-turn.ts'
 import { pinchOn } from './tag-grip.ts'
@@ -59,7 +60,7 @@ import { redSeaLife } from './red-sea.ts'
 import { livingReef, livingSites } from './living-reef.ts'
 import { crestDepth, reefTop } from './reef-top.ts'
 import { bahamas } from './sandfall.ts'
-import { turnAge, Dive, clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
+import { fimRelease, turnAge, Dive, clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 import { lensClearance } from './lens-clearance.ts'
 export { fishSchool }
 const { PI, sin, cos, abs } = Math
@@ -840,24 +841,9 @@ export class DiveScene {
     eye.y = mix(y, eye.y, smooth(moved / .3))
     return true
   }
-  render(dt, openingFrame = false) {
-    if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()
-    const d = this.rescue?.view ?? this.dive,
-      cam = this.camera,
-      body = this.player,
-      root = body.root
-    this.time += dt
-    if (this.arrivalTime != null && !this.framing) this.arrivalTime = Math.min(3.56, this.arrivalTime + dt)
-    const t = this.time,
-      depth = d.depth,
-      pool = d.pool
-    // An opening above the water first draws every hidden animal once.
-    const priming = openingFrame && depth < 3
-    this.parked?.(t, depth)
-    if (!this.framing) {
-      const showKit = this.parked && !pool && d.phase === 'ready' && !d.drift && !this.state.view
-      this.kitView = this.state.motion ? clamp((this.kitView || 0) + (showKit ? .74 : -.82) * dt) : Number(!!showKit)
-    }
+  private interrupted?: { dive: Dive, turnAt: number, release: ReturnType<typeof releaseGrip> }
+  private posePlayer(d: Dive, t: number) {
+    const body = this.player, root = body.root, pool = d.pool
     const water = waterline(d)
     const { ready, surface, rising, air, shot, depart } = water
     // The hand and the line both choose a station from this stroke, including in replay.
@@ -1254,7 +1240,7 @@ export class DiveScene {
         .sub(this.diveLine.sample(anchor - .037, V())).normalize()
         .applyQuaternion(root.quaternion.clone().invert())
     }
-    if (!pool && (pose.pose > .62 || pose.arrival > .54)) {
+    if (!pool && (pose.pose > .34 || pose.arrival > .54)) {
       // Anchor the resting hand in float coordinates while both bodies bob.
       const grip = gripPoint.clone()
       const cover = floatCover(d.gear)
@@ -1355,6 +1341,45 @@ export class DiveScene {
     }
     this.rescue?.settle(pose)
     body.animate(pose)
+    return { water, ready, surface, rising, air, shot, depart, pose, reverse, slipped, up, atTurn, u, turn, plant, cnfEntry, lineApproach, rest, prone, first, since, sinceTurn }
+  }
+  render(dt, openingFrame = false) {
+    if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()
+    const d = this.rescue?.view ?? this.dive,
+      cam = this.camera,
+      body = this.player,
+      root = body.root
+    this.time += dt
+    if (this.arrivalTime != null && !this.framing) this.arrivalTime = Math.min(3.56, this.arrivalTime + dt)
+    const t = this.time,
+      depth = d.depth,
+      pool = d.pool
+    // An opening above the water first draws every hidden animal once.
+    const priming = openingFrame && depth < 3
+    this.parked?.(t, depth)
+    if (!this.framing) {
+      const showKit = this.parked && !pool && d.phase === 'ready' && !d.drift && !this.state.view
+      this.kitView = this.state.motion ? clamp((this.kitView || 0) + (showKit ? .74 : -.82) * dt) : Number(!!showKit)
+    }
+    const before = d.interruptedPull
+    const leaving = before && d.earlyTurn && turnAge(d) < fimRelease.duration
+    if (!leaving) this.interrupted = undefined
+    else if (this.interrupted?.dive !== d || this.interrupted.turnAt !== d.turnAt) {
+      // Solve the last pull once, even on a backwards seek with no previous draw.
+      const approach = Object.assign(Object.create(d), before, {
+        best: before.d, phase: 'down', turnAt: -1, t: d.turnAt, filmPhase: before.cycle,
+      })
+      this.posePlayer(approach, t - (d.t - d.turnAt))
+      this.interrupted = { dive: d, turnAt: d.turnAt,
+        release: releaseGrip(body, this.diveLine, this.lineGroup.position, before.v * d.turnPace) }
+    }
+    const { water, ready, surface, rising, air, shot, depart, pose, reverse, slipped, up, atTurn, u, turn, plant, cnfEntry, lineApproach, rest, prone, first, since, sinceTurn } = this.posePlayer(d, t)
+    if (this.interrupted) {
+      const line = this.diveLine, depth = line.pivotDepth
+      const axis = line.sample(depth + .037, V()).sub(line.sample(depth - .037, V())).normalize()
+      this.interrupted.release(body, turnAge(d), line.sample(depth, V()).add(this.lineGroup.position), axis)
+    }
+
     if (pool) {
       seatAtWall(body, pose)
       this.sea.u.laneA.value.copy(root.position)
@@ -2109,6 +2134,7 @@ export class DiveScene {
       cam.lookAt(target)
       if (water.jumping) blockCamera(this, target)
       else if (shot > 0 && !this.followFin) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
+      if (water.pad && d.d > 25 && !this.followFin) this.padCamera(water, target)
       // Make room for the animals last. The way to and from the surface
       // would otherwise lead the lens back to them.
       const boom = cam.position.distanceTo(target)
@@ -2329,6 +2355,29 @@ export class DiveScene {
   poolBearing(water) {
     const lane = laneBearing(this, water), room = this.pairRoom(water)
     return room ? mix(lane, pairBearing(this.rescue?.view ?? this.dive, this.player.root.position), room ** 2) : lane
+  }
+  // Rise inside the lane. A broadside lens otherwise comes through
+  // the red divider just as the swimmer takes a breath. Start the
+  // arc several metres out and stay inside until the feet leave.
+  private padCamera(water, aim) {
+    const { camera: cam, dive: d } = this
+    const leaving = d.laps ? 1 - smooth((water.depart - .56) / 1.2) : 0
+    const arrival = smooth((8.5 - water.pad.gap) / 6.5)
+    const amount = Math.max(leaving, arrival) * (1 - smooth(Math.abs(this.yaw) / .65))
+    if (!amount) return
+    const eye = cam.position
+    const side = Math.sign(aim.z)
+    const dx = eye.x - aim.x, dz = eye.z - aim.z
+    const distance = Math.hypot(dx, dz)
+    const inside = clamp(eye.x, -.93, .93) - aim.x
+    if (Math.abs(inside) >= Math.abs(dx)) return
+    // The higher chase view needs a little more room below the floats.
+    if (this.state.view === 1) eye.y -= .16 * 4 * water.shot * (1 - water.shot) * amount
+    const start = Math.atan2(dx, -side * dz)
+    const angle = mix(start, Math.asin(inside / distance), amount)
+    eye.x = aim.x + distance * Math.sin(angle)
+    eye.z = aim.z - side * distance * Math.cos(angle)
+    cam.lookAt(aim)
   }
   surfaceCamera(water, t, target, rest, deckAngle, prone) {
     const { air, approach, shot } = water

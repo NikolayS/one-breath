@@ -92,7 +92,9 @@ export class DiveLine {
   update(d: Dive, time: number, turn: number, swell: number, brace: number, pinch: number) {
     const age = turnAge(d)
     const reversing = midwaterTurn(d)
-    this.pivotDepth = Math.min(d.target - .04, d.best + .41)
+    // The stopper centre is 56 mm above the target. A hand closed
+    // around the rope needs room below its little finger as well.
+    this.pivotDepth = Math.min(d.target - (d.code === 'FIM' ? .30 : .04), d.best + .41)
     const plant = d.plantDepth ?? d.d
     const fim = d.e.style === 'pull'
     const cycle = d.filmPhase ?? d.cycle

@@ -1,3 +1,5 @@
+import type { Dive } from './engine.ts'
+
 // CMAS international pool rules 2025 §§1.1.4.8, 4.1.3.2, 4.2.1–3.
 // The historical 16×50 keeps the older wall start and signal.
 export function raceLimit(lengths: number, mode: string, system: string) {
@@ -51,11 +53,12 @@ export class RaceEffort {
     this.lastLength = time - this.departure
   }
 
-  step(dt: number, metres: number, drive: number, wall: boolean) {
-    // Glides save some effort, but a series of tiny taps cannot erase
-    // the cost of moving the whole swimmer down the lane. A touch on
-    // the last metre is still part of the swim.
-    const work = metres * (.27 + .04 * drive)
+  step(dt: number, metres: number, drive: number, wall: boolean, coasting: boolean) {
+    // The fin still carries a load when the button comes up. A full
+    // glide saves more than a quick release. Even an unpowered metre
+    // costs effort. A held sprint keeps its original cost.
+    const saved = coasting && !wall ? .16 * (1 - drive ** 2) : 0
+    const work = metres * (.27 + .04 * drive - saved)
     this.work = Math.max(0, this.work + work - (wall && !metres ? .25 * dt : 0))
   }
 
@@ -75,6 +78,29 @@ export class RaceEffort {
     // stops must pay the cost of settling at the wall each time.
     const settled = 1 - Math.exp(-wallTime / 3.8)
     return 4.2 * settled / (1 + (.011 + .000052 * this.work) * this.work)
+  }
+}
+
+// A generated swimmer can press Sprint or Push off. It has no control of
+// speed, energy, elapsed time or the other lane. Use the last length as
+// the estimate for the next one and keep less in hand near the finish.
+export function lanePlan(lengths: number, pro: boolean) {
+  const opening = lengths === 4 ? .7 : lengths === 8 ? .5 : .3
+  return {
+    sprint(d: Dive) {
+      if (lengths <= 2 || d.laps === lengths - 1) return true
+      const age = d.blockStart && !d.laps ? d.t - block.kick : d.pushTime - .57
+      const fraction = opening + (1 - opening) * (d.laps / (lengths - 1)) ** .7
+      // A burst and its glide share a 2.4 second beat. Start each
+      // burst when the legs can drive after the entry or push.
+      return age >= 0 && age % 2.4 < fraction * 2.4
+    },
+    recoverTo(d: Dive) {
+      if (lengths <= 2) return pro ? 65 : 80
+      // laps counts pushes already made, not the current wall contact.
+      const spare = (pro ? 8 : 20) + 20 * (lengths - d.laps - 2)
+      return Math.min(98, d.raceEffort.lastCost + spare)
+    },
   }
 }
 
@@ -110,14 +136,29 @@ export function raceCard(log: RaceLog) {
   if (!rows) return ''
   const waiting = rows.reduce((sum, row) => sum + row.wait, 0)
   const swimming = log.time - waiting
+  const bar = (swim: number, wait: number, scale: number) =>
+    '<div class="legStrip" aria-hidden="true" style="width:' + (100 * (swim + wait) / scale) +
+      '%"><i style="flex:' + swim + '"></i>' + (wait ? '<i style="flex:' + wait + '"></i>' : '') + '</div>'
+  let comparison = bar(swimming, waiting, log.time)
+  if (rows.length >= 4) {
+    // A split ends at contact. The recovery at that wall belongs to
+    // the following split, just as it does on a running race clock.
+    const first = log.touches[1], last = log.time - log.touches.at(-2)
+    const scale = Math.max(first, last)
+    const pair = (name: string, total: number, wall: number) =>
+      '<div class="racePair"><span>' + name + ' 100 m</span><b>' + total.toFixed(2) + ' s</b></div>' +
+      bar(total - wall, wall, scale)
+    comparison = pair('First', first, rows[0].wait) +
+      pair('Last', last, rows.at(-3).wait + rows.at(-2).wait)
+  }
   return '<details class="legCard lengths raceTimes"><summary>Race splits · ' + waiting.toFixed(2) +
-    ' s at walls</summary><div class="legStrip" aria-hidden="true"><i style="flex:' + swimming +
-    '"></i><i style="flex:' + waiting + '"></i></div><div class="splitRow splitKey">' +
+    ' s rest</summary>' + comparison + '<div class="splitRow splitKey">' +
     '<span>Length</span><span>Swim (s)</span><span>Wall (s)</span></div>' +
     rows.map(({ swim, wait }, i) =>
       '<div class="splitRow"><b>' + ((i + 1) * 50) + ' m</b><strong>' + swim.toFixed(2) +
       '</strong><em>' + (i === rows.length - 1 ? 'Finish' : wait.toFixed(2)) + '</em></div>'
     ).join('') + '<div class="splitRow"><b>Total</b><strong>' + swimming.toFixed(2) +
     '</strong><em>' + waiting.toFixed(2) + '</em></div>' +
-    '<small>Wall time runs from touching the pad to choosing Push off. The clock runs through both.</small></details>'
+    '<small>Wall time runs from touching the pad to choosing Push off.' +
+    (rows.length >= 4 ? ' Each 100 m ends at the touch. Rest counts toward the next 100 m.' : '') + '</small></details>'
 }

@@ -1,12 +1,15 @@
 // Optional browser check on the current source: one thumb stays on Kick while a
 // second finger works the other controls. Real touch points, no audio device.
 // Run with bun qa/two-thumbs.ts [chromium|webkit] and Playwright installed.
+// Add "venues" for one full dive per site. Optional numeric IDs limit the run.
+// Add "freefall" for the longer 45 m camera and gesture check.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve, sep } from 'node:path'
 import { bundle, entries } from '../tools/bundle.ts'
 import { eliteProfile } from '../src/training.ts'
+import { sites } from '../src/world.ts'
 import { fresh } from '../src/equipment.ts'
 import { clubGoggles } from '../src/eyewear.ts'
 
@@ -25,9 +28,9 @@ const browser = await browsers[engine].launch({
   }),
 })
 
-async function open(hash: string, save = {}) {
+async function open(hash: string, save = {}, viewport = { width: 390, height: 760 }) {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+    viewport, isMobile: true, hasTouch: true, serviceWorkers: 'block',
   })
   await context.route('**/*', route => {
     const u = new URL(route.request().url())
@@ -151,6 +154,129 @@ async function dive(s: Session, done: (h: Awaited<ReturnType<Session['hud']>>) =
   }
   throw Error('Timed out: ' + JSON.stringify(await s.hud()))
 }
+// This intentionally runs at real time. Sample the displayed frame intervals,
+// not the 90 Hz simulation steps. A slow render is diagnostic, not a timeout.
+async function venues(ids: number[]) {
+  const sizes = [[390, 844], [320, 568], [375, 667], [844, 390], [430, 932], [768, 1024]]
+  // Exercise the different waters, pool and short lines first.
+  const order = [...new Set([2, 1, 31, 30, 0, 39, 4, 28, 64, 65, ...sites.map(s => s.id)])]
+  const failures: number[] = []
+  for (const id of ids.length ? ids : order) {
+    const site = sites[id]
+    assert(site, 'Unknown site ' + id)
+    const slot = (order.indexOf(id) + (engine === 'webkit' ? 3 : 0)) % sizes.length
+    const [width, height] = sizes[slot]
+    const quality = [0, 4, 5].includes(slot) ? 'High' : 'Low'
+    const code = site.pool ? 'DYN' : ['CWT', 'CWTB', 'FIM', 'CNF'][(id + Number(engine === 'webkit')) % 4]
+    const target = site.pool ? 50 : site.limit < 10 ? 5 : 10
+    const link = 'surface-' + id + '?code=' + code + '&target=' + target + (slot % 2 ? '&view=first' : '')
+    const start = performance.now()
+    const s = await open(link, { training: eliteProfile(code), quality, rate: 1 }, { width, height })
+    const opening = Math.round(performance.now() - start)
+    try {
+      const meter = await s.page.evaluateHandle(() => {
+        const state = { times: [] as number[], lost: false }
+        document.addEventListener('webglcontextlost', () => state.lost = true, true)
+        let last = performance.now()
+        const frame = (t: number) => {
+          if (t > last) state.times.push(t - last)
+          last = t
+          requestAnimationFrame(frame)
+        }
+        requestAnimationFrame(frame)
+        return state
+      })
+      await s.press(1, '#thrust')
+      let eq = 0
+      if (!site.pool) {
+        eq = await dive(s, h => h.phase === 'Bottom plate')
+        await s.tap(2, '#turn')
+      }
+      await dive(s, h => h.judged, 60)
+      // Clip and goggles use the same button twice.
+      const steps = await s.page.evaluate(() => document.querySelectorAll('.signalButtons button').length +
+        Number(!!document.querySelector('#faceAction')))
+      for (let i = 0; i < steps; ++i) await s.tap(2, '.signalButtons button.alert')
+      await s.until('document.querySelector("dialog[open] h2")')
+      await s.lift(1)
+      const log = await s.log()
+      const metrics = await meter.evaluate(({ times, lost }) => {
+        times.sort((a, b) => a - b)
+        const pct = (p: number) => Math.round(times[Math.floor(times.length * p)])
+        return { lost, frames: times.length, p50: pct(.50), p95: pct(.95), p99: pct(.99),
+          max: Math.round(times.at(-1)), long: times.filter(ms => ms > 80).length }
+      })
+      console.log('RESULT', JSON.stringify({ id, site: site.name, code, target, engine, width, height,
+        quality, eq, opening, card: log?.card, result: log?.result, ...metrics }))
+      assert(!metrics.lost && metrics.frames > 0 && log?.card === 'white' && log.code === code && log.result === target)
+      await s.close()
+    } catch (err) {
+      failures.push(id)
+      console.error('FAIL', link, await s.hud().catch(() => null), err)
+      await s.page.context().close()
+    }
+  }
+  assert.deepEqual(failures, [])
+}
+
+// The camera button used to miss a tap after Kick lifted in WebKit. Replay
+// two entire cycles with real touch points, including drags and pinches
+// between switches. Keep manual EQ, the turn and the surface signals live.
+async function freefall() {
+  const s = await open('surface-1?code=CWT&target=45&view=first',
+    { training: eliteProfile('CWT'), rate: 1 }, { width: 390, height: 844 })
+  await s.page.locator('#hud [data-do=pause]').tap()
+  await s.page.locator('dialog [data-do=fullView]').tap()
+  await s.page.locator('#hud [data-do=rate]').waitFor()
+  await s.press(1, '#thrust')
+  const names = ['Broadcast', 'Track', 'Chase', 'First person']
+  let switches = 0, charged = false, turned = false, held = true
+  const end = performance.now() + 190000
+  while (performance.now() < end) {
+    const h = await s.hud()
+    assert(!h.dialog, h.dialog)
+    if (h.judged) break
+    if (h.eq) await s.tap(2, '#eq')
+    else if (!charged && h.charge) {
+      await s.tap(2, '#mouthfill')
+      charged = true
+    } else if (held && (turned ? h.depth < 10 : h.depth > 19)) {
+      await s.lift(1)
+      held = false
+    } else if (!turned && h.phase === 'Bottom plate') {
+      await s.tap(2, '#turn')
+      await s.press(1, '#thrust')
+      held = turned = true
+    } else if (!turned && /freefall/i.test(h.phase) && switches < 8) {
+      await s.tap(2, '#hud [data-do=view]')
+      assert.equal(await s.page.locator('#cameraStatus').textContent(), names[switches % 4] + ' camera')
+      if (switches < 3) {
+        await s.press(4, { x: 150, y: 340 })
+        for (let i = 1; i <= 10; i++) await s.slide(4, 150 + 14 * i, 340 + 6 * i)
+        await s.lift(4)
+        await s.drawn()
+        await s.press(5, { x: 135, y: 340 })
+        await s.press(6, { x: 240, y: 340 })
+        for (let i = 1; i <= 6; ++i) {
+          await s.slide(5, 135 - i * 5, 340)
+          await s.slide(6, 240 + i * 9, 340)
+        }
+        await s.lift(5)
+        await s.lift(6)
+        await s.drawn()
+      }
+      switches++
+    } else await s.drawn()
+  }
+  assert((await s.hud()).judged, 'Surface protocol did not start')
+  for (let i = 0; i < 3; i++) await s.tap(2, '.signalButtons button.alert')
+  await s.until('document.querySelector("dialog[open] h2")')
+  const { card, result } = await s.log()
+  assert.deepEqual([switches, charged, turned, card, result], [8, true, true, 'white', 45])
+  await s.close()
+  console.log('PASS · 45 m freefall, eight camera switches, turn and surface protocol')
+}
+
 const only = process.argv[3]
 const check = async (name: string, run: () => Promise<void>) => {
   if (only && !name.includes(only)) return
@@ -160,6 +286,8 @@ const check = async (name: string, run: () => Promise<void>) => {
 }
 
 try {
+  if (only === 'venues') await venues(process.argv.slice(4).map(Number))
+  if (only === 'freefall') await freefall()
   // The thumb goes down on the first breath and never leaves the glass, not
   // even for the surface protocol. A second finger does everything else.
   await check('10 m and a white card without lifting the thumb', async () => {
@@ -293,6 +421,12 @@ try {
   await check('mouthfill, game speed, pause and early turn beside a held Kick', async () => {
     // A beginner is called back up before the mouthfill is due.
     const s = await open('surface-0?code=CWT&target=60', { training: eliteProfile('CWT') })
+    const speed = s.page.locator('#hud [data-do=rate]')
+    assert(!await speed.isVisible(), 'Real-time Simple view should stay compact')
+    await s.page.locator('#hud [data-do=pause]').tap()
+    await s.page.locator('dialog [data-do=fullView]').tap()
+    await speed.waitFor()
+    await s.actions()
     await s.press(1, '#thrust')
     await s.until('document.querySelector("#value")?.textContent.startsWith("1.")')
     // The charge is on screen but still locked. An early press must not wait
@@ -332,6 +466,13 @@ try {
       assert.equal(actions.filter(a => a === name).length, times, name)
     await s.lift(1)
     assert(!(await s.hud()).held)
+    await s.page.locator('#hud [data-do=pause]').tap()
+    await s.page.locator('dialog [data-do=simpleView]').tap()
+    assert(await speed.isVisible(), 'Lost the 3× control when simplifying the menu')
+    assert.equal(await speed.textContent(), '3×')
+    await speed.tap()
+    await speed.waitFor({ state: 'hidden' })
+    assert.equal(await speed.textContent(), '1×')
     await s.close()
   })
 
@@ -367,6 +508,12 @@ try {
     assert.deepEqual(await s.actions(), ['view'])
     await s.lift(3)
     assert((await s.hud()).held, 'Letting go of the view stopped the kick')
+    // A lone finger can land just after Kick lifts, without a native
+    // click in WebKit. It still has to advance exactly one view.
+    await s.lift(1)
+    await s.tap(2, '#hud [data-do=view]')
+    assert.deepEqual(await s.actions(), ['view'])
+    await s.press(1, '#thrust')
     // One thumb takes over Kick from the other.
     await s.press(2, '#thrust')
     await s.lift(1)

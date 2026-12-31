@@ -97,7 +97,7 @@ interface Tap {
 // thumb on Kick, every other button would be dead. Timed controls answer as
 // the finger lands, any other button as it lifts, and never twice. A mouse,
 // the keyboard and a screen reader still send their own click.
-export function bindTaps(timed: string, signals: string, page: Document = document) {
+export function bindTaps(timed: string, onRelease: string, page: Document = document) {
   // Every finger on the glass, wherever it landed.
   const taps = new Map<number, Tap>()
   let last: Tap | null = null
@@ -132,9 +132,9 @@ export function bindTaps(timed: string, signals: string, page: Document = docume
     // Kick and Swim have already claimed their own press.
     if (!button || tap.settled || down.defaultPrevented) return
     // WebKit may omit the click immediately after the stroke finger
-    // lifts. Commit a deliberate signal on release, even for one finger.
+    // lifts. Commit a deliberate camera tap or signal on release, even for one finger.
     // Consume any subsequent native click, including after a drag away.
-    if (button.matches(signals)) tap.settled = true
+    if (button.matches(onRelease)) tap.settled = true
     else if (!tap.shared) return
     const under = buttonAt(page.elementFromPoint(e.clientX, e.clientY))
     // Lifting elsewhere is a change of mind, or half of a pinch.
@@ -158,7 +158,7 @@ export function bindTaps(timed: string, signals: string, page: Document = docume
     last = null
     const button = buttonAt(e.target)
     const known = tap.button ? !tap.button.isConnected || same(tap.button, button) :
-      !button?.matches(timed + ', ' + signals) || !covers(button, tap.down)
+      !button?.matches(timed + ', ' + onRelease) || !covers(button, tap.down)
     if (known && !tap.settled) return
     e.preventDefault()
     e.stopPropagation()

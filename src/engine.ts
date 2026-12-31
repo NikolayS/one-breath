@@ -47,6 +47,9 @@ export function floatApproach(depth: number, sinceTurn: number, pulling = false)
   const path = smooth(pulling ? (3.14 - depth) / 2.65 : 1 - depth / 4.6)
   return path * smooth(sinceTurn / 1.45)
 }
+// During the last reach, the marker can sit between the hand and the
+// pivot. Record the approach so the hand can clear it on the way back.
+export const fimRelease = { distance: 4, duration: .76 } as const
 // Seconds into a turn on the line, on the clock of the pose and the push.
 // Nobody hurries underwater, so a turn takes longer than these seconds. The
 // limbs and the hips slow down together and meet at the same places. Films from
@@ -441,6 +444,9 @@ export class Dive {
   declare t: number
   declare elapsed: number
   declare turnAt: number
+  // Pose at an interrupted final pull. The braking phase changes both
+  // the arm drive and the choice of support hand before the legs swing.
+  declare interruptedPull?: Pick<Dive, 'd' | 'v' | 'cycle' | 'armDrive' | 'drive' | 'plantDepth'>
   // How fast the diver came up through the surface, in m/s.
   declare risen?: number
   /** Which timing the turns follow. Films saved without it keep the first. */
@@ -1249,6 +1255,10 @@ export class Dive {
       this.tagQueued = false
       this.tag = this.phase === 'plate'
       if (!this.tag) this.noteStop()
+      if (!this.tag && this.code === 'FIM' && this.target - this.d < fimRelease.distance) {
+        const { d, v, cycle, armDrive, drive, plantDepth } = this
+        this.interruptedPull = { d, v, cycle, armDrive, drive, plantDepth }
+      }
       this.turnAt = this.t
       this.stalled = 0
       this.cue(this.tag ? 'tag' : 'turn')
@@ -1695,7 +1705,7 @@ export class Dive {
       const hauled = this.hauled && this.up
       this.motion(dt, motor, kick)
       if (this.finished) return
-      this.raceEffort?.step(dt, this.d - previous, motor, atWall)
+      this.raceEffort?.step(dt, this.d - previous, motor, atWall, !request)
       if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
       const lift = this.code === 'NLT' || this.code === 'SKA'
       // The wall impulse costs effort even with the stroke button up.
