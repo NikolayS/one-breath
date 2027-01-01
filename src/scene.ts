@@ -1129,8 +1129,13 @@ export class DiveScene {
       // Keep the planted wrist independent of the torso drifting in the swell.
       const moored = upright * (duck ? 1 - smooth((duck.time - .09) / .71) : air)
       const rock = .016 * sin(t * 1.12) + .01 * sin(t * .63 - .87)
-      root.position.x -= (.111 + rock) * moored
-      root.position.z -= (.079 + .021 * cos(t * .89 - .54)) * moored
+      // Turn the chest partway toward the float and give the upper
+      // arm room to open. The hand remains planted on the same pad.
+      // On recovery square up to the responder for the hand signal.
+      const openChest = moored * (ready ? 1 : up ? .16 * (1 - smooth(pose.remove / .68)) : 1 - smooth(depart / .21))
+      root.rotation.y -= .275 * openChest
+      root.position.x += .025 * openChest - (.111 + rock) * moored
+      root.position.z += .023 * openChest - (.079 + .021 * cos(t * .89 - .54)) * moored
       // Clear the shoulder of the float before rolling onto the sled.
       // Turning in place sends the cuff through the tube at mid-roll.
       if (d.sled && d.t < 1.12 && !ready && !surface) {
@@ -1798,7 +1803,7 @@ export class DiveScene {
         // torso. Start tracking the descending line before immersion.
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
         const yaw = pool ? (d.drift ? wallHeading : regard(d, root, cam.position, pose, narrow, rising, half, face, official(d) ? undefined : this.officials?.lead, unclip))
-          : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
+          : mix(-1.19, -1.64 * (1 - smooth((depart - .02) / 1.26)), smooth((depart - .30) / .30))
         const pitch = pool ? -.08 - .25 * sin(PI * air) - .33 * unclip + .36 * peel + .045 * (1-narrow) * sign : -0.108 - 1.796 * entry
         const look = d.drift || surface ? 0 : air, level = look * (1 - entry)
         const nod = clamp(this.pitch, -0.36, 0.64)
@@ -2399,7 +2404,7 @@ export class DiveScene {
     const landing = wide || d.pool ? 0 :
       finish * (1 - smooth((d.surfaceTime + (d.presentation || 0) - .18) / 1.37))
     const center = V(
-      anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish) + .2 * landing) * follow,
+      anchor.x - (d.pool ? 0 : mix(wide ? .505 : .244, wide ? .14 : .056, finish) + .2 * landing) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest - .18*prone, follow),
       anchor.z - 0.34*rest + .32*prone,
     )

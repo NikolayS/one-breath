@@ -70,6 +70,8 @@ export type RingEvent = { type: 'ring' | 'burst' | 'pass' | 'touch' | 'thread' |
 
 // The mouth is in the air here.
 const afloat = -.64
+export const scullSpeed = .54
+const sideDrag = 4.8
 export class RingSwim {
   t = 0
   x = 0
@@ -94,7 +96,11 @@ export class RingSwim {
   raise = 0
   power = 0
   cycle = 0
-  lean = 0
+  // Keep the stroke in world space across camera changes. The shoulders
+  // initiate the correction before the fins and pelvis follow.
+  bankX = 0
+  bankZ = 0
+  scull = 0
   // How fast the world goes. It slows down while a ring slides over the body.
   pace = 1
   slow = true
@@ -115,6 +121,13 @@ export class RingSwim {
     this.current = this.random() * 6.283
   }
   get lowAir() { return this.phase === 'under' && this.air < 20 }
+  followDrag(drag: { x: number, z: number, dx: number }) {
+    const { right } = this
+    const travel = (this.x - drag.x) * right.x + (this.z - drag.z) * right.z
+    const speed = this.vx * right.x + this.vz * right.z
+    // Stop sculling when the remaining glide will carry us to the finger.
+    return clamp((drag.dx - travel - speed / sideDrag) / .18, -1, 1)
+  }
   // The ring the diver is after: the lowest one that has the chest to pass.
   get next() {
     let best: Ring = null
@@ -123,7 +136,8 @@ export class RingSwim {
   }
   again() {
     Object.assign(this, { phase: 'under', air: 100, count: 0, chain: 0, threads: 0, rings: [], hold: null, blown: 99, ready: false,
-      x: 0, z: 0, y: this.home + 1.6, vx: 0, vy: -.7, vz: 0, raise: 0, power: 0, pace: 1, made: 0 })
+      x: 0, z: 0, y: this.home + 1.6, vx: 0, vy: -.7, vz: 0, raise: 0, power: 0, pace: 1, made: 0,
+      bankX: 0, bankZ: 0, scull: 0 })
     this.current = this.random() * 6.283
   }
   private random() {
@@ -153,6 +167,7 @@ export class RingSwim {
     if (this.phase === 'breathing') {
       this.raise *= exp(-dt * 2)
       this.power *= exp(-dt * 2)
+      this.steer(dt, 0, 0)
       this.vy = 0
       this.y = afloat + .02 * sin(this.t * 1.4)
     } else {
@@ -201,7 +216,6 @@ export class RingSwim {
     this.raise = clamp(this.raise + (reach ? dt / .95 : -dt / 1.25))
     this.power = mix(this.power, drive, 1 - exp(-dt * 5))
     this.cycle += dt * (.22 + .78 * this.power)
-    this.lean = mix(this.lean, steer * (.4 + .6 * drive), 1 - exp(-dt * 4))
     if (above < .25 && !drive && !threading) this.chain = 0
     // The player steers across the picture. What the picture cannot show, how
     // far a ring is in front of the diver, the diver corrects alone.
@@ -212,13 +226,24 @@ export class RingSwim {
       const help = steer ? 0 : .24, deep = 1.5
       gx = deep * (dx - across * right.x) + help * across * right.x
       gz = deep * (dz - across * right.z) + help * across * right.z
-    } else if (!drive && !steer) {
-      gx = -.5 * this.x
-      gz = -.5 * this.z
     }
-    const swim = .5 * steer, ease = 1 - exp(-dt * 4)
-    this.vx = mix(this.vx, clamp(gx, -.35, .35) + swim * right.x, ease)
-    this.vz = mix(this.vz, clamp(gz, -.35, .35) + swim * right.z, ease)
+    // Feather the hands as we run out of room. Let lateral momentum
+    // dissipate on release, without pulling the swimmer back to centre.
+    const swim = scullSpeed * steer
+    this.steer(dt, clamp(gx, -.35, .35) + swim * right.x, clamp(gz, -.35, .35) + swim * right.z)
+  }
+  private steer(dt: number, targetX: number, targetZ: number) {
+    const room = (at: number, v: number) => v * smooth((1.10 - Math.sign(v) * at) / .19)
+    const x = room(this.x, targetX), z = room(this.z, targetZ)
+    // Ring corrections can add fore-aft travel to a sideways reach.
+    // Limit the total lean even on that diagonal.
+    const lead = 1 - exp(-dt * 7), span = Math.max(scullSpeed, hypot(x, z))
+    this.bankX = mix(this.bankX, x / span, lead)
+    this.bankZ = mix(this.bankZ, z / span, lead)
+    this.scull += dt * (2.4 + 3.3 * hypot(this.bankX, this.bankZ))
+    const ease = 1 - exp(-dt * sideDrag)
+    this.vx = mix(this.vx, x, ease)
+    this.vz = mix(this.vz, z, ease)
     this.x = clamp(this.x + this.vx * dt, -1.1, 1.1)
     this.z = clamp(this.z + this.vz * dt, -1.1, 1.1)
   }

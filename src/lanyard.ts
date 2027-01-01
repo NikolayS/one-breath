@@ -85,6 +85,16 @@ export function lanyard(parent, sheath) {
     // it settles on the stopper as the cuff sinks through the slack.
     const returning = smooth((turn - .65) / .35) * smooth((dive.d - 1.25) / 1.6)
     const reverse = smooth((dive.v - .04) / .63) * smooth((target - dive.d - .5) / 2)
+    // Gravity stays in world space even when the diver is inverted.
+    // Carry the clip's actual position into the turn, then hand it back
+    // to the ascent rig as the cuff swings underneath.
+    // A turn at the plate keeps the clip above the tag hand. When
+    // turning early after a stop the wrist clip can already be below
+    // the hand, so it stays on that side of the grip.
+    const travel = dive.clipDrop * smooth((target - dive.best - .35) / 1.3)
+    const below = e.lanyard === 'wrist' && dive.earlyTurn ? smooth((travel - .43) / .28) : 0
+    const grasp = dive.earlyTurn ? smooth(age / .51) : 0
+    const drop = travel * (dive.earlyTurn ? mix(1 - grasp, 1 - returning, below) : 1 - smooth(turn))
     // The slider trails the cuff. Re-evaluate lateral separation at the
     // trailing station so a moving rope does not stretch the cable.
     let height = a.y, horizontal = 0
@@ -93,9 +103,10 @@ export function lanyard(parent, sheath) {
       horizontal = Math.hypot(a.x - b.x, a.z + .49 - b.z)
       const load = smooth((-a.y - .55) / 1.3) * (1 - smooth((horizontal - .55) / .45))
       const span = cableSpan(dive.rig.length, horizontal)
-      const trail = mix(.72 * (1 - 2 * turn), span * (1.98 * reverse - .99), returning)
+      const descent = mix(Math.min(.72, span) * (1 - 2 * turn), -(.99 - .14 * grasp * below) * span, drop)
+      const trail = mix(descent, span * (1.98 * reverse - .99), returning)
       height = clamp(a.y + .17 * (1 - load) + trail * load, -target + stopOffset, -.59)
-      if (stopped) height = mix(height, Math.min(Math.max(height, .12 - line.pivotDepth), a.y + .99 * span), stopped)
+      if (stopped) height = mix(height, Math.min(Math.max(height, .12 - line.pivotDepth), a.y + .99 * span), stopped * (1 - below))
     }
     line.sample(-height, slider.position)
     b.copy(slider.position).z -= .49
@@ -137,14 +148,20 @@ export function lanyard(parent, sheath) {
       // slider, so the trailing toes can rotate with the pelvis.
       e.lanyard === 'ankle' ? .31 * swim : 0
     const chord = r.length()
-    const hanging = returning
+    const hanging = mix(returning, 1, smooth(drop * 4))
     const slack = (1 - hanging) * (1 - sag) * Math.min(0.135, 0.19 * chord)
     // The loose loop bows down and outboard. Both the bow and the
     // routing around the arm disappear when the line takes the load.
     bow.crossVectors(side, r).normalize()
     if (bow.y > 0) bow.negate()
     const hauling = e.style === 'sled' || e.style === 'stone'
-    if (e.lanyard === 'waist') {
+    if (drop > 0 && e.lanyard !== 'waist') {
+      // Both the ankle eye and the wrist eye are outboard on the
+      // right. A loop swinging across the centreline cuts the other
+      // limb before it can reach the rope.
+      const angle = e.lanyard === 'ankle' ? -1.76 : -1.43
+      bow.multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle))
+    } else if (e.lanyard === 'waist') {
       // As the slider falls below the harness, sweep the loop ahead of
       // the thighs, through the gap between the two recovering hands.
       const angle = mix(-.2, 3.45, smooth((.52 - r.y) / .85))
@@ -156,6 +173,13 @@ export function lanyard(parent, sheath) {
       const inboard = dive.earlyTurn && !hauling ? 1 - smooth((age - (calm ? 1.5 : 1.2)) / .5) : 0
       const angle = mix(Math.atan(hauling ? 3 : 1.2), 2.62, inboard)
       bow.multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle))
+    }
+    // Sweep a loaded wrist tether out past the edge of the rotating
+    // cuff while the hand closes. Use the local tangent of the cuff.
+    if (grasp && below && drop && chord > .001) {
+      other.set(0, 0, -1).transformDirection(eye.matrixWorld)
+      other.addScaledVector(r, -other.dot(r) / r.lengthSq()).normalize()
+      bow.lerp(other, grasp * below)
     }
     bow.normalize()
       .multiplyScalar(hanging * bowSize(chord, dive.rig.length))

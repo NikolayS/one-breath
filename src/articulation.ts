@@ -2278,6 +2278,15 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     const radial = V(-0.29, 0.054, 0.956).normalize()
     const contact = frame(restingAxis, radial).premultiply(p.gripFrame)
     palm.slerp(contact, facing)
+    // During the lift, lead with the knuckles along the forearm. Let
+    // the rolling palm take the slope of the tube only as it arrives.
+    if (p.arrival && !p.drift) {
+      const give = leadHand * flex(facing, 0, .16) * (1 - flex(pose, .66, .89)) * (1 - release)
+      const along = Y.clone().applyQuaternion(palm)
+      const bend = along.angleTo(fore)
+      if (bend > .17 && give > 0)
+        palm.premultiply(q().slerp(align(along, fore), give * (1 - .17 / bend)))
+    }
   }
   if (s < 0 && tag > 0 && !p.reverse && (p.tab || p.tagCarry)) {
     // The same hold on the card from whichever side the arm comes in. The hand

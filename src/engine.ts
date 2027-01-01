@@ -5,7 +5,7 @@ import { thermalBand, waterColumn } from './layers.ts'
 import { trainingRules, fitness } from './training.ts'
 import { referenceBreath } from './breath.ts'
 import { updateVitals, updateExposure } from './vitals.ts'
-import { bottomRig } from './tether.ts'
+import { bottomRig, slideClip } from './tether.ts'
 import { legacySwimKit } from './eyewear.ts'
 import { scoreDive, type Score } from './scoring.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
@@ -385,6 +385,7 @@ export class Dive {
   declare target: number
   declare pool: boolean
   declare rig: ReturnType<typeof bottomRig>
+  clipDrop = 0
   declare heldAtBottom: number
   declare atPlateTime: number
   // When the hand took the plate. A replay recovers it from the film.
@@ -1705,6 +1706,8 @@ export class Dive {
       const hauled = this.hauled && this.up
       this.motion(dt, motor, kick)
       if (this.finished) return
+      if (this.phase === 'down' && !this.pool && !this.sled && !this.braking)
+        this.clipDrop = slideClip(this.clipDrop, this.v, dt)
       this.raceEffort?.step(dt, this.d - previous, motor, atWall, !request)
       if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
       const lift = this.code === 'NLT' || this.code === 'SKA'

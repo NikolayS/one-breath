@@ -362,10 +362,11 @@ function menuView(keep = true) {
   photo.classList.toggle('avalon', s.id === 39)
   $('#place').textContent = s.place
   $('#archLink').hidden = s.id !== 1
-  if (!$('#ringsLink')) $('#archLink').insertAdjacentHTML('beforebegin', btn('rings', icon('goal') + 'Bubble rings', '', 'id="ringsLink"') +
+  if (!$('#ringsLink')) $('#archLink').insertAdjacentHTML('beforebegin', btn('rings', icon('rings') + 'Bubble rings', '', 'id="ringsLink"') +
     // The narrowest phones have room for it in the menu sheet only.
     '<style>@media(max-width:359px){#ringsLink{display:none}}</style>')
   $('#ringsLink').dataset.do = ringsHere()
+  $('#quickRings')?.setAttribute('href', address('rings', ringRoom(s) ? s.id : ringSite))
   const coast = $('#coveLink')
   coast.hidden = ![30,39,70].includes(s.id)
   coast.dataset.do = s.id===39 ? 'parkSwim' : s.id===70 ? 'site.30' : 'site.70'

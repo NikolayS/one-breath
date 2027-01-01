@@ -5,6 +5,15 @@ export const stopOffset = .14
 export const cableSpan = (length, radius) =>
   Math.sqrt(Math.max(0, length * length - (radius - clipRadius) ** 2))
 
+// Travel between the two ends of the available slack. Positive dive
+// velocity is down. The steel slides under its own weight in still water,
+// and a faster descending cuff overtakes it. Speeds are game tuning.
+export function slideClip(drop: number, velocity: number, dt: number) {
+  const speed = Math.max(0, velocity)
+  const balance = Math.max(0, 1 - (speed / .37) ** 2)
+  return Math.max(drop - speed * dt / 1.6, Math.min(balance, drop + .42 * dt))
+}
+
 // At Lighthouse the mooring stays put when the player shortens the line.
 // Retain clearance for old recordings made at the former offshore station.
 export const lighthouseBed = (site, target) => Math.max(site.limit, target) + 3.15

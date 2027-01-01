@@ -6157,6 +6157,12 @@ header nav [data-do="shop"].active:after { content:none }
   .simpleView #quickLinks { bottom:1vh; padding-top:3px; gap:18px }
   #quickLinks :is(a,button) { font-size:12px }
 }
+@media(max-width:400px) and (orientation:portrait) {
+  .simpleView #quickLinks { gap:4px }
+  #quickLinks :is(a,button) {
+    min-width:44px; white-space:nowrap; font-size:clamp(11px,3.25vw,13px)
+  }
+}
 @media(max-height:450px) and (orientation:landscape) {
   .simpleView #hero { top:52%; max-width:62vw }
   .simpleView #hero #kitLine { margin:6px 0 }

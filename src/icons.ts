@@ -1,4 +1,5 @@
 const paths = {
+  rings: '<ellipse cx="11" cy="15" rx="9" ry="4"/><path d="M6 15q2-2 7-1.5"/><circle cx="17" cy="5" r="2.5"/><circle cx="7" cy="7" r="1.3"/>',
   speed: '<path d="M2 4v16h20M5 14l4-6 4 5 4-9 5 6"/>',
   pulse: '<path d="M3 11C-1 3 8 1 12 6c4-5 13-3 9 5M5 15l7 6 7-6"/><path d="M2 12h6l2-3 3 6 2-3h7"/>',
   lungs: '<path d="M12 2v8m0 0-5 5m5-5 5 5M9 7C6 5 2 13 2 19c0 4 7 1 7-1v-3m6-8c3-2 7 6 7 12 0 4-7 1-7-1v-3"/>',

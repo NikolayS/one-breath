@@ -11,7 +11,7 @@ import { SwimInput } from './swim-input.ts'
 import { lineLimit } from './archive.ts'
 import { sites } from './world.ts'
 import { icon } from './icons.ts'
-import { RingSwim, holds, readRings, ringRoom, writeRings, type Ring, type RingEvent } from './rings.ts'
+import { RingSwim, holds, readRings, ringRoom, scullSpeed, writeRings, type Ring, type RingEvent } from './rings.ts'
 
 const { PI, sin, cos, exp, sqrt, hypot, max, min } = Math
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1)
@@ -30,8 +30,8 @@ function frame(along: T.Vector3, across: T.Vector3) {
 // Where a hand is: the wrist and elbow beside the ribs, which way the fingers
 // and the thumb point, how far the shoulder has gone up and the fingers curl.
 type Hold = { hand: number[], pole: number[], along: number[], thumb: number[], high: number, curl: number, spread: number }
-// Held out for balance, palms down.
-const balance: Hold = { hand: [.69, .47, .1], pole: [.15, -.75, -.6], along: [.93, .13, .3], thumb: [-.25, .2, .93], high: .06, curl: .2, spread: .8 }
+// Soft elbows, palms slightly forward of the ribs to tread water.
+const balance: Hold = { hand: [.595, .39, .22], pole: [.4, -.73, -.65], along: [.73, .08, .65], thumb: [-.56, .16, .73], high: .06, curl: .18, spread: .73 }
 // Together in front of the face, then stretched out overhead.
 const gather: Hold = { hand: [.036, .665, .34], pole: [.75, -.72, .05], along: [-.05, .97, -.12], thumb: [.02, -.12, -1], high: .22, curl: .05, spread: .12 }
 const reach: Hold = { hand: [.03, 1.17, .09], pole: [.95, .1, .25], along: [-.045, 1, .03], thumb: [.02, .03, -1], high: 1, curl: .02, spread: .08 }
@@ -42,16 +42,27 @@ function between(a: Hold, b: Hold, u: number): Hold {
 }
 // The arms of this move are its own. The skeleton, the suit and the gloves
 // are the ones of every dive, solved here with one plain elbow each.
-function placeArms(body, raise: number, falling: boolean, t: number) {
+function placeArms(body, raise: number, falling: boolean, t: number, swim: RingSwim) {
   const { Spine2 } = body.suit.bones
   const first = smooth(raise / .52), last = smooth((raise - .42) / .58)
+  const effort = min(1, hypot(swim.bankX, swim.bankZ)) * (1 - smooth(raise / .34))
   for (const arm of body.arms) {
     const { side: s, hi, mid, lo, shoulder } = arm
     // Going up the hands meet at the face. Coming down they open to the sides.
     let h = falling ? between(balance, reach, smooth(raise)) : raise < .47 ? between(balance, gather, first) : between(between(balance, gather, first), reach, last)
     if (falling) h = { ...h, hand: [h.hand[0] + .26 * sin(PI * smooth(raise)), h.hand[1], h.hand[2]] }
     const free = 1 - smooth(raise / .3)
-    const hand = V(s * h.hand[0], h.hand[1] + free * .035 * sin(1.3 * t + s), h.hand[2] + free * .045 * sin(1.7 * t + 1.4 * s))
+    const stroke = swim.scull + s * 1.24
+    const idle = free * (1 - effort)
+    const hand = V(s * (h.hand[0] + idle * .045 * cos(stroke)),
+      h.hand[1] + idle * .034 * sin(stroke - .8), h.hand[2] + idle * .057 * sin(stroke))
+    // Sweep the water past a bent elbow on the trailing side. The
+    // leading hand reaches, then feathers back as the shoulders bank.
+    const catchSide = .5 + .5 * s * clamp(swim.bankX, -1, 1)
+    const draw = effort * (.35 + .65 * catchSide)
+    hand.x += s * (effort * .05 - draw * (.134 + .104 * cos(stroke)))
+    hand.z += draw * (.072 + .123 * sin(stroke))
+    hand.y -= draw * (.07 + .065 * sin(stroke - .8))
     body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, h.high * h.high)
     shoulder.child(Spine2, Spine2.q.clone().multiply(around(Z, s * .879 * h.high)))
     const shift = V(-s * .068, -.022, .017).applyQuaternion(Spine2.q).multiplyScalar(h.high)
@@ -70,8 +81,10 @@ function placeArms(body, raise: number, falling: boolean, t: number) {
     const out = V(s, 0, 0)
     hi.set(origin, align(out, upper).multiply(align(hi.unit, out)))
     // The wrist gives a little and the forearm turns with the palm.
-    const point = V(s * h.along[0], h.along[1], h.along[2]).normalize().lerp(fore, .3).normalize()
+    const point = V(s * h.along[0], h.along[1] - draw * .22, h.along[2] + draw * .24 * cos(stroke)).normalize()
+      .lerp(fore, .3 + .48 * draw).normalize()
     const palm = frame(point, V(s * h.thumb[0], h.thumb[1], h.thumb[2]))
+    palm.multiply(around(Y, s * (draw * (.52 + .44 * sin(stroke)) + idle * .28 * cos(stroke))))
     const hold = palm.clone().multiply(arm.bind)
     mid.set(elbow, align(mid.unit.clone().applyQuaternion(hold), fore).multiply(hold))
     lo.set(wrist, hold)
@@ -365,13 +378,22 @@ export class RingScene extends DiveScene {
     const breathing = s.phase === 'breathing' ? 1 : 0
     root.visible = true
     root.position.set(s.x + spot.x, s.y + calm * .02 * sin(t * .9), s.z + spot.z)
-    root.rotation.set(-.05 - .07 * calm + .02 * sin(t * .7), PI, .1 * calm * sin(t * .43), 'YXZ')
-    // Lean toward the side of the picture the player steers to.
-    root.rotation.z += .3 * s.lean * s.right.x * -1
-    root.rotation.x += .2 * s.lean * s.right.z * -1
+    // The avatar faces -Z. A positive Z rotation tips its crown
+    // toward world +X after the half-turn about Y.
+    const effort = min(1, hypot(s.bankX, s.bankZ))
+    // The rib cage turns into the catch. Let the pelvis and fins keep
+    // following the old glide while the hands reverse the stroke.
+    const roll = .14 + .085 * s.power
+    const speed = max(scullSpeed, hypot(s.vx, s.vz))
+    const hipX = mix(s.bankX, s.vx / speed, .76 * calm)
+    const hipZ = mix(s.bankZ, s.vz / speed, .76 * calm)
+    root.rotation.set(-.05 - .07 * calm + .02 * sin(t * .7) - roll * hipZ,
+      PI - .062 * hipX * calm, .038 * calm * sin(t * .43) + roll * hipX, 'YXZ')
     body.animate({
-      style: 'bi', cycle: s.cycle, power: max(s.power, .1 * calm), time: t, flow: clamp(Math.abs(s.vy) / 1.3), up: true,
+      style: 'bi', cycle: s.cycle + calm * effort * .075 * sin(s.scull), power: max(s.power, (.1 + .22 * effort) * calm),
+      time: t, flow: clamp(hypot(s.vy, s.vx, s.vz) / 1.3), up: true,
       pose: .5 * calm, balance: .55 * calm, idle: calm, pressure: 1 + depth / 10,
+      coil: calm * (.16 * s.bankX + .052 * effort * sin(s.scull - .65)),
       // Face up: to the ring, or past the hands to the surface.
       tuckHead: mix(-.62, -1.12, calm) * (1 - .8 * breathing) - .08 * load,
       breath: .5 * load - .2 * puff + (breathing ? .4 + .4 * sin(t * 2.2) : 0),
@@ -380,7 +402,7 @@ export class RingScene extends DiveScene {
     // Everybody likes to see the first breath from outside.
     const first = this.angle === 1 && !breathing
     // Hands that came up past the lens would hide the ring. They go around it.
-    placeArms(body, s.raise, this.falling || first, t)
+    placeArms(body, s.raise, this.falling || first, t, s)
     body.firstPerson(first)
     body.suit.uniforms.waterY.value = depth < 2 ? pacificSwell(d.site, root.position.x, root.position.z, t) : 0
     root.updateMatrixWorld()
@@ -457,7 +479,7 @@ export class RingScene extends DiveScene {
     if (first) {
       cam.position.copy(head.localToWorld(V(0, .14, .27)))
       // The gaze goes up to the ring and the light, with the hands before it.
-      const ahead = V(-.1 * s.lean * s.right.x, 1, -.2)
+      const ahead = V(.05 * s.bankX, 1, -.2 + .04 * s.bankZ)
       cam.up.copy(Z)
       fov = mix(80, 92, portrait)
       cam.lookAt(cam.position.clone().add(ahead))
@@ -473,6 +495,11 @@ export class RingScene extends DiveScene {
         aim.x += .4 * (ring.x + spot.x - root.position.x)
         aim.z += .4 * (ring.z + spot.z - root.position.z)
       }
+      // Leave a stable reference across the frame. Following the hips
+      // one-for-one made a stroke look like the reef was sliding past.
+      const follow = mix(.35, .58, portrait)
+      aim.x = mix(spot.x, aim.x, follow)
+      aim.z = mix(spot.z, aim.z, follow)
       const eye = V()
       if (side) {
         const far = (mix(4.6, 4.7, portrait) + .42 * over) * near, turn = 1.12
@@ -623,7 +650,8 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
     blowing = find('#rBlow'), kicking = find('#rKick'), pads = find('.rPads'), rest = find('.rRest'), veil = find('.rVeil'), cover = find('.loading'), place = find<HTMLSelectElement>('#rSite')
   const kick = new SwimInput(), puff = new SwimInput()
   const touch = matchMedia('(pointer:coarse), (max-width:700px)').matches
-  let scene: RingScene = null, frame = 0, prev = 0, closed = false, paused = false, camera = 0, slide = 0, drag = null, until = 0, clock = 0, hint = '', shown = -1, session = 0
+  let scene: RingScene = null, frame = 0, prev = 0, closed = false, paused = false, camera = 0, slide = 0, until = 0, clock = 0, hint = '', shown = -1, session = 0
+  let drag: { id: number, start: number, dx: number, scale: number, x: number, z: number } | null = null
   const output = bindSound(() => !paused && !closed)
   const sound = { phase: 'swim', protocol: 0, e: { style: 'bi' }, energy: 100, bpm: 52 } as any
 
@@ -740,7 +768,7 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
     const dt = prev ? clamp((now - prev) / 1000, 0, .07) : 0, s = scene.swim
     prev = now
     clock += dt
-    const steer = clamp(slide + (drag ? drag.dx : 0) - kick.turn, -1, 1)
+    const steer = clamp(slide + (drag ? s.followDrag(drag) : 0) - kick.turn, -1, 1)
     const events = s.step(dt, { kick: kick.forward, blow: puff.pointer !== null || puff.keys.has('KeyB'), steer })
     if (events.length) {
       scene.show(events)
@@ -824,6 +852,7 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
   }
   function changeView() {
     if (!scene) return
+    drag = null
     camera = (camera + 1) % 3
     scene.angle = camera
     scene.settled = false
@@ -845,15 +874,25 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
       on(field, 'blur', () => field.remove())
     }
   }
-  // A drag on the water steers like a small stick under the thumb.
+  // Drag the swimmer across the water. Sliding on Kick or pressing an
+  // arrow remains continuous steering, even while a second finger blows.
   function canvasInput(canvas: HTMLCanvasElement) {
     canvas.onpointerdown = e => {
-      if (drag) return
+      if (drag || e.button !== 0 || !enabled()) return
       canvas.setPointerCapture(e.pointerId)
-      drag = { id: e.pointerId, x: e.clientX, dx: 0 }
+      const { swim, camera } = scene
+      const depth = scene.angle === 1 ? 2 : camera.position.distanceTo(scene.player.root.position)
+      const span = 2 * depth * Math.tan(camera.fov * PI / 360)
+      const scale = span / max(1, canvas.clientHeight) * (scene.angle === 1 ? 1 : 1.75)
+      drag = { id: e.pointerId, start: e.clientX, dx: 0, scale, x: swim.x, z: swim.z }
     }
-    canvas.onpointermove = e => { if (drag?.id === e.pointerId) drag.dx = clamp((e.clientX - drag.x) / 64, -1, 1) }
-    canvas.onlostpointercapture = e => { if (drag?.id === e.pointerId) drag = null }
+    canvas.onpointermove = e => {
+      if (drag?.id !== e.pointerId) return
+      const delta = e.clientX - drag.start
+      drag.dx = Math.sign(delta) * max(0, Math.abs(delta) - 3) * drag.scale
+    }
+    canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture =
+      e => { if (drag?.id === e.pointerId) drag = null }
   }
   const enabled = () => !paused && !!scene && scene.swim.phase === 'under'
   kick.bind(kicking, { enabled, press() {}, release: () => { slide = 0 }, steer(dx) { slide = Math.abs(dx) < 9 ? 0 : clamp((dx - 9 * Math.sign(dx)) / 42, -1, 1) } })

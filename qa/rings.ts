@@ -94,6 +94,36 @@ const swim = (depth = 12.3) => new RingSwim(depth, 7)
   assert.equal(s.count, 0)
   assert(!s.rings.some(r => r.whole && !r.passed))
 }
+// A short drag has a destination even if the finger stays down. The
+// camera may face either way, and letting go must not undo the stroke.
+for (const right of [{ x: -1, z: 0 }, { x: 1, z: 0 }, { x: -.6, z: -.8 }]) {
+  const s = swim()
+  s.right = right
+  for (const sign of [1, -1]) {
+    const drag = { x: s.x, z: s.z, dx: sign * .42 }
+    const across = () => (s.x - drag.x) * right.x + (s.z - drag.z) * right.z
+    run(s, .25, () => ({ steer: s.followDrag(drag) }))
+    assert(sign * (s.bankX * right.x + s.bankZ * right.z) > .4)
+    assert(sign * across() > 0 && Math.abs(across()) < .1, 'Shoulders should lead the stroke')
+    run(s, 3, () => ({ steer: s.followDrag(drag) }))
+    assert(Math.abs(across() - drag.dx) < .01, 'A held drag overshot its mark')
+    run(s, 2)
+    assert(Math.abs(across() - drag.dx) < .01, 'The release pulled the swimmer back')
+  }
+}
+// A reversal starts at the shoulders while the hips are still gliding.
+// Even if the diver breaks the surface mid-stroke, the bank must settle.
+{
+  const s = swim()
+  run(s, .6, { steer: 1 })
+  run(s, .12, { steer: -1 })
+  assert(s.bankX < 0 && s.vx > 0, 'The pelvis switched direction with the shoulders')
+  s.y = -.7
+  run(s, .35, { steer: -1, kick: true })
+  assert(s.phase === 'breathing' && s.bankX < -.2)
+  run(s, 2)
+  assert(Math.abs(s.bankX) + Math.abs(s.vx) < .001, 'Frozen in the stroke at the surface')
+}
 // So does swimming off to one side, either way.
 for (const steer of [-1, 1]) {
   const s = swim()

@@ -21,7 +21,7 @@
 <!-- Generated from src/first-view.ts by bun run build. -->
 <script id="first-view">document.documentElement.classList.add("openingLink");document.addEventListener("DOMContentLoaded",()=>{if(!document.documentElement.classList.contains("openingLink"))return;let b=document.createElement("button");b.id="retryLink",b.textContent="Game couldn’t load. Try again",b.onclick=()=>location.reload(),document.body.append(b)},{once:!0});if(!location.hash&&location.protocol!=="file:"){let b=document.createElement("link");b.rel="preload",b.as="image",b.href="assets/deans.webp",document.head.append(b)}</script>
 <link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8164ede7a0946511">
+<link rel="stylesheet" href="style.css?v=69bdf79d27795f87">
 </head>
 <body>
 <div id="world"><div id="photo"></div><canvas id="marine" aria-hidden="true"></canvas></div>
@@ -73,6 +73,7 @@
 <div id="quickLinks">
 <button data-do="sites"><i data-icon="globe"></i>All sites</button>
 <a href="#first-dive"><i data-icon="goal"></i>Guided 10 m</a>
+<a id="quickRings" href="#rings"><i data-icon="rings"></i>Bubble rings</a>
 <button data-do="fullView"><i data-icon="sliders"></i>Full controls</button>
 </div>
 <div id="bottom">
@@ -85,6 +86,6 @@
 <section id="game" hidden></section>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="build/game.js?v=a8b6d6d7e58c3a09"></script>
+<script type="module" src="build/game.js?v=3280056760a95698"></script>
 </body>
 </html>

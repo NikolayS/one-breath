@@ -107,6 +107,43 @@ function check(d, time, detailed = false) {
   if (detailed) clearOfBody(label)
 }
 
+// The mask is upside down, but gravity isn't. Stop on an uncleared
+// equalization at Dean's and compare the two fittings in world space.
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const opts = { code, target: 20, site: sites[0], assist: false }
+  const wait = new Dive(opts), tape = new Film()
+  wait.phase = 'down'
+  wait.d = wait.best = wait.peakDepth = 9.6
+  wait.t = 14
+  const offset = () => ring.position.y - player.lineFittings[player.linePoint].eye.getWorldPosition(vector).y
+  const samples: number[][] = []
+  for (let i = 0; i < 270; i++) {
+    wait.tick(1/90, false)
+    tape.take(wait, wait.cycle)
+    if (i % 6) continue
+    check(wait, wait.t, true)
+    assert.equal(wait.d, 9.6)
+    assert.equal(wait.v, 0)
+    const dy = offset()
+    if (!i) assert(dy > .5, code + ' snapped to the bottom of its travel')
+    else assert(Math.abs(dy - samples.at(-1)[1]) < .09, code + ' slider jumped')
+    samples.push([wait.t, dy])
+  }
+  assert(offset() < -.7, code + ' clip floated above a stationary diver')
+  // Let the missed EQ trigger the automatic turn. The right wrist
+  // rotates above the grip and the cord needs to pass outside it.
+  for (let i = 0; i < 330; ++i) {
+    wait.tick(1/90, false)
+    if (wait.up && i % 2 === 0) check(wait, wait.t, true)
+  }
+  assert(wait.up)
+  const replay = new Dive(opts)
+  for (const [t, dy] of samples.reverse()) {
+    inspect(replay, tape.frames, t)
+    check(replay, t)
+    assert(Math.abs(offset() - dy) < .055, code + ' scrub changed the position of the slider')
+  }
+}
 const state = fresh()
 let d = new Dive({ code: 'CWTB', target: 15, site: sites[2] })
 check(d, 1)

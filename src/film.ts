@@ -127,6 +127,10 @@ export class Film {
           ]),
     ])
     if (!prev && d.blockStart) this.frames[0][20] = 1
+    // Column 18 is wall timing in the pool. On a depth line, keep the
+    // slider travel across stops, including the start of an early turn.
+    if (!d.pool && d.clipDrop > 0 && (d.phase === 'down' || d.phase === 'plate' || (d.up && turnAge(d) < 2.5)))
+      this.frames.at(-1)[18] = Math.round(d.clipDrop * 1000)
     // A relaxed shoulder keeps moving after the rope unloads. Save the
     // separate pull strength only when it differs from arm momentum.
     if (d.code === 'FIM' && p !== 6) {
@@ -193,6 +197,7 @@ export function inspect(s, frames, second) {
   s.t = second
   s.d = arrival(a, b, frac) / 100
   s.v = at(2) / 100
+  if (!s.pool) s.clipDrop = mix(a[18] ?? 0, b[18] ?? 0, frac) / 1000
   s.blockStart = fromBlock(s.code, frames)
   if (s.blockStart && second < block.kick) {
     const start = blockRun(second)
