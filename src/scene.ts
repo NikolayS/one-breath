@@ -549,6 +549,13 @@ function swingFromHand(at: T.Vector3, turn: PlateTurn, pitch: number, age: numbe
   if (!lane) at.x += .11 * smooth((age - .9) / .28) * (1 - smooth((age - (d.code === 'FIM' ? 1.2 : 1.32)) / .4))
 }
 
+// Leave room to bend the supporting arm in front of the chest, then
+// move into the resting stance as the palm settles on the buoy.
+const buoyOffset = V(.106, 0, -.155)
+function buoyReach(pose: { arrival?: number, pose: number }) {
+  return smooth(((pose.arrival || 0) - .43) / .37) * (1 - smooth((pose.pose - .34) / .64))
+}
+
 export class DiveScene {
   declare dive: Dive
   declare state: ReturnType<typeof import('./equipment.ts').fresh>
@@ -1105,6 +1112,10 @@ export class DiveScene {
       if (up) {
         pose.glance -= .34 * settle
         pose.arrival = near
+        // Turn the shoulders toward the buoy without steering the fins.
+        const reach = buoyReach(pose)
+        pose.coil += .132 * reach
+        root.position.addScaledVector(buoyOffset, reach)
       }
       // Lead the pivot with the shoulder and bank the trailing wing
       // outboard before it passes the line, even on an early reversal.
@@ -1974,6 +1985,9 @@ export class DiveScene {
         ? smooth((d.best - 8) / 18) * smooth((atTurn - 1.35) / 2) *
           smooth((41 - depth) / 7) * smooth((depth - 2) / 3) : 0
       const narrowTeam = smooth((1 - aspect) / .35)
+      // Hold the portrait shot on both divers as the athlete reaches.
+      const frameReach = escort * narrowTeam * buoyReach(pose)
+      if (frameReach) target.addScaledVector(buoyOffset, -frameReach)
       target.y += .34 * (1 - narrowTeam) * formation
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)
@@ -2138,7 +2152,7 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
       if (water.jumping) blockCamera(this, target)
-      else if (shot > 0 && !this.followFin) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
+      else if (shot > 0 && !this.followFin) this.surfaceCamera(water, t, target, rest, deckAngle, prone, frameReach)
       if (water.pad && d.d > 25 && !this.followFin) this.padCamera(water, target)
       // Make room for the animals last. The way to and from the surface
       // would otherwise lead the lens back to them.
@@ -2384,10 +2398,11 @@ export class DiveScene {
     eye.z = aim.z - side * distance * Math.cos(angle)
     cam.lookAt(aim)
   }
-  surfaceCamera(water, t, target, rest, deckAngle, prone) {
+  surfaceCamera(water, t, target, rest, deckAngle, prone, frameReach = 0) {
     const { air, approach, shot } = water
     const { camera: cam, dive: d } = this
-    const anchor = this.player.root.position
+    const root = this.player.root.position
+    const anchor = frameReach ? root.clone().addScaledVector(buoyOffset, -frameReach) : root
     // An interrupted start can have both the entry and the return in
     // frame. Interpolate the lens, aim and distance together.
     const finish = d.pool

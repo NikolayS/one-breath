@@ -3,7 +3,7 @@
 // the last part of the ascent and through the recovery signals. The same
 // clock and replay samples drive qa/critique.html → Rise and Finish.
 import assert from 'node:assert/strict'
-import { Matrix4 } from 'three'
+import { Matrix4, Quaternion } from 'three'
 import { Dive } from '../src/engine.ts'
 import { breathProfile } from '../src/breath.ts'
 import { demo, timeline } from '../src/film.ts'
@@ -17,6 +17,7 @@ import { skin } from './skin.ts'
 
 const cases: [string, number, number, number?][] = [
   ...['CWT', 'CWTB', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA'].map((code): [string, number, number] => [code, 2, 30]),
+  ['CWT', 0, 20],
   ['CWTB', 30, 15],
   ['CWT', 31, 10],
   ['CNF', 70, 10],
@@ -52,6 +53,9 @@ for (const [code, id, target, buoyModel = 0] of cases) {
   const first = V(), previous = V(), planted = V()
   let path = 0, samples = 0, slip = 0, speed = 0
   let reaching = 0, raised = 0, bend = 0
+  const segments = [support.hi, support.mid, support.lo]
+  const previousRotation = segments.map(() => new Quaternion())
+  let behind = 0, wristBend = 0, rotationStep = 0
   function record(part, gap, time) {
     const key = part.includes('Hand') ? 'hand' : part === 'Head' ? 'head' : part === 'lead' ? 'lead' : 'body'
     if (gap < (nearest.get(key)?.gap ?? Infinity)) nearest.set(key, { part, gap, time })
@@ -61,6 +65,22 @@ for (const [code, id, target, buoyModel = 0] of cases) {
     movie.sample(d, t)
     w.time = t - movie.start
     w.render(0)
+    if (frame < 0 && d.d <= 1.65) {
+      // Check the whole lift, including the transition to contact. A
+      // sudden axial twist can leave the wrist trajectory unchanged.
+      for (const [i, segment] of segments.entries()) {
+        rotationStep = Math.max(rotationStep, previousRotation[i].angleTo(segment.q))
+      }
+      if (d.d >= .45 && d.d <= 1.45) {
+        // In diver space +Z is forward. Allow a little trailing elbow
+        // after a pull, without winding the upper arm behind the back.
+        behind = Math.max(behind, support.a.z - support.b.z)
+        const forearm = support.c.clone().sub(support.b)
+        const palm = V(0, 1, 0).applyQuaternion(support.end.quaternion)
+        wristBend = Math.max(wristBend, palm.angleTo(forearm))
+      }
+    }
+    if (frame < 0) segments.forEach((segment, i) => previousRotation[i].copy(segment.q))
     if (frame < 0 && d.d >= .9 && d.d <= 1.23) {
       // A vertical open palm here reads as a wave. The fingers should
       // lead out toward the tube without folding back at the wrist.
@@ -103,6 +123,9 @@ for (const [code, id, target, buoyModel = 0] of cases) {
     label + ' wrist detour ' + mm(excess) + ' mm, speed ' + speed.toFixed(2) + ' m/s, slip ' + mm(slip) + ' mm')
   assert(reaching >= 6 && raised < .82 && bend < .78,
     label + ' last reach ' + [reaching, raised, bend].join('/'))
+  assert(behind < .04 && wristBend < .52 && rotationStep < .18,
+    label + ' elbow behind shoulder ' + mm(behind) + ' mm, wrist bend ' + wristBend.toFixed(2)
+      + ' rad, largest rotation per frame ' + rotationStep.toFixed(2) + ' rad')
   const report = []
   for (const key of ['head', 'hand', 'body', 'lead']) {
     const hit = nearest.get(key)

@@ -1627,12 +1627,13 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const carrying = s < 0 ? smooth((remove - 0.85) / 0.39) : 0
   const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
   // The supporting wrist travels out around the tube before the palm
-  // rolls onto it. Keep the elbow below and behind the approaching hand.
+  // rolls onto it. Guide the elbow out beside the ribs so it folds
+  // below the hand instead of swinging behind the shoulder.
   const approach = p.arrival && !pool && !p.safety && !p.drift
     ? flex(p.arrival, .55, .84) * (1 - flex(pose, .55, .88)) * (1 - brace) * (1 - turn) * (1 - hold) * (1 - bearing) : 0
   const leadHand = s < 0 ? approach : 0
   if (leadHand) {
-    pole.lerp(V(.47, -.82, -1.05), leadHand)
+    pole.lerp(V(-.23, -.55, -.83), leadHand)
     // The stone haul leaves this wrist close to the shoulder. Keep the
     // elbow out as the hand lifts past it, especially after an early turn.
     if (stone) pole.x -= .52 * pulse(p.arrival, .50, .64, .73, .91)
@@ -1653,7 +1654,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       const extension = .235 + .29 * flex(height, .39, 1.5)
       const below = .045 * Math.log1p(Math.exp((height - extension) / .045))
       const outside = flex(height, .09, .50)
-      const arc = V(.084, 0, -.155).multiplyScalar(outside).applyQuaternion(p.tubeBasis)
+      const arc = V(.098, 0, -.167).multiplyScalar(outside).applyQuaternion(p.tubeBasis)
       // Keep space for the last finger to roll onto the cover even
       // when a wave lifts the shoulder ahead of the hand.
       const lift = .014 * pulse(height, .08, .19, .32, .50) + .023 * flex(pose, .48, .75)
@@ -2278,15 +2279,14 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     const radial = V(-0.29, 0.054, 0.956).normalize()
     const contact = frame(restingAxis, radial).premultiply(p.gripFrame)
     palm.slerp(contact, facing)
-    // During the lift, lead with the knuckles along the forearm. Let
-    // the rolling palm take the slope of the tube only as it arrives.
-    if (p.arrival && !p.drift) {
-      const give = leadHand * flex(facing, 0, .16) * (1 - flex(pose, .66, .89)) * (1 - release)
-      const along = Y.clone().applyQuaternion(palm)
-      const bend = along.angleTo(fore)
-      if (bend > .17 && give > 0)
-        palm.premultiply(q().slerp(align(along, fore), give * (1 - .17 / bend)))
-    }
+  }
+  // Lead with the knuckles from the start of the reach. Keep the hand
+  // in line with the forearm while allowing it to roll onto the tube.
+  if (leadHand && release < 1) {
+    const follow = flex(leadHand, .01, .59) * (1 - flex(pose, .62, .90)) * (1 - release)
+    const along = Y.clone().applyQuaternion(palm)
+    const bend = along.angleTo(fore)
+    if (bend > .15) palm.premultiply(q().slerp(align(along, fore), follow * (1 - .15 / bend)))
   }
   if (s < 0 && tag > 0 && !p.reverse && (p.tab || p.tagCarry)) {
     // The same hold on the card from whichever side the arm comes in. The hand
