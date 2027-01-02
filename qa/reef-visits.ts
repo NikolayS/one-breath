@@ -73,6 +73,26 @@ for (const low of [false,true]) for (const id of regional) {
   assert.deepEqual(sample(7.49),first)
   assert.equal(sea.u.t.value,4,'a fish changed the water clock')
   if (id===44 || id===47) {
+    const geom=school.geometry, pos=geom.getAttribute('position')
+    const bounds=new T.Box3().setFromBufferAttribute(pos as T.BufferAttribute)
+    assert(Math.abs(bounds.max.x-bounds.min.x-1.19)<.001, 'fork changed nominal fish length')
+    const groups=geom.getAttribute('neighbour')
+    if (id===44) {
+      const members=new Set(groups.array)
+      assert.equal(members.size,4)
+      assert(school.count*members.size >= (low?3200:9700))
+      // Each fork must follow its own fish when the group fans out.
+      const indices=geom.index
+      for (let i=0;i<indices.count;i+=3) {
+        const fish=groups.getX(indices.getX(i))
+        for (const j of [1,2]) assert.equal(groups.getX(indices.getX(i+j)),fish)
+      }
+    } else {
+      assert(!groups)
+      // Deep shoulders and a pronounced pinch before the tail.
+      const profile=(x:number)=>Array.from({length:pos.count},(_,i)=>Math.abs(pos.getX(i)-x)<.015?pos.getY(i):0)
+      assert(Math.max(...profile(-.10))>.15 && Math.max(...profile(.49))<.03)
+    }
     assert.equal((school.material as T.ShaderMaterial).uniforms.shoalTime.value,7.49)
     assert(school.count>=(id===44 ? low?800:2300 : low?200:600))
   }

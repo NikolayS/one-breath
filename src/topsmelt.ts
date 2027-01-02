@@ -169,7 +169,7 @@ void main(){
     mirror*=smoothstep(.018,.026,eye);
   }
   // Sun and sky from above and a weaker return from the sand.
-  vec3 sun=normalize(vec3(-.47,1.,-.26));
+  vec3 sun=normalize(vec3(-.607,1.,-.607));
   float above=.5+.5*n.y,key=max(0.,dot(n,sun));
   vec3 light=vec3(.97,1.,.96)*(.38+.42*above*above+key*(.26+.20*patch_+.40*dapple));
   light+=vec3(.74,.90,.80)*(1.-above)*(.38+.08*patch_);

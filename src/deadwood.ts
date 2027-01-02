@@ -167,7 +167,7 @@ function drowned(low: boolean, random: () => number) {
     const tangent = heading.clone().normalize(), across = V(.33, .65, .38).cross(tangent).normalize(), over = V()
     const p = start.clone(), base = position.length / 3
     const phase = 6.28 * random(), pace = 1.6 + 2.4 * random(), offset = 20 * random()
-    const wander = [.10, .19, .34, .52][order]
+    const wander = [.17, .28, .41, .55][order]
     const arms: Parameters<typeof limb>[] = []
     let next = 0
     for (let j = 0; j <= steps; j++) {
@@ -226,7 +226,7 @@ export function fallenTrees(parent, sea, low: boolean, random: () => number, gro
   // The local +X axis points at the line. Everything leans or lies away
   // from it, along the ridge and out over the cloud.
   // A leaning snag with most of its crown, the tallest silhouette.
-  limb(V(-1.28, -.62, .55), V(-.16, .86, .44), 5.4, .20, 0, { bare: .3, forks: 5 })
+  limb(V(-1.28, -.62, .55), V(-.10, .94, .28), 5.4, .24, 0, { bare: .3, forks: 5 })
   // The windfall. Its trunk rests on the crest and dips into the layer.
   limb(V(-.52, -.02, -.95), V(.20, -.045, 1), 6.9, .235, 0, { bare: .34, forks: low ? 4 : 5, sag: .30 })
   // Torn roots at the butt of the same trunk.
@@ -314,6 +314,12 @@ void main(){
   float bounce=smoothstep(24.6,29.,-P.y)*(1.-smoothstep(29.6,30.6,-P.y))*(1.-up)*(1.-dusk);
   vec3 lit=wood*mix(vec3(.30,.57,.60),vec3(.68,1.02,.93),up)*(.30+.56*up+.82*key*(.55+.75*sunPatch(P)));
   lit+=wood*vec3(.74,1.08,.98)*bounce*1.25;
+  // Pale deposits catch the diffuse light above the mist. Bare wood
+  // stays dark around the forks and in the lee of the ridges.
+  float crown=smoothstep(21.,26.,-P.y)*(1.-smoothstep(29.,30.4,-P.y));
+  float grainLight=smoothstep(.30,.82,bark+.32*(fibre-.5));
+  lit*=1.+crown*(.94*silt+.68*grainLight-.33);
+  lit+=vec3(.054,.09,.068)*crown*grainLight*silt*(1.-check);
   lit*=1.-.46*fade;
   ownLight=saltTorch(wood,n,P);
   gl_FragColor=vec4(fogMix(lit,P),1.);

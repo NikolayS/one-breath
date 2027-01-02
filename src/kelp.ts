@@ -74,8 +74,15 @@ const surge =
   float bend=sin((1.35+.5*trait.x)*t-5.2*a+phase+p.y*.7);
   // Anchor the plant to its own rock, including high ledges at the Cove.
   float height=smoothstep(rootY+.63,rootY+5.4,p.y);
-  p.x+=drag*height;
-  p.z+=crossFlow*height;
+  // A long swell bows the middle of a stipe first. The canopy stays
+  // near the measured shadow and a holdfast never moves. Neighbouring
+  // plants share the surge, with a delay as it travels across the bed.
+  float span=max(1.,-rootY);
+  float u=clamp((p.y-rootY)/span,0.,1.);
+  float bow=height*4.*u*(1.-u)*smoothstep(3.,12.,span);
+  float setPhase=.35*t+.23*p.x-.14*p.z+1.84*u;
+  p.x+=drag*height+.59*bow*sin(setPhase);
+  p.z+=crossFlow*height+.37*bow*cos(setPhase-.7);
   // The tip stays at the end of the same length of tissue. It swings
   // across the surge and lifts at either end of the stroke.
   p.xyz+=n*freeEnd*.10*bend;
@@ -166,10 +173,27 @@ const frond =
     // The eye adapts to the forest and finds the gold in its shade.
     col*=1.+(.2+.68*smoothstep(4.,15.,-P.y))*smoothstep(1.5,6.,range);
     float lost=1.-(1.-haze.w)*(1.-veil.x);
+    // Long oblique paths leave the far blades blue and nearly
+    // indistinguishable from the suspended water around them.
+    lost+=.19*(1.-lost)*smoothstep(9.,16.,path);
     return col*(1.-lost)+forestHaze(haze.rgb,-v,mix(range,1000.,veil.x),lost);
     #else
     return mix(col,haze.rgb,haze.w)+veil.rgb;
     #endif
+  }
+  // Flecks of gold through openings in the canopy. The green centre
+  // of each blade gives way to amber tissue where sunlight passes
+  // through a thin fold. The shade map keeps adjacent leaves together.
+  vec3 amber(vec3 c,vec3 pigment,float thin,float sun,float range){
+    float high=smoothstep(-22.,-5.,P.y);
+    float window=smoothstep(.12,1.64,key.g);
+    float rays=(.14+.62*window+.56*sun*sun)*(.51+.49*high);
+    float age=clamp(.16+.71*tissue.z,0.,1.);
+    vec3 edge=mix(vec3(1.06,.56,.13),vec3(.84,.87,.17),age);
+    float gleam=thin*(.24+1.4*rays)*window;
+    float mist=1.-smoothstep(7.,15.,range);
+    return mix(c,c*mix(vec3(.94,.81,.85),vec3(1.2,1.11,1.01),rays)+
+      edge*pigment*gleam*(.25+.43*mist),mist);
   }
   // The far columns are dark against the light, with a little brown left.
   // The floating canopy is seen from its shaded side.
@@ -236,6 +260,7 @@ const frond =
     float towards=max(0.,dot(-v,vec3(-.5108,.6915,-.5108)));
     vec3 col=leaf*(mix(under,above,.62)*open*open*.74+key*.24*open)
       +pigment*(mix(above,under,.62)*.8*open+key*.13*(.62+towards*towards*(3.4+8.*towards*towards)));
+    if(!bush)col=amber(col,pigment,(1.-cut.g)*(.45+.55*cut.r),towards,range);
     if(bush)col+=leaf*vec3(.46,.46,.40)*open*(1.-smoothstep(.6,2.7,range));
     col=1.42*col/(1.+.66*col);
     float crown=bush?0.:smoothstep(-2.4,-.3,P.y);
@@ -360,7 +385,7 @@ const frond =
       n=normalize(n-.0062*(slant.x*along+slant.y*across));
     }
     if(dot(n,v)<0.)n=-n;
-    vec3 sun=normalize(vec3(-.47,1.,-.26));
+    vec3 sun=normalize(vec3(-.607,1.,-.607));
     float surface=veil.w;
     // Two crossing layers of the caustic field are enough on thin tissue.
     float dapple=.21;
@@ -394,6 +419,7 @@ const frond =
     vec3 col=leaf*(mix(under,above,.5+.5*n.y)*open*open*.74+sunlight*max(0.,dot(n,sun))*open*1.02);
     col+=pigment*(mix(above,under,.5+.5*n.y)*.8*open
       +sunlight*(.24+max(0.,dot(-n,sun)))*(.62+glow*(3.4+8.*glow))*mix(open,1.,.4));
+    if(hue>=0. && !rounded)col=amber(col,pigment,clamp(1.-thickness*.52,0.,1.)*(.44+.56*abs(dot(n,sun))),towards,range);
     float shine=max(dot(reflect(-v,n),sun),0.);
     shine*=shine;shine*=shine;shine*=shine;shine*=shine;
     col+=vec3(.55,.76,.70)*shine*.13*surface*open;

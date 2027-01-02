@@ -519,7 +519,13 @@ function sandFloor(w, floor, target, site) {
         float speck=(grainBed-.5)*(1.-smoothstep(.022,.087,footprint));
         float sediment=smoothstep(.31,.91,bedDetail+speck*.66);
         float deposit=sediment*mix(leeward,1.,wall);
-        sand*=vec3(.91,.972,1.058)*(.94+.25*speck-.118*deposit);
+        sand*=vec3(.91,.972,1.058)*(.94+.3*speck-.17*deposit);
+        // A ripple has a steep, dark slip face and a long lit back.
+        // As the two trains cross, break the ridge into short scallops.
+        float crest=cos(phase+.52*wake);
+        float edge=tide*(1.-.83*crossing)*(.46+.54*grains.x);
+        float lip=smoothstep(.25,.94,crest);
+        shade*=1.+edge*(.32*lip-.36*smoothstep(.04,.75,-crest))-.092*deposit;
         float fragments=smoothstep(.65,.89,chips)*sediment*leeward;
         sand+=vec3(.07,.075,.065)*fragments-.10*smoothstep(.76,.96,chips);
         #ifdef SAND_PATCHES
@@ -587,6 +593,8 @@ function sandFloor(w, floor, target, site) {
       }
       float sun=max(0.,dot(n,normalize(vec3(.53,1.,.33))));
       #ifdef SHORES_BED
+        // Cast the shelf light from the same quarter as the sun in the haze.
+        sun=max(0.,dot(n,normalize(vec3(-.607,1.,-.607))));
         float flash=shelfCaustic(P);
       #else
         float flash=caustic(P);

@@ -44,3 +44,23 @@ frames?.forEach(({ pixels, w, h }, i) => {
   assert(visible ? bright / area > .08 : bright / area < .01,
     `${sites[site].name} ${quality} sunset glitter covered ${bright / area} of the water sample`)
 })
+
+// Through the old photographic join below the daytime sun. In clear
+// air over the Gulf the glow must grow gradually, without first dimming
+// or suddenly stepping up where the photographic sky runs out.
+const gulf: Shot[] = []
+for (const site of [1, 9, 24]) for (const quality of ['High', 'Low'] as const)
+  gulf.push({ site, quality, time: 6, yaw: -Math.PI/4, pitch: .26 })
+const noon = await pictures(gulf)
+noon?.forEach((frame, i) => {
+  const { site, quality } = gulf[i]
+  const glow = Array.from({ length: 11 }, (_, j) => {
+    const y = .42 + j*.02
+    const [r, g, b] = frame.mean([.455, y-.01, .545, y+.01])
+    return .21*r+.72*g+.07*b
+  })
+  const where = sites[site].name + ' ' + quality
+  assert(glow.at(-1) > glow[0]+15, where + ' missing aureole')
+  assert(glow.slice(1).every((v, j) => v > glow[j]-4 && v < glow[j]+15),
+    where + ' horizontal seam below the sun ' + glow.map(Math.round))
+})

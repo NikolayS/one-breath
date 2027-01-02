@@ -35,6 +35,25 @@ function look(id: number, depth: number, hour = 0, sea = new Sea(new Scene(), si
   }
 }
 
+// Follow a sun ray backwards through the opening from below. A ray
+// blocked by the throat at Dean's still sees the sky in the wide
+// basin at Belize. Overcast skies must take out the bright shafts.
+{
+  const lightAt = (id: number, cover: number) => {
+    const scene = new Scene()
+    const sea = new Sea(scene, { ...sites[id], weather: { cover } })
+    const run = water(sea.u, lens(6))
+    const lit = run.rimSun([0,0], 30)
+    const shade = run.rimSun([-20,-20], 30)
+    const sun = light(run.daylight([-.54, .8, -.26], 9))
+    releaseTree(scene)
+    return { lit, shade, sun }
+  }
+  const deans = lightAt(0, 0), belize = lightAt(42, 0)
+  assert(deans.lit > .99 && deans.shade < .01 && belize.shade > .99)
+  assert(deans.sun > 1.2 * lightAt(0, 100).sun, 'No change in shafts with cloud cover')
+}
+
 // Water sends light back up. Looking down into a clear sea the display value
 // is about half of the value level with the eye, and a deeper blue. The
 // radiance from below is a few times smaller than the one from the side:

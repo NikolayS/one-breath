@@ -1,3 +1,4 @@
+import { sardineGeometry, sardineMotion, silverSkin } from './silver-school.ts'
 import * as T from 'three'
 import { randGen, V, vec } from './ocean.ts'
 import { fish, schools, livery, type Stock } from './ecology.ts'
@@ -56,6 +57,53 @@ function garibaldiPatrol(world) {
   }
 }
 
+function fishGeometry(compact: boolean, jack: boolean) {
+  const pos = [],
+    uv = [],
+    indices = []
+  const rings = jack ? 13 : compact ? 12 : 18
+  const sides = jack ? 10 : compact ? 8 : 12
+  // Blunt brow, deep shoulder and narrow peduncle before the swept fork.
+  const shoulder = [.009,.109,.142,.16,.162,.151,.131,.109,.082,.054,.031,.019,.015]
+  for (let j = 0; j < rings; j++) {
+    const a = j / (rings-1),
+      x = a - 0.43,
+      profile = Math.pow(Math.max(0.001, sin(PI * a)), 0.6),
+      r = jack ? shoulder[j] : 0.14 * profile * (1.52 - a)
+    for (let i = 0; i < sides; i++) {
+      const f = (i * PI) / (sides/2)
+      pos.push(x, sin(f) * r, r * 0.42 * cos(f))
+      uv.push(a, sin(f) * r)
+      const k = j * sides + i,
+        l = j * sides + ((i + 1) % sides)
+      if (j) indices.push(k - sides, l - sides, k, l - sides, l, k)
+    }
+  }
+  // Side profiles of the tail and dorsal fin, mirrored below the spine.
+  const fins = jack
+    ? [[.496,0],[.76,.212],[.7,.094],[.577,0],[-.077,.144],[.148,.22],[.057,.132]]
+    : [[0.49, 0], [0.76, 0.19], [0.662, 0.04], [0.59, 0], [0.1, 0.06], [0.28, 0.213], [0.015, 0.1]]
+  for (const s of [-1, 1]) {
+    const k = pos.length / 3
+    for (const [x, y] of fins) {
+      pos.push(x, y * s, 0)
+      uv.push(x + 0.43, y * s)
+    }
+    indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
+    // Paired pectorals extend out of the flank. Leave the span from
+    // snout to fork untouched so the measured lengths stay consistent.
+    const reach = .063 * s
+    pos.push(-.155,.009,reach*.7, -.072,.034,reach, .109,-.049,reach*1.78, .014,-.083,reach*1.4)
+    uv.push(.275,.009, .358,.034, .539,-.049, .444,-.083)
+    indices.push(k+7,k+8,k+9,k+7,k+9,k+10)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(indices)
+  return geo
+}
+
 // Tapered body, forked tail, paired fins. Each fish bends along the local axis.
 // A site can add a second cast, on a route of its own.
 type Cast = { stock: Stock, glow?: number, small?: boolean, route?: (time: number, member: Member, at: T.Vector3) => void }
@@ -86,50 +134,11 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
   const flank = [fish[first], fish[second]]
   const N = offshore ? (world.low ? 36 : 76) : world.low
     ? Math.max(4, Math.round(count * (mass ? 1/3 : .48))) : count
-  const pos = [],
-    uv = [],
-    indices = []
-  // At the saddle the fish patrol several metres off the line. Keep
-  // the fork, pectorals and full body length but use fewer rings for
-  // these small silhouettes. Close-range photo subjects stay detailed.
+  const bait = feature === 'sardines' && !cast
+  const jack = feature === 'jacks' && !cast
   const compact = saddle || cast?.small || site.id === 8 || mass
-  const rings = mass ? (feature === 'sardines' ? 6 : 10) : compact ? 12 : 18
-  const sides = feature === 'sardines' ? 6 : compact ? 8 : 12
-  for (let j = 0; j < rings; j++) {
-    const a = j / (rings-1),
-      x = a - 0.43,
-      profile = Math.pow(Math.max(0.001, sin(PI * a)), 0.6),
-      r = 0.14 * profile * (1.52 - a)
-    for (let i = 0; i < sides; i++) {
-      const f = (i * PI) / (sides/2)
-      pos.push(x, sin(f) * r, r * 0.42 * cos(f))
-      uv.push(a, sin(f) * r)
-      const k = j * sides + i,
-        l = j * sides + ((i + 1) % sides)
-      if (j) indices.push(k - sides, l - sides, k, l - sides, l, k)
-    }
-  }
-  // Side profiles of the tail and dorsal fin, mirrored below the spine.
-  const fins = [[0.49, 0], [0.76, 0.19], [0.662, 0.04], [0.59, 0], [0.1, 0.06], [0.28, 0.213], [0.015, 0.1]]
-  for (const s of [-1, 1]) {
-    const k = pos.length / 3
-    for (const [x, y] of fins) {
-      pos.push(x, y * s, 0)
-      uv.push(x + 0.43, y * s)
-    }
-    indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
-    // Paired pectorals extend out of the flank. Leave the span from
-    // snout to fork untouched so the measured lengths stay consistent.
-    const reach = .063 * s
-    pos.push(-.155,.009,reach*.7, -.072,.034,reach, .109,-.049,reach*1.78, .014,-.083,reach*1.4)
-    uv.push(.275,.009, .358,.034, .539,-.049, .444,-.083)
-    indices.push(k+7,k+8,k+9,k+7,k+9,k+10)
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  const geo = bait ? sardineGeometry() : fishGeometry(compact, jack)
   geo.setAttribute('fishId', new T.InstancedBufferAttribute(Float32Array.from({ length: N }, (_, i) => i), 1))
-  geo.setIndex(indices)
   geo.computeVertexNormals()
   const mat = sea
     .mat(
@@ -146,22 +155,25 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
   // Slight variations in cadence and pauses break up parallel rows of
   // synchronised tails. Bend the normal with the spine for moving highlights.
   mat.vertexShader =
+    (bait ? 'attribute float neighbour;\n' : '') +
     'uniform float t;attribute float fishId;varying float coverage,individual;\n' +
     mat.vertexShader.replace(
       'p=instanceMatrix*p;',
-      `individual=fishId;
-       float rhythm=fract(fishId*.618);
-       float stroke=.27+.73*smoothstep(-.55,.1,sin(t*1.78+fishId*4.));
+      `${bait ? sardineMotion : 'float id = fishId;'}
+       individual=id;
+       float rhythm=fract(id*.618);
+       float stroke=.27+.73*smoothstep(-.55,.1,sin(t*1.78+id*4.));
        float drive=.196*stroke;
-       if(abs(p.z)>.075)p.y+=.026*sin(t*9.+fishId);
-       float beat=t*(6.2+rhythm*3.7)+fishId*13.+.68*sin(1.46*t+fishId)-p.x*4.3;
+       if(abs(p.z)>.075)p.y+=.026*sin(t*9.+id);
+       float beat=t*(6.2+rhythm*3.7)+id*13.+.68*sin(1.46*t+id)-p.x*4.3;
        float span=max(.0,p.x+.18);
        n.x-=n.z*drive*span*(2.*sin(beat)-4.3*span*cos(beat));
        p.z+=drive*sin(beat)*span*span;
        p=instanceMatrix*p;
+       ${bait ? 'p.xyz+=shift;' : ''}
        // Fade the entire instance when a chase lens passes through a school.
        // Never resize or steer an animal in response to camera rotation.
-       vec3 delta=(modelMatrix*instanceMatrix[3]).xyz-cameraPosition;
+       vec3 delta=(modelMatrix*(instanceMatrix[3]${bait ? '+vec4(shift,0.)' : ''})).xyz-cameraPosition;
        float width=length(instanceMatrix[0].xyz);
        // Use the narrow axis of the active lens. A forked tail adds 19%
        // to the body, so start thinning fish around 36% of that span.
@@ -192,7 +204,8 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
   if (local) {
     // Bind the tail beats to the same visit clock as the formation.
     mat.uniforms.t = { value: 0 }
-    if (mass || site.id === 8) {
+    if (bait || jack) silverSkin(mat, bait)
+    else if (site.id === 8) {
       mat.fragmentShader = 'uniform float shoalTime;\n' + mat.fragmentShader.replace('vec3 result=fogMix(c,P);', `
         float turn=sin(.84*P.z+.74*shoalTime+.28*P.y+.44*fract(.618*individual));
         float glint=smoothstep(.71,.99,turn)*smoothstep(.28,.91,dot(n,v));
@@ -308,7 +321,9 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
         }
         veer = yielding ? clamp(.2*yielding.steer(m.index, p, v, m.b > .5 ? 1 : -1, .95).turn, -.96, .96)
           : diver ? avoid(p, v, swimmer, travel, m, radius) : 0
-        if (local) wave = .21*sin(.84*p.z+.74*t+.28*p.y)
+        if (local) wave = bait ? .47*sin(1.23*p.z+1.93*t+.68*p.y)
+          : jack ? .34*sin(.94*p.y+1.47*t-.68*p.z)
+          : .21*sin(.84*p.z+.74*t+.28*p.y)
         if (curtain) {
           centre.copy(p)
           velocity.copy(v)

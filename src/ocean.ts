@@ -3,6 +3,7 @@ import { optics, rockLight } from './seascape.ts'
 import { archRimDepth, cliffRimDepth, dahabFade, lipCover, reefCrust } from './reef-light.ts'
 import { sceneImage } from './scene-image.ts'
 import { clarity, cloudLoss, daylight, daylightLeft, dimming, openings, particles, roofed, shade, tuned, waterColumn } from './layers.ts'
+import { seaState } from './swell.ts'
 import { forestShade, forestVeil, forestWater } from './forest-light.ts'
 import { diveLight, diveLightMix } from './dive-lights.ts'
 import { shelfEvening } from './shelf-light.ts'
@@ -246,6 +247,8 @@ uniform float crewLight;
 // Radius of the rock opening overhead, depth of its narrowest part and the
 // share of light that its walls return. A radius of zero is the open sky.
 uniform vec3 skyOpening;
+// Radius, lip depth, direct sunlight and surface disturbance.
+uniform vec4 sunWater;
 // Share of each colour that green water has taken from the daylight.
 uniform vec3 waterStain;
 uniform vec3 tint, abyss;
@@ -363,40 +366,79 @@ float lamp(vec3 p) {
  return beam(travel/max(.0001,far))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
 }
 // Project a submerged point back to the water along the refracted key.
-// Two moving patterns interfere across neighbouring shafts. Sampling in
-// world space keeps the light on the reef as the spectator orbits.
+// The air-side sun in windowView is (-.62,.49,-.62). After refraction
+// through salt water its ray advances .607 m along both axes per metre
+// of depth. The same surface patch lights the water and the rock below.
+const vec2 sunSlope=vec2(.607);
+float rimSun(vec2 hit,float below){
+ if(sunWater.x<=0.)return 1.;
+ // Trace the ray through the throat, even from under a wide overhang.
+ vec2 edge=hit+min(below,sunWater.y)*sunSlope;
+ float margin=sunWater.x-length(edge);
+ float penumbra=.48+.075*below;
+ return smoothstep(-penumbra,penumbra,margin);
+}
+vec2 movingSun(vec2 hit){
+ // Long and cross seas travel at different speeds. Shear the pattern
+ // slightly with the wind so the light fans out on calmer days.
+ return vec2(.92*hit.x+.39*hit.y,hit.y-.3*hit.x)*vec2(.058,.036)
+   +vec2(.0047,-.0073)*t*(.57+1.28*sunWater.w);
+}
+float openPatch(vec2 hit){
+ return smoothstep(.32,.88,texture2D(lightField,movingSun(hit)).a);
+}
 float sunPatch(vec3 point){
  #ifdef FOREST_LIGHT
  return forestSunlight(point);
  #else
- vec2 hit=point.xz+point.y*vec2(.47,.26);
- vec2 uv=vec2(.92*hit.x+.39*hit.y,hit.y-.3*hit.x)*vec2(.058,.036);
- float broad=texture2D(lightField,uv+vec2(.0047,-.0073)*t).a;
- return smoothstep(.32,.88,broad);
+ vec2 hit=point.xz+point.y*sunSlope;
+ return openPatch(hit)*rimSun(hit,-point.y);
  #endif
 }
 vec3 daylight(vec3 rd,float extent){
  if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1||layered>=1.)return vec3(.0);
- float through=smoothstep(1.1,8.,min(12.,extent));
- float angle=max(.0,dot(rd,normalize(vec3(-.47,1.,-.26))));
+ float span=min(extent,12.);
+ float through=smoothstep(1.1,8.,span);
+ float angle=max(.0,dot(rd,normalize(vec3(-.607,1.,-.607))));
  float absorption=exp(.055*min(.0,cameraPosition.y))*(1.-smoothstep(21.,46.,depth));
- // A sight line crosses the parallel shafts at one bearing around the sun
- // and at one offset from the lens, whatever its length. Two lookups stand
- // in for the integral. The shafts stay straight and meet in the sun.
- vec2 key=vec2(.47,.26), across=rd.xz+rd.y*key, eye=cameraPosition.xz+cameraPosition.y*key;
- float rate=length(across);
- across/=max(.001,rate);
- float bearing=atan(across.y,across.x)*.1591549, offset=eye.x*across.y-eye.y*across.x;
- float broad=textureLod(lightField,vec2(bearing*2.+.009*offset,.021*offset+.0043*t),2.5).a;
- float thin=textureLod(lightField,vec2(bearing*5.-.014*offset,.37+.034*offset-.0061*t),2.5).a;
- float silver=smoothstep(.30,.92,.58*broad+.42*thin);
- // Along the axis of the light they run together into an even glow. Haze
- // blurs them on the way down, the sooner the less one can see.
- float crisp=exp(.45*fog*min(0.,cameraPosition.y))*(1.-.62*smoothstep(.22,.78,rd.y));
- silver=mix(.32,silver,crisp*smoothstep(.12,.62,rate));
- float shafts=(.28+1.4*angle*angle)*silver*(.52+.48*silver);
+ // Project the short visible segment onto the wave field. Integrate
+ // across it rather than painting a radial pattern around the camera.
+ // Texture mip levels integrate the short ripples across each interval.
+ vec2 axis=rd.xz+rd.y*sunSlope;
+ vec2 origin=cameraPosition.xz+cameraPosition.y*sunSlope;
+ vec2 travel=span*axis;
+ vec2 nearHit=origin+.17*travel, farHit=origin+.77*travel;
+ float rate=length(axis);
+ float lod=clamp(log2(1.+length(travel)*1.14),1.,4.);
+ float nearSun=textureLod(lightField,movingSun(nearHit),lod).a;
+ float farSun=textureLod(lightField,movingSun(farHit),lod).a;
+ float front=rimSun(nearHit,-cameraPosition.y-.17*span*rd.y);
+ float rear=rimSun(farHit,-cameraPosition.y-.77*span*rd.y);
+ float sheet=.38*nearSun+.62*farSun;
+ // One meridian across the apparent sun intersects the same sequence
+ // of caustics. Follow that meridian in surface space with two samples
+ // at fixed radii. This preserves slender beams within the wider pool.
+ vec2 bearing=axis/max(.001,rate);
+ vec2 crossSea=vec2(bearing.y,-bearing.x);
+ float offset=dot(origin,crossSea);
+ float roll=t*(.52+.83*sunWater.w);
+ float ribbon=textureLod(lightField,.43*bearing+vec2(.012*offset,.007*roll+.21*sunWater.w),2.65).a;
+ float needle=textureLod(lightField,.84*crossSea+vec2(.021*offset+.005*roll,.35-.009*roll),2.36).a;
+ float air=.38*front+.62*rear;
+ float silver=smoothstep(.31,.83,.43*ribbon+.33*needle+.24*sheet);
+ float crisp=exp(.36*fog*min(0.,cameraPosition.y))*smoothstep(.06,.29,rate);
+ // At depth the longer paths from oblique bearings overlap.
+ // Keep narrow shafts along the sun and soften the scattered field.
+ crisp*=1.-.8*smoothstep(3.,12.,depth)*(1.-smoothstep(.77,.965,angle));
+ silver=mix(.36,silver,crisp);
+ float shafts=(.066+1.4*angle*angle*angle)*silver*(.35+.65*silver)*air;
+ float clear=smoothstep(.11,.92,sunWater.z);
  float path=through*absorption*(1.-smoothstep(.08,.68,dusk))*(1.-layered);
- return mix(tint,vec3(.48,.89,.98),.36)*path*(.009+.46*shafts)*smoothstep(-.53,.31,rd.y);
+ // A pale rim sends diffuse light into the water even in the shadow
+ // of the lip. It loses its bearing quickly compared with direct light.
+ float back=skyOpening.z*.16*exp(.024*min(.0,cameraPosition.y));
+ vec3 diffused=vec3(.25,.88,1.)*back*smoothstep(-.82,-.03,rd.y);
+ return path*(diffused+mix(tint,vec3(.48,.89,.98),.36)*(.012+.46*shafts*clear)*smoothstep(-.53,.31,rd.y));
 }
 vec3 scatterLight(vec3 direction,float extent){
  vec3 day=dusk<.42 ? daylight(direction,extent)*(1.-gloom) : vec3(0.);
@@ -1038,6 +1080,8 @@ export class Sea {
               ? 0x01255b
               : 0x002757
     const cloud = this.cloud = waterColumn(site.id)
+    const aperture = openings[site.id]
+    const waves = seaState(site)
     this.u = {
       t: { value: 0 },
       // Time since arrival, phase of this visit, skylight and suspended load.
@@ -1051,6 +1095,8 @@ export class Sea {
       fade: { value: 0 },
       gloom: { value: 0 },
       crewLight: { value: 0 },
+      sunWater: { value: new T.Vector4(aperture?.radius ?? 0, aperture?.neck ?? 0,
+        1 - .84 * waves.cover, Math.min(1, waves.strength * waves.breeze)) },
       skyOpening: { value: (site.water === 'cenote' || site.id === 1) && openings[site.id]
         ? V(openings[site.id].radius, openings[site.id].neck, openings[site.id].bounce) : V() },
       fog: { value: 1.96 / site.vis },
@@ -1260,6 +1306,9 @@ export class Sea {
    varying float access;
    #endif
    ${lipCover}
+   #ifdef WALL_GROWTH
+   varying vec2 vUv;
+   #endif
    #ifdef COVE_FLOOR
    varying vec2 vUv;
    ${reefCover}
@@ -1333,6 +1382,15 @@ export class Sea {
      ${rockLight}
      #endif
      #ifdef CLIFF_LIGHT
+     #ifdef WALL_GROWTH
+     // Slate and ochre on the fans, sulphur and violet on the tubes.
+     // Depth, lamps and water stain apply to the whole face afterwards.
+     if(vUv.x>.5){
+       vec3 skin=vUv.x<1.5?mix(vec3(.63,.13,.08),vec3(.91,.57,.24),vUv.y)
+                           :mix(vec3(.43,.22,.42),vec3(1.,.64,.16),vUv.y);
+       col=skin*(.42+.68*lit+.38*dapples)*(.67+.42*max(0.,n.y))*(.59+.74*grain);
+     }
+     #endif
      // At a silhouette some MSAA samples lie beyond a thin triangle.
      // Extrapolated negative shelter would flip the exposure correction
      // into a bright speck even through many metres of water.
@@ -1398,6 +1456,20 @@ export class Sea {
      float buff=nearStone*(1.-smoothstep(5.,18.,-P.y));
      col*=mix(vec3(1.,.92,.99),vec3(1.16,.83,.78),buff)*(.72+.27*visit.z);
      col*=mix(vec3(.7,.87,.94),vec3(1.12,1.,.98),flutes);
+     // White sand reflects cool skylight up into the chambers. The
+     // opposite lip receives direct light through the throat. Keep it
+     // directional even where scattered light has erased the fine grain.
+     vec2 entry=P.xz+P.y*sunSlope;
+     vec2 edge=entry+min(-P.y,10.)*sunSlope;
+     float throat=length(edge/vec2(12.5,17.5));
+     float opening=1.-smoothstep(.86,1.21,throat-.49*ledge);
+     float sunward=smoothstep(-.24,.69,dot(facing,vec3(-.46,.76,-.46)));
+     float highSky=(1.-smoothstep(12.,26.,-P.y))*visit.z*(1.-smoothstep(.04,.59,dusk));
+     float beam=opening*sunward*(.36+.95*openPatch(entry));
+     float steep=1.-smoothstep(-.48,.25,facing.y);
+     vec3 ambient=mix(vec3(.68,.83,.91),vec3(.38,.54,.68),steep);
+     vec3 reflected=vec3(.94,.71,.48)*beam*(.9+.54*sand);
+     col*=mix(vec3(1.),ambient+reflected,highSky);
      float peak=max(col.r,max(col.g,col.b));
      float over=max(0.,peak-.55);
      col*=(1.-over/(peak+.001)*over/(over+.5));

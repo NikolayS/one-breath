@@ -594,8 +594,8 @@ const blue = `
       // Sample a fixed patch offshore, rather than locking the shimmer to
       // the screen. Let the lower water fall away into a uniform blue.
       vec3 crossing=cameraPosition+ray*mix(17.,31.,reach)+vec3(.044,0.,-.066)*visit.y;
-      veil=mix(veil,sunPatch(crossing*vec3(.57,.32,.57)),crisp);
-      streak=mix(streak,sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.)),crisp);
+      veil=mix(veil,openPatch(.57*crossing.xz+.32*crossing.y*sunSlope),crisp);
+      streak=mix(streak,openPatch(crossing.xz*vec2(1.36,.92)+.49*crossing.y*sunSlope+vec2(.013*t,0.)),crisp);
     }
     float sheen=.91+.171*scatter;
     sheen*=mix(1.,mix(.87,1.,screen)*1.078,smoothstep(-.31,.16,elevation));
@@ -615,13 +615,17 @@ const blue = `
     light+=.04*smoothstep(.34,1.,ray.y);
     // It fades with depth like any open sea with this visibility. The curve
     // below holds up the brightest light, so the rate makes up for that.
-    light*=wallShade*openSide*exp(-.60*fog*max(0.,-cameraPosition.y-57.))*(1.-1.1*min(0.,waterStain.x));
+    light*=wallShade*openSide*exp(-.645*fog*max(0.,-cameraPosition.y-57.))*(1.-1.1*min(0.,waterStain.x));
     light*=.76+.32*visit.z-.14*visit.w;
     if(light>.58) light=.58+.40*(1.-exp((.58-light)/.40));
     // The longer the way through the water, the less green is left in it.
     // Red is gone at any brightness this far down.
+    // Diffuse light from above the outer mouth picks out the upper
+    // shoulder of the opening. Keep the long lower sight line dark.
+    float crown=soft*(1.-outdoors)*smoothstep(-.34,.18,tilt)*smoothstep(2.,25.,s);
     float near=smoothstep(.1,.95,light);
     vec3 water=light*vec3(mix(.035,.15,near),mix(.36,.61,near),1.);
+    water+=light*crown*vec3(.012,.093,.14)*(.87+.25*screen);
     return hour(water,ray);
   }
 `
@@ -745,7 +749,7 @@ const limestone = (rim: boolean) =>
     lit*=day*(.42+.58*heightLight);
     // At grazing incidence the wave pattern projects into long bands.
     // Skylight still reaches those faces but direct caustics fade out.
-    float exposure=max(.0,dot(n,normalize(vec3(-.47,1.,-.26))));
+    float exposure=max(.0,dot(n,normalize(vec3(-.607,1.,-.607))));
     float sunlight=smoothstep(.12,.87,exposure);
     float ripple=mix(.09,caustic(P),sunlight);
     // Close up, the net of light is drawn out down a steep brow all the same.
@@ -780,6 +784,15 @@ const limestone = (rim: boolean) =>
     color+=bounce*day*sqrt(trans);
     color+=vec3(.005,.023,.061)*day*opening.x*(1.-trans);
     color+=vec3(.001,.003,.009)*day;
+    // Seen against the open Gulf the ceiling is in silhouette. The
+    // ragged lip catches a thin cool rim from the far side, while
+    // outcrops turned towards the hole stay in the shade of the reef.
+    float recess=smoothstep(34.,53.,-P.y)*interior*backlit;
+    float distant=smoothstep(2.,8.,range)*(1.-smoothstep(9.,22.,range));
+    float cold=max(0.,dot(relief,normalize(outward+vec3(0.,.42,0.))));
+    float eaves=1.-smoothstep(-.46,.38,n.y);
+    color*=1.-recess*distant*(.28+.23*eaves+.085*cave);
+    color+=vec3(.006,.058,.094)*recess*day*access*(.17+.83*cold)*opening.x*(.19+.81*graze);
     color+=lamp(P)*(albedo*.56+vec3(.009,.012,.016));
     // The beam of a lamp lights up the water in front of any rock, as it
     // does in front of open water. Sun shafts only reach the upper reef.
@@ -809,7 +822,7 @@ const limestone = (rim: boolean) =>
       }
       ochre.r*=.68+.32*exp(-.05*range);
       float sky=.06+.16*up+.11*holeKey;
-      float grainKey=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
+      float grainKey=max(.0,dot(relief,normalize(vec3(-.607,1.,-.607))));
       // Direct light picks out the tops of the tables. Their undersides
       // receive only diffuse skylight and the cool bounce off the wall.
       float direct=(.69+.71*sunPatch(P)+1.02*ripple*reef)*(.07+.57*sunlight+1.09*grainKey);

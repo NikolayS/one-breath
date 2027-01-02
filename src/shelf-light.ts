@@ -38,8 +38,10 @@ void main(){
   // bends its light down to 42 degrees. The beams turn that way around the
   // lens, or they would sweep past a diver who sinks out of the last light.
   vec2 seaward=vec2(-sin(north),cos(north));
-  vec2 turn=smoothstep(0.,.2,dusk)*lateSun(height)*(1.11*seaward-vec2(-.47,-.26));
-  vec3 key=normalize(vec3(-.47+turn.x,1.,-.26+turn.y));
+  // Diffusion removes the key gradually. Keep the pivot on the
+  // daytime ray through the lens as the evening path narrows.
+  vec2 turn=smoothstep(0.,.2,dusk)*(1.-smoothstep(0.,30.,height))*(1.11*seaward-vec2(-.607,-.607));
+  vec3 key=normalize(vec3(-.607+turn.x,1.,-.607+turn.y));
   float forward=max(0.,dot(ray,key));
   float vertical=smoothstep(-.55,.68,ray.y);
   float reach=clamp(2.1/max(.06,fog),4.5,13.);
@@ -61,13 +63,15 @@ void main(){
   mist/=weight;
   // Beams stay straight and meet in the sun, as in the open sea. Haze this
   // dense leaves a trace of them, and only on the way up to the light.
-  vec2 across=ray.xz+ray.y*(vec2(.47,.26)-turn);
-  vec2 lens=eye.xz+min(eye.y,0.)*vec2(.47,.26);
+  vec2 across=ray.xz+ray.y*(vec2(.607,.607)-turn);
+  vec2 lens=eye.xz+min(eye.y,0.)*vec2(.607,.607);
   float rate=length(across);
-  across/=max(.001,rate);
-  float bearing=atan(across.y,across.x)*.1591549, offset=lens.x*across.y-lens.y*across.x;
-  float broad=textureLod(lightField,vec2(bearing*2.+.009*offset,.021*offset+.0043*drift),2.5).a;
-  float light=.27+.85*(broad-.5)*smoothstep(.12,.62,rate)*smoothstep(.38,.85,ray.y)*exp(-.05*height);
+  // Look up the footprint on the surface, filtered over the length
+  // of the visible column. Sky light spreads quickly in this water.
+  vec2 patchAt=lens+.63*reach*across;
+  vec2 sea=vec2(.92*patchAt.x+.39*patchAt.y,patchAt.y-.3*patchAt.x);
+  float broad=textureLod(lightField,sea*vec2(.058,.036)+vec2(.0047,-.0073)*t,2.+rate).a;
+  float light=.27+1.27*(broad-.5)*smoothstep(.34,.94,ray.y)*exp(-.058*height);
   float sunlit=(1.-smoothstep(3.,43.,height))*sky;
   float top=exp(-height*.083);
   float nearSun=forward*forward;
@@ -84,7 +88,14 @@ void main(){
   float bottomBounce=(1.-smoothstep(-.69,.16,ray.y))*(1.-smoothstep(11.,25.,height));
   base+=vec3(.036,.056,.048)*bottomBounce*(.76+.61*light);
   base+=mix(tint,vec3(.82,.96,.72),.43)*shafts*(.38+.23*vertical);
-  base+=vec3(.59,.8,.69)*nearSun*sunlit*(.12+.21*nearSun);
+  // The far side of the cone faces the sun through two to three
+  // attenuation lengths of water. Light returning from below has
+  // also travelled to the sand and back and loses most of its red.
+  float diffusion=exp(-.072*height)*(1.-.48*mist);
+  float noon=1.-smoothstep(.16,.52,dusk);
+  base*=mix(vec3(1.),mix(vec3(.68,.72,.86),vec3(1.03,1.,1.07),vertical),noon);
+  base+=vec3(.54,.81,.72)*nearSun*sunlit*(.12+(.18+.21*noon)*nearSun);
+  base+=vec3(.085,.157,.152)*diffusion*vertical*vertical*sky*noon;
   base+=vec3(.081,.116,.078)*top*smoothstep(-.45,.6,ray.y);
   // Cool the deeper light. Keep green dominant under the silt.
   base*=mix(vec3(.92,.94,1.05),vec3(.65,.95,1.06),smoothstep(4.,30.,height));

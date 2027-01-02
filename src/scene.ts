@@ -403,6 +403,10 @@ export function plankton(world, arch = false) {
      // Gather the same grains there, around the lens and in the beam. The
      // change falls in the middle of the layer, where no lens can see it.
      bool gathering=shroud.w>0. && -cameraPosition.y>shroud.x+.6*shroud.y;
+     // A few flecks of detritus hang above the debris cone. Retain
+     // the original count and only concentrate a fraction near the lens.
+     bool detritus=grainKey>.76 && shroud.w>0.;
+     if(detritus)cell=10.;
      if(gathering){
        cell=9.;
        if(torchSource.w>0. && grainKey>.45) centre=torchSource.xyz+2.4*torchAxis.xyz;
@@ -410,7 +414,7 @@ export function plankton(world, arch = false) {
    #endif
    p=mod(p-centre+cell*.5,cell)-cell*.5;
    #ifdef BASIN_DRIFT
-     float border=gathering ? 1.-smoothstep(.27*cell,.49*cell,length(p)) : 1.;
+     float border=gathering||detritus ? 1.-smoothstep(.27*cell,.49*cell,length(p)) : 1.;
      p+=centre-cameraPosition;
    #endif
    vec4 view=viewMatrix*vec4(p+cameraPosition,1.);
@@ -425,11 +429,23 @@ export function plankton(world, arch = false) {
        opacity*=(1.-smoothstep(3.,6.95,length(p)))*
          (1.-smoothstep(-.17,.0,p.y+cameraPosition.y))*(.92+.31*grain);
        gl_PointSize*=1.+.47*(1.-smoothstep(.5,1.7,length(p)));
+       // Coarser grains turn in the current, catching the light
+       // intermittently. The fine silt stays diffuse.
+       float flake=smoothstep(.72,.98,grain);
+       float glitter=sin(.84*t+position.y*18.+p.z*.6);
+       opacity*=1.+flake*(.69+.54*glitter);
+       gl_PointSize*=1.+.62*flake;
      #endif
      #ifdef BASIN_DRIFT
        opacity*=1.-.74*smoothstep(12.,32.,-cameraPosition.y);
        // Below a sulfide cloud a flake shows only in the light of a lamp.
        float shine=opacity;
+       if(detritus && !gathering){
+         float distanceToLayer=shroud.x+p.y+cameraPosition.y;
+         float loft=smoothstep(.18,1.12,distanceToLayer)*(1.-smoothstep(2.,9.,distanceToLayer));
+         opacity*=.74+2.4*loft;
+         gl_PointSize*=.87+.48*loft;
+       }
        opacity*=underCloud(cameraPosition.y).g;
      #endif
    #endif
@@ -687,7 +703,10 @@ export class DiveScene {
     // Only the rendered water changes. Keep the site used for scoring,
     // equipment, weather reports and wave contact untouched.
     this.sea = new Sea(this.scene, water ? { ...dive.site, vis: water.visibility } : dive.site)
-    if (water) this.sea.u.visit.value.set(0, water.phase, water.sun, water.load)
+    if (water) {
+      this.sea.u.visit.value.set(0, water.phase, water.sun, water.load)
+      this.sea.u.sunWater.value.z = water.sun
+    }
     this.sea.u.closeUp.value = Number(!this.low)
     if (!dive.pool) this.sea.evening = this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
     const lamp = dive.pool || state.headTorch === false ? null : torchPlan(dive.site, dive.target, this.sea.u.dusk.value)

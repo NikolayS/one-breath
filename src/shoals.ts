@@ -62,9 +62,11 @@ export function shoalRoute(id: number, visit = 0, dark = false): Route | undefin
         const z = (3.82 + .36*(b-.5))*sin(u)
         const crest = sin(z*.88 + .74*t + .36*e)
         const gap = Math.max(0, crest-.21)
+        // The front bunches into a dense seam while the trailing fish fan out.
+        const thickness = 1.74 + .62*sin(.74*z-.39*t)
         const centre = 6.1 + .94*sin(.16*t + .65*z) + .38*cos(2*u-.41*t)
         p.set(-4.43 + 1.36*cos(u) + .61*(b-.5)*spread + .12*crest,
-          -centre + spread*(2.32*(c-.5)+.2*(f-.5)) + (c>.5 ? .67 : -.67)*gap*gap,
+          -centre + spread*(thickness*(c-.5)+.2*(f-.5)) + (c>.5 ? .67 : -.67)*gap*gap,
           z - 1.04 + .24*cos(t*.37))
       }
     }
@@ -72,11 +74,11 @@ export function shoalRoute(id: number, visit = 0, dark = false): Route | undefin
       // Cabo Pulmo. A helical school, wider at the shoulder. The axis
       // drifts independently of the rotation so the column leans in surge.
       return (t, {a,b,c,e}, p) => {
-        const h = c + .064*sin(.26*t + a*tau)
+        const h = c + .036*sin(.26*t + a*tau)
         const arc = tau*a + sign*t*(.37-.12*c+.038*e)
-        const radius = 1.14 + .96*h + .94*(b-.5) + .19*sin(arc*3+2*h+.38*t)
+        const radius = 1.18 + 1.09*h + .83*(b-.5) + .12*sin(arc*3+2*h+.38*t)
         p.set(-5.63 + cos(arc)*radius + .73*sin(.19*t+3*h),
-          -14.16 + 9.62*h + .47*sin(arc+.32*t),
+          -14.16 + 9.2*h + .24*sin(arc+.32*t),
           -.75 + sin(arc)*radius + .64*cos(.24*t+4*h))
       }
     case 8:

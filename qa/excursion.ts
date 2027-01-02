@@ -762,6 +762,19 @@ for (const site of sites.filter((s) => ['bells', 'pit', 'kinha', 'belize'].inclu
     const ledge = scene.children.find((o) => o instanceof Mesh && o.geometry.type === 'TorusGeometry')
     const matrix = new Matrix4(),
       ray = new Raycaster()
+    if (site.feature === 'belize') {
+      const wall = scene.children.find(o => o instanceof Mesh && o.geometry.type === 'CylinderGeometry')!
+      ray.ray.direction.set(-1, 0, 0)
+      for (const z of [-7, -4, -.49, 2, 6]) {
+        const at = (d: number) => {
+          ray.ray.origin.set(0, -d, z)
+          return ray.intersectObject(wall, false)[0].distance
+        }
+        // There has to be open water behind the pendant tips. A
+        // nearly vertical chalk wall here swallows their silhouettes.
+        assert(at(39) > at(33) + 6, 'No undercut at z = ' + z)
+      }
+    }
     ray.ray.direction.set(0, 1, 0)
     const { position, uv } = calcite.geometry.attributes
     for (let i = 0; i < calcite.count; i++) {

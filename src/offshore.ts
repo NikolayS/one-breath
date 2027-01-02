@@ -1,3 +1,4 @@
+import { wallGrowth } from './wall-growth.ts'
 import * as T from 'three'
 import { mesh, randGen } from './ocean.ts'
 import { shoal, shoalWall } from './vedra-reef.ts'
@@ -58,6 +59,7 @@ export function offshoreRelief(id: number, low: boolean) {
   if (id===40) return craterWall(low)
   if (id===71) return shoalWall(low)
   if (!ridges[id]) return
+  const escarpment=[8,10,13,14].includes(id)
   const pos:number[] = [], indices:number[] = [], light:number[] = []
   const {cos,sin,PI} = Math
   const random = randGen(7519 + id*79)
@@ -126,7 +128,10 @@ export function offshoreRelief(id: number, low: boolean) {
         const relief = .07*sin(3*a+phase)+.065*fissure+.091*(detail()-.5)
         const notch = reef ? .08*sin(drop*3+2*a) : .04*cos(6*a+u*19)
         const radius = row===0 ? .008 : flare*(1+(column ? .021*fissure : relief+notch))
-        const skirt = column ? (row===steps ? 1 : 0) : Math.max(0,(u-.54)/.46)**2
+        // Below the reef lip the faces remain steep. An early slope
+        // here left the entire crest looking suspended over blue water.
+        const toe=escarpment ? .73 : .54
+        const skirt = column ? (row===steps ? 1 : 0) : Math.max(0,(u-toe)/(1-toe))**2
         const shelf = reef ? .41*sin(a*3+phase)+.16*cos(a*7) : .39*sin(a*4+phase)
         const corner = column ? .049*sin(a+phase) : shelf+dip*width*cos(a)+.49*(detail()-.5)
         const dx = radius*width*cos(a), dz = radius*reach*sin(a)
@@ -156,6 +161,7 @@ export function offshoreRelief(id: number, low: boolean) {
     }
   }
   const geometry = new T.BufferGeometry()
+  if (escarpment) geometry.setAttribute('uv',wallGrowth(id,low,pos,light,indices))
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geometry.setAttribute('lightAccess',new T.Float32BufferAttribute(light,1))
   geometry.setIndex(indices)
@@ -169,7 +175,7 @@ export function offshore(world) {
   if (!geometry) return
   const material=sea.reefMaterial()
   const bed = site.id===21 ? 'KARST' : site.id===71 ? 'CHALK' : site.id===40 ? 'TUFF' : [6,26].includes(site.id) ? 'LAVA' : 'REEF'
-  material.defines={ ...material.defines, ['BED_'+bed]:1, SUBMERGED_REEF:1, CLIFF_LIGHT:1, ...(site.id===71 && { BED_PALE: 1 }) }
+  material.defines={ ...material.defines, ['BED_'+bed]:1, SUBMERGED_REEF:1, CLIFF_LIGHT:1, ...(geometry.hasAttribute('uv') && bed==='REEF' && { WALL_GROWTH:1 }), ...(site.id===71 && { BED_PALE: 1 }) }
   if (bed==='TUFF' || bed==='CHALK') {
     material.uniforms.speckle={ value: speckle() }
     material.fragmentShader=solidNoise+material.fragmentShader

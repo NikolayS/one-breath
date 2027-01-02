@@ -409,16 +409,25 @@ vec3 overhead(vec3 ray,float lat){
    return roof;
  }
  // Every coast has its own part of the clouds. The Cove keeps the old one.
- vec3 sky=mix(vec3(.457,.711,.948),vec3(.101,.33,.661),smoothstep(.13,1.36,lat));
- float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
- sky+=vec3(.47,.389,.28)*pow(solar,19.);
+ // Longer paths near the horizon pass through a warmer suspended
+ // layer over Sinai and a cool marine layer over the Pacific.
+ float solar=clamp(dot(normalize(ray),normalize(vec3(-.62,.49,-.62))),0.,1.);
+ float blue=smoothstep(.016,1.19,lat);
+ vec3 sky=mix(vec3(.408,.664,.913),vec3(.071,.288,.593),blue);
+ vec3 veil=mix(vec3(.853,.907,.949),vec3(.997,.849,.687),.88*sinai);
+ float lower=exp(-max(.0,lat)*(8.1-2.7*sinai));
+ sky=mix(sky,veil,(.53+.044*sinai)*lower);
+ // Broad scattering around the sun leaves the zenith saturated.
+ float halo=1./(1.+19.*(1.-solar));
+ sky=mix(sky,vec3(1.,.941,.823),(.11+.12*sinai)*halo);
+ sky+=vec3(.162,.148,.093)*halo*halo;
  // The high sheet. Broken over a cool ocean, combed into fibres elsewhere.
  float shade, vapor;
  if(grain.z>.5){
    vec2 q=mat2(grain.x,grain.y,-grain.y,grain.x)*ray.xz/max(.16,ray.y);
    q=(q+.55*texture2D(cloudField,q*.05+clouds.z).rb)*vec2(.0387,.194)+vec2(.00075*t+clouds.z,.327);
    shade=.785*texture2D(cloudField,q).b+.215*texture2D(cloudField,q*5.73).b;
-   vapor=2.*smoothstep(.44,.86,shade);
+   vapor=2.*smoothstep(.44,.86,shade)*smoothstep(.14,.27,lat);
  }else{
    vec2 q=p*vec2(1.7,2.6)+vec2(2.23+.012*t+clouds.z,5.23);
    shade=.52*noise(q)+.265*noise(q*2.4)+.142*noise(q*5.73)+.073*noise(q*14.37);
@@ -426,7 +435,12 @@ vec3 overhead(vec3 ray,float lat){
  }
  sky=mix(sky,mix(vec3(.85,.92,1.),vec3(.98,.99,1.),shade),clouds.w*vapor);
  if(clouds.x>0.&&ray.y>.02)sky=heaps(ray,sky);
- return sky+vec3(1.,.93,.72)*(smoothstep(.9998,.99992,solar)+.72*pow(solar,460.));
+ // Keep a small hot core inside the aureole. Thick cloud leaves the
+ // diffuse glow, but the disk itself disappears behind it.
+ float clear=1.-.95*smoothstep(.65,.93,sky.r-.18*halo);
+ float aureole=1./(1.+1360.*(1.-solar));
+ float core=1.-smoothstep(.000035,.00019,1.-solar);
+ return sky+vec3(1.,.92,.716)*clear*(1.4*core+.68*aureole+.12*halo*halo);
 }
 ${pacificSky}
 ${nightSea}
@@ -541,6 +555,16 @@ vec3 originalSky(vec3 ray){
    float skyFade=smoothstep(.245,.353,lat);
    float stone=1.-smoothstep(.018,.14,c.b-c.r);
    skyFade=mix(skyFade,smoothstep(.310,.326,lat+.009*noise(ray.xz*140.)),stone);
+   // The photograph and the sky must share a continuous aureole.
+   // Follow the actual edge of the ridge down to the haze over the
+   // Gulf. A horizontal cut here used to leave a dark band below the sun.
+   float air=smoothstep(.12,.26,c.b-c.r)*smoothstep(.61,.79,c.b);
+   float desert=1.-smoothstep(.12,.45,dusk);
+   skyFade=max(skyFade,air*desert*smoothstep(.002,.084,lat));
+   float cape=1.-smoothstep(.012,.28,lat);
+   float sunward=clamp(dot(ray,normalize(vec3(-.62,.49,-.62))),0.,1.);
+   float dust=desert*(1.-air)*(.05+.19*cape*smoothstep(.41,1.33,angle)+.09*sunward*sunward*sunward);
+   c=mix(c,vec3(.903,.797,.712),dust*smoothstep(.0001,.034,lat));
    c=mix(c,overhead(ray,lat),skyFade);
    return lateLight(c,max(smoothstep(.09,.15,coastPhoto.b-coastPhoto.r),max(skyFade,transition*offshore)),lat,longitude);
  }
@@ -668,6 +692,10 @@ vec3 originalSky(vec3 ray){
    #endif
    float blending=mix(1.-smoothstep(enclosed>.5?-.035:.0,.105,line),1.-smoothstep(enclosed>.5?.0:.010,enclosed>.5?.039:.018,line+ridge-(enclosed>.5?.005:palms)),trees);
    blending*=smoothstep(.167,.223,lat);
+   // Start the transition lower in clear air. Clouds and the edge
+   // of a promontory keep the photograph all the way to the skyline.
+   float blue=smoothstep(.22,.38,c.b-c.r)*smoothstep(.68,.90,c.b);
+   blending=max(blending,blue*air*smoothstep(.162,.28,lat)*(1.-enclosed)*(1.-course));
    c=mix(c,overhead(ray,lat),blending);
    air=mix(air,1.,blending);
  }
@@ -956,7 +984,7 @@ vec3 reefFlat(vec3 c,vec3 ray,vec2 slope,float dist){
    bed*=1.+.8*(net-.27)*exp(-.6*over);
    // Two ways through the water take the red first. What the water itself
    // sends back is a soft green, and in the deep places only the sea is left.
-   vec3 seen=bed*exp(-over*vec3(.32,.13,.15))+vec3(.05,.25,.29)*(1.-exp(-.9*over));
+   vec3 seen=bed*exp(-over*vec3(.32,.13,.15))+vec3(.05,.32,.34)*(1.-exp(-.9*over));
    // The faces of the waves that turn to the eye let it look in. The others
    // mirror the sky, and so does the whole flat the lower the eye is.
    float tilt=.55*dot(slope,heading)+.42*roll.b+.34*chop.b;

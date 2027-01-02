@@ -514,6 +514,25 @@ vec3 wetsuit(){
       rim*(rolloff*.21*polish+.067*max(0.,n.y))+paint*(.21+.18*sky+rescue*.22)+
       env*(.061+.084*panel)*sky*polish+
       rim*shoulderLight*(.074+.123*panel)*polish*(1.-ink)*(1.-isPool));
+    // A wet cylinder picks up the broad sky along its edge. A blade
+    // passing across that window cuts the direct light without taking
+    // the blue return out of the shadow of the sleeve.
+    if(kit>.01 && isPool<.5){
+      float border=(1.-front)*(1.-front);
+      float top=dot(n,vec3(-.46,.76,-.46));
+      float sweep=smoothstep(-.43,.87,top);
+      float band=sky*border*(.31+.69*sweep);
+      float clear=transmission*(1.-.91*gloom)*(1.-smoothstep(.17,.94,dusk));
+      vec3 edge=mix(rim,vec3(.75,.99,.82),.37*kelpForest);
+      surf+=edge*band*kit*occlusion*clear*polish*(.29+.19*panel)*(1.-.67*ink);
+      // A pale sulfur cloud fills the underside of the suit from below.
+      // This ceases before daylight is extinguished within the layer.
+      if(shroud.w>0.){
+        float gap=shroud.x+P.y;
+        float back=smoothstep(-.3,1.2,gap)*(1.-smoothstep(2.,8.,gap));
+        surf+=clear*back*kit*occlusion*vec3(.066,.135,.116)*(.72-.5*n.y)*(.32+border);
+      }
+    }
     // Recover detail in the near-side shoulder and working legs while
     // retaining the dark open water behind the swimmer.
     float deepFill=smoothstep(23.,58.,depth)*(1.-.76*dusk);

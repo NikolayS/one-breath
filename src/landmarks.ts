@@ -1,3 +1,4 @@
+import { waterColumn } from './layers.ts'
 import { archReef } from './arch.ts'
 import { dahabAxis } from './reef-light.ts'
 import { sandfalls } from './sandfall.ts'
@@ -6,7 +7,7 @@ import { tarpon } from './tarpon.ts'
 import { offshore } from './offshore.ts'
 import { lilyPond } from './lily-pond.ts'
 import * as T from 'three'
-import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.ts'
+import { V, mesh, group, cube, cyl, ell, line, randGen, limestone } from './ocean.ts'
 import { kelp } from './kelp.ts'
 import { casinoLife } from './catalina-life.ts'
 import { shoreBed, lighthouseSlope } from './habitat.ts'
@@ -39,6 +40,21 @@ function closedRows(g, segments) {
 // of sight. Keep the closed mesh so reflections never see a cut edge.
 const belizeOffset = 136
 const aroundRim = u => .27*u + (PI-.27)*u**7
+
+// A surviving section of the old cave ceiling. The side of the hole
+// visible from this line undercuts sharply just beneath the spires.
+// The profile is an interpretation of the section in Dill et al. (1998),
+// not a surveyed route. Project into metres along the visible arc.
+function cavern(a: number, d: number) {
+  const z = 146*cos(a)
+  const brow = .59*sin(z*.47)+.24*sin(z*1.27+1)+.11*cos(z*3.73)
+  const cut = smooth((d-33.7-brow)/3.8)
+  const ribs = .82*cos(z*.65+.31*sin(.68*d))+.49*sin(z*1.54+.42*d)
+  const face = .26*sin(3.1*z+.61*d)+.45*ribs+.4*brow
+  // Leave intact root rock where the shelf carries the calcite.
+  const root = smooth(Math.abs(d-33)/4)
+  return face*root*smooth(d/4)+cut*(13+2.3*ribs+1.8*brow)*(1-smooth((d-45)/9))
+}
 function shaft(w, rng, feature) {
   const { scene, sea, low } = w
   const belize = feature === 'belize',
@@ -65,6 +81,18 @@ function shaft(w, rng, feature) {
    vec3 col=vec3(.02,.095,.10)*(1.-fade*.57)*glow+
      albedo*(paint+vec3(.09,.23,.2)*glow)*mix(.95,1.25+.42*shine,light)*`,
   )
+  if (belize) hard.fragmentShader = hard.fragmentShader.replace('col*=1.-.86*fade;', `
+    // Cool reflected light on the crumbling front edge, almost none
+    // behind it. Fissures follow the bedding, across both meshes.
+    float undercut=smoothstep(33.,36.,-P.y);
+    float shelter=smoothstep(8.4,16.,-P.x)*undercut;
+    float rills=noise(P.zy*vec2(1.8,.51))+.42*noise(P.zy*vec2(5.2,2.1));
+    float crack=abs(sin(1.75*P.y+1.14*rills+.23*P.x));
+    float pits=smoothstep(.54,1.,rills);
+    col*=.64+.42*pits+.36*max(0.,n.y+.34*n.x);
+    col*=1.-.49*(1.-smoothstep(.015,.21,crack))*pits;
+    col*=mix(vec3(1.),vec3(.084,.16,.23),shelter);
+    col*=1.-.86*fade;`)
   const wall = new T.CylinderGeometry(1, 1, height, low ? 80 : 150, low ? 75 : 160, true, PI * 0.83, tau)
   const pos = wall.attributes.position
   for (let i = 0; i < pos.count; i++) {
@@ -84,8 +112,10 @@ function shaft(w, rng, feature) {
     // gradually into the original cave neck.
     const lip = forestSites.includes(w.dive.site.id)
       ? (bankRadius(w.dive.site.id) + .71 - radius) * smooth((4.4 - d) / 3.21) : 0
-    if (belize) pos.setXYZ(i, belizeOffset + sin(a)*radius, -d, cos(a)*radius)
-    else pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
+    if (belize) {
+      const r = radius + cavern(a, d)
+      pos.setXYZ(i, belizeOffset + sin(a)*r, -d, cos(a)*r)
+    } else pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
   }
   closedRows(wall, wall.parameters.radialSegments)
   mesh(scene, wall, hard).userData.sceneryMargin = .02
@@ -128,9 +158,15 @@ function shaft(w, rng, feature) {
       [0.13, -0.7],
       [0.012, -1],
     ]
+    // Broad eroded shoulders and stubs with a narrow drip at the end.
+    // Put the triangle budget along the silhouette for these long columns.
+    const flutes = [
+      [.36,0],[.42,-.14],[.345,-.25],[.293,-.32],[.298,-.39],[.229,-.49],
+      [.222,-.63],[.196,-.67],[.185,-.80],[.141,-.87],[.112,-.968],[.002,-1],
+    ]
     const lathe = new T.LatheGeometry(
-      (bells ? bellProfile : spikes).map((v) => new T.Vector2(...v)),
-      26,
+      (bells ? bellProfile : belize ? flutes : spikes).map((v) => new T.Vector2(...v)),
+      belize ? 12 : 26,
     )
     const p = lathe.attributes.position
     for (let i = 0; i < p.count; i++) {
@@ -140,7 +176,8 @@ function shaft(w, rng, feature) {
       const f = 1 + 0.055 * cos(11 * Math.atan2(x, z) + y) + rng() * 0.039
       p.setXYZ(i, x * f, y + 0.048 * sin(9 * x + 5 * z) + 0.09 * cos(5 * z - 4 * x) * y, z * f)
     }
-    lathe.computeVertexNormals()
+    if (belize) closedRows(lathe, 12)
+    else lathe.computeVertexNormals()
     const count = low ? 28 : 54
     const calcite = sea.mat(0xb4af84, 0.19, 0.31)
     calcite.fragmentShader = calcite.fragmentShader.replace(
@@ -158,6 +195,35 @@ function shaft(w, rng, feature) {
       ownLight=(1.-sky)*paint*(2.6*lamp(P)+(torchSource.w>0. ? 1.8*torchIrradiance(P) : 0.));
       paint*=sky;`,
     )
+    if (belize) {
+      calcite.uniforms.stone = hard.uniforms.stone ?? { value: null }
+      calcite.vertexShader = calcite.vertexShader.replace('p=instanceMatrix*p;', `
+        // Successive growth axes wander. Some columns broke off and
+        // kept just their thicker shoulders. Don't displace the base.
+        float id=instanceMatrix[3].z*6.2;
+        float band=smoothstep(.03,.28,uv.y);
+        float scar=smoothstep(-.26,.47,sin(id+2.));
+        float drop=uv.y+sin(id);
+        p.xz*=1.+band*(.29*sin(12.*drop)+.26*cos(id));
+        p.xz+=band*vec2(.081*sin(7.*drop),.104*cos(5.*drop+id));
+        p.y+=scar*.88*max(.0,-p.y-.52);
+        p=instanceMatrix*p;`)
+      calcite.fragmentShader = calcite.fragmentShader
+        .replace('void main(){', limestone+'\nvoid main(){')
+        .replace('vec3 result=fogMix(c,P);', `
+      // Flutes follow the growth axis. The brightest side faces open
+      // water, with a narrow blue return on the opposite flank.
+      float wash=.5+.5*dot(n,normalize(vec3(.82,.31,-.53)));
+      float vein=noise(vec2(22.*vUv.x+P.z,P.y*1.45))+.43*noise(P.zy*vec2(11.,4.));
+      float chalk=stoneAlbedo(P*1.74,n).r;
+      float flake=noise(vec2(P.z*4.1+P.x*.6,P.y*7.9));
+      float exposure=smoothstep(.21,.86,vUv.y)*(.49+.51*smoothstep(-11.,-9.,P.x));
+      c*=.26+.83*wash;
+      c+=vec3(.35,.46,.48)*(.12+wash*wash*.57)*(.04+.86*vein)
+        *(.31+.87*exposure)*sky*(1.-.94*dusk);
+      c*=.29+.79*chalk+.47*flake;
+      vec3 result=fogMix(c,P);`)
+    }
     // In Belize a long pendant shares its flowstone shoulder with
     // smaller neighbouring spires. Keep every base inside the rim.
     const cluster = belize ? 3 : 1
@@ -179,6 +245,16 @@ function shaft(w, rng, feature) {
       ob.position.set((belize ? belizeOffset : 0) + sin(a) * r, -h, cos(a) * r)
       ob.rotation.set(0.11 * cos(a), a, 0.09 * sin(a))
       ob.scale.set(1.2 * k, (bells ? 1.6 : belize ? 4.4 : 2.3) * k, 1.2 * k)
+      if (belize) {
+        const taper = 1+.1*cos(7.43*i)
+        ob.scale.x *= taper
+        ob.scale.z /= taper
+        ob.position.y += .14
+        ob.scale.y *= .92+.16*cos(3.74*i)
+        ob.rotation.y += .37*i
+        ob.rotation.z = .066*sin(3.74*i)
+        ob.rotation.x = .035*cos(4.14*i)
+      }
       ob.updateMatrix()
       out.setMatrixAt(i*cluster, ob.matrix)
       for (let j=1; j<cluster; j++) {
@@ -186,7 +262,7 @@ function shaft(w, rng, feature) {
         const size = (.22+.38*secondary())*k
         ob.position.set(belizeOffset + sin(a)*r + .44 - .95*secondary(), -h+.18, cos(a)*r+delta)
         ob.rotation.set(.12*secondary()-.06,a+.32*j,.085*secondary()-.04)
-        ob.scale.set(size*1.36, (2.1+1.53*secondary())*size, size*1.21)
+        ob.scale.set(size*1.36, (3.9+2.1*secondary())*size, size*1.21)
         ob.updateMatrix()
         out.setMatrixAt(i*cluster+j,ob.matrix)
       }
@@ -358,7 +434,7 @@ export function landmarks(w) {
   }
   if ([30, 31, 70].includes(site.id)) w.animalPass = coastalTraffic(w, w.animalPass)
   if (site.water === 'cenote' || f === 'belize') shaft(w, rng, f)
-  if (site.water === 'cenote' && f !== 'lilies') lightShaft(w, rng, f)
+  if (site.water === 'cenote' && f !== 'lilies') lightShaft(w, f)
   if (f === 'lilies') lilyPond(w, rng)
   if (f === 'platform') platforms(w, rng)
   if (f === 'wreck') wreck(w, rng)
@@ -379,42 +455,77 @@ export function beamFoot(f: string, depth: number) {
   if (!['pit', 'skylight', 'bells', 'kinha'].includes(f) || depth > length) return null
   return { x: -.3 - spread * length / 2 - Math.tan(spread) * (depth - length * .49), z: -.25 }
 }
-function lightShaft({ scene, sea, low }, rng, f) {
+// One bounding volume per opening. Integrate light along the actual
+// sight line in the tilted frame of the shaft. The front and back of the
+// cylinder are only limits, so neither can show up as a bright surface.
+function lightShaft({ scene, sea, dive }, f: string) {
   const { length, spread } = beams(f)
+  // Keep the exit face under the moving water. Otherwise its depth test
+  // cuts a round hole out of the glow when seen from directly underneath.
+  const trim = 1.37
+  const extent = length-trim
+  const salt = waterColumn(dive.site.id)?.salt ?? length+3
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
     side: T.BackSide,
     uniforms: sea.u,
-    vertexShader: vertex,
+    vertexShader: `
+      varying vec3 eye,exitPoint,up;
+      void main(){
+        // The support is built in metres and only rotated and translated.
+        vec3 v=cameraPosition-modelMatrix[3].xyz;
+        eye=v*mat3(modelMatrix);
+        up=vec3(0.,1.,0.)*mat3(modelMatrix);
+        exitPoint=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
     fragmentShader: `
-    uniform float t,dusk;
-    varying vec3 P,N;
-    varying vec2 vUv;
-    void main(){
-       vec3 v=normalize(cameraPosition-P);
-       float profile=pow(abs(dot(normalize(N),v)),1.75);
-       float shimmer=.79+.12*sin(t*.83+P.x*3.)+.09*sin(t*.31+P.z*4.);
-       float weight=mix(.14,1.,vUv.y)*smoothstep(.0,.13,vUv.y);
-       float alpha=shimmer*profile*weight*${f === 'skylight' ? '.26' : '.119'}*(1.-dusk*.94);
-       gl_FragColor=vec4(.49,.98,1.,alpha);
-    }`,
+      uniform sampler2D lightField;
+      uniform vec4 sunWater;
+      uniform float t,dusk,fog;
+      varying vec3 eye,exitPoint,up;
+      const float shaft=${extent.toFixed(2)};
+      void main(){
+        float farEnd=length(exitPoint-eye);
+        vec3 dir=(exitPoint-eye)/max(.001,farEnd);
+        float span=length(dir.xz);
+        vec2 along=dir.xz/max(.0001,span), crossRay=vec2(-along.y,along.x);
+        float entry=0.;
+        if(abs(dir.y)>.001)entry=max(.0,(-sign(dir.y)*.5*shaft-eye.y)/dir.y);
+        float nearest=clamp(-dot(along,eye.xz)/max(.001,span),entry,farEnd);
+        vec3 p=eye+dir*nearest;
+        float fall=clamp(.5-p.y/shaft,0.,1.);
+        float width=1.23+.28*fall;
+        float reach=min(farEnd-entry,2.6*width/max(.001,span));
+        float distance2=dot(p.xz,p.xz)/(width*width);
+        float pool=exp(-.85*distance2);
+        float veil=exp(-.31*distance2);
+        // Integrating across adjacent ripples leaves the strongest streaks
+        // perpendicular to the ray. Look straight up and they merge.
+        float across=dot(crossRay,eye.xz)/width;
+        vec2 q=.21*crossRay+.038*along;
+        float clock=t*(.69+.45*sunWater.w);
+        // Below El Pit's halocline the light has already crossed
+        // the rippling interface. Its fine structure loses contrast.
+        float depth=-cameraPosition.y-nearest*dot(dir,up);
+        float mixed=smoothstep(${(salt-1).toFixed(1)},${(salt+2).toFixed(1)},depth);
+        across+=mixed*.027*sin(clock*.96+across*5.73+p.z);
+        float a=textureLod(lightField,q+vec2(across*.136,.008*clock),1.7+.65*mixed).a;
+        float b=textureLod(lightField,q.yx+vec2(across*.327-.012*clock,.26+.005*clock),1.+1.3*mixed).a;
+        float shimmer=smoothstep(.32,.82,.61*a+.39*b);
+        shimmer=mix(.46,shimmer,smoothstep(.012,.21,span));
+        float path=1.-exp(-reach*.34);
+        float day=(1.-smoothstep(.05,.68,dusk))*sunWater.z;
+        float atten=exp(-.46*fog*nearest)*(1.-.52*fall)*(1.-smoothstep(.84,1.,fall));
+        float scatter=.67+.72*max(.0,dir.y);
+        float alpha=path*day*atten*scatter*(.137*veil+(.21+.72*shimmer)*pool);
+        gl_FragColor=vec4(.39,.84,1.,alpha);
+      }`,
   })
-  const count = low ? 5 : 10
-  for (let i = 0; i < count; i++) {
-    const r = 0.055 + rng() ** 2 * 0.32
-    const s = cyl(
-      scene,
-      mat,
-      -1.2 + rng() * 1.8 - (spread * length) / 2,
-      -length * 0.49,
-      -1.1 + rng() * 1.7,
-      r,
-      length,
-      r * 2.35,
-      16,
-    )
-    s.rotation.z = -spread + 0.012 * rng()
-  }
+  const beam = cyl(scene, mat, -.3-spread*length/2-.5*trim*Math.sin(spread),
+    -length*.49-.5*trim*Math.cos(spread), -.25, 3.55, extent, 4.9, 24)
+  beam.name = 'Cavern sunlight'
+  beam.rotation.z = -spread
 }

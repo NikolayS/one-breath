@@ -168,6 +168,61 @@ function island({ scene, sea, low }, cloud) {
   return bank
 }
 
+// Project the submerged island and the actual forks of each dead tree
+// onto the upper face of the layer. Accumulating projected triangle area
+// retains even narrow twigs after filtering. Both meshes are static in
+// the bank's local frame, so a single-channel map can serve every view.
+const shadowSpan = 16
+function bankShade(bank: T.Group, cloud: number) {
+  const n = 192, k = n / shadowSpan
+  const data = new Uint8Array(n*n)
+  // Split large faces along the longest projected edge. A centroid
+  // alone misses most of the mound at Low detail. The weight of each
+  // child is half the area of its parent, including subpixel twigs.
+  function deposit(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, weight: number): void {
+    if (weight > 110) {
+      const ab = (ax-bx)**2 + (ay-by)**2, bc = (bx-cx)**2 + (by-cy)**2, ca = (cx-ax)**2 + (cy-ay)**2
+      if (bc > ab && bc > ca) return deposit(bx, by, cx, cy, ax, ay, weight)
+      if (ca > ab) return deposit(cx, cy, ax, ay, bx, by, weight)
+      const x = .5*(ax+bx), y = .5*(ay+by)
+      deposit(ax, ay, x, y, cx, cy, weight*.5)
+      deposit(x, y, bx, by, cx, cy, weight*.5)
+      return
+    }
+    const x = Math.floor((ax+bx+cx)/3), y = Math.floor((ay+by+cy)/3)
+    if (x < 1 || y < 1 || x >= n-1 || y >= n-1) return
+    const p = x+n*y
+    data[p] = Math.min(255, data[p]+Math.round(weight))
+  }
+  bank.updateMatrixWorld(true)
+  const a = V(), b = V(), c = V()
+  for (const child of bank.children) {
+    if (!(child instanceof T.Mesh)) continue
+    const { index, attributes: { position } } = child.geometry
+    const project = (v: T.Vector3, i: number) => {
+      v.fromBufferAttribute(position, i).applyMatrix4(child.matrixWorld)
+      v.y += cloud
+      v.x = (v.x - bank.position.x + .47*v.y)*k + .5*n
+      v.z = (v.z - bank.position.z + .26*v.y)*k + .5*n
+    }
+    for (let i = 0; i < index.count; i += 3) {
+      project(a, index.getX(i))
+      project(b, index.getX(i+1))
+      project(c, index.getX(i+2))
+      const h = (a.y+b.y+c.y)/3
+      if (h <= -.35) continue
+      const area = .5*Math.abs((b.x-a.x)*(c.z-a.z) - (b.z-a.z)*(c.x-a.x))
+      deposit(a.x, a.z, b.x, b.z, c.x, c.z, 213*area*smooth((h+.35)/.91))
+    }
+  }
+  const map = new T.DataTexture(data,n,n,T.RedFormat)
+  map.generateMipmaps = true
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
 // Milk stirred into still water. Fold a smooth field along the streamlines
 // of a periodic flow, so its filaments curl around the eddies. Channels hold
 // the height, the finer wisps and both slopes of the height.
@@ -292,6 +347,9 @@ in vec2 at;
 layout(location=0) out vec4 cloudOut;
 layout(location=1) out vec4 lightOut;
 uniform sampler2D silk;
+#ifdef DROWNED_BANK
+uniform sampler2D timber;
+#endif
 uniform vec3 island;
 uniform vec4 wake;
 uniform vec2 shaftSize;
@@ -464,6 +522,23 @@ void main(){
      // of reflected sun at once. Soften that last metre of approach.
      float glare=(1.-smoothstep(1.,6.,where))*(1.-smoothstep(-.4,.4,s0));
      lum*=mix(1.,mix(diffuse,brown,under),view*nearby)*(.62+.42*suspension.x)*(1.-.09*glare);
+     #ifdef DROWNED_BANK
+     // Scud blows around the roots. The visible shadow moves over its
+     // folds, then diffuses within the first metre of suspension.
+     float skin=(1.-under)*view*(1.-smoothstep(-.44,.56,s0));
+     vec2 entry=q.xz-island.xy+(q.y+cloud)*key;
+     vec2 uv=.5+(entry+.085*(small.xy-.5))/${shadowSpan.toFixed(1)};
+     float umbra=textureLod(timber,uv,1.12+min(1.6,where*.10)).r;
+     float soft=textureLod(timber,uv,3.34).r;
+     float shadow=min(1.,1.74*umbra+.89*soft);
+     // Wispy streaks curl along the surface. Integrate them here at the
+     // volume resolution so the line and branches retain their edges.
+     vec2 drifted=turn*q.xz*.75+4.1*drift+.21*(curl.xy-.5)+.23*(small.xy-.5);
+     vec4 thread=textureLod(silk,drifted,level(blur,192.));
+     float fleece=dot(thread.zw-.5,vec2(.62,.26))+.38*(thread.x-.5);
+     float roll=clamp(.66+1.65*relief+.65*wisps+.53*fleece,-.3,1.5);
+     lum*=mix(1.,(.69+.54*roll)*(1.-.59*shadow),skin);
+     #endif
      torch*=mix(1.+.4*wisps,.64+1.66*density,view);
    }
  }
@@ -669,6 +744,7 @@ export class Strata {
     const { salt, cloud, width, density, half } = this.layer
     this.u = {
       silk: { value: stirredField() },
+      timber: { value: this.bank ? bankShade(this.bank, cloud) : null },
       suspension: { value: new T.Vector2(.9,.5) },
       island: { value: this.bank ? V(this.bank.position.x, this.bank.position.z, 1) : V() },
       torchSource,
@@ -707,7 +783,7 @@ export class Strata {
     mesh(this.soft, screen, new T.ShaderMaterial({
       ...pass,
       glslVersion: T.GLSL3,
-      defines: { STEPS: low ? 7 : 11 },
+      defines: { STEPS: low ? 7 : 11, DROWNED_BANK: !!this.bank },
       vertexShader: 'out vec2 at; void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: volume,
     }))
@@ -833,6 +909,7 @@ export class Strata {
   }
   dispose() {
     this.u?.silk.value.dispose()
+    this.u?.timber.value?.dispose()
     this.buffer?.dispose()
     this.mist?.dispose()
     for (const pass of [this.soft, this.quad]) pass?.traverse((o) => {

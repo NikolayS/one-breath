@@ -164,7 +164,9 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
     // The whole sky is packed into this cone, so it is brighter than in the
     // air by the square of the index. The lens has settled on the light of
     // the water a few metres down, and from there the difference shows.
-    if(isPool<.5)outside*=1.+.28*smoothstep(2.,14.,path);
+    // Settle while the window is still clear. Increasing exposure
+    // beyond that point made the sky brighten as the diver descended.
+    if(isPool<.5)outside*=1.+.28*smoothstep(1.8,9.,path);
     vec3 airLight=outside*vec3(.92,1.08,1.12)+tint*.062*(1.-dusk);
     // Smooth only inside the critical cone, preserving total reflection.
     light=mix(reflected,airLight,interfaceLight(ci,ct)*smoothstep(.0,.065,ct));

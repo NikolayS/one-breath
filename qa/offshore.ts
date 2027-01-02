@@ -20,6 +20,23 @@ for(const id of sites) for(const low of [true,false]) {
   const vertex=geometry.getAttribute('position')
   assert.ok(geometry.index && geometry.index.count/3 <= (low ? 5200 : 17000))
   assert.equal(vertex.count,geometry.getAttribute('lightAccess').count)
+  if([8,10,13,14].includes(id)) {
+    const uv=geometry.getAttribute('uv')
+    assert.equal(uv.count,vertex.count)
+    assert(terrain.material.defines.WALL_GROWTH)
+    // A continuous drop past the 20 m line. The old skirt ran off
+    // into the haze here, leaving the overhang hanging by itself.
+    let toes=0, fans=0, sponges=0
+    for(let i=0;i<vertex.count;i++){
+      const y=vertex.getY(i), kind=uv.getX(i)
+      if(kind===1) fans++
+      if(kind===2) sponges++
+      if(!kind && y< -24 && y> -28 && Math.hypot(vertex.getX(i),vertex.getZ(i))<15) toes++
+    }
+    assert(toes && fans && sponges, id+' incomplete wall')
+    if(id===13) assert(sponges>fans)
+    else assert(fans>sponges)
+  }
   if(id===40) {
     const ledges=scene.getObjectByName('Crater ledges') as T.InstancedMesh
     const m=new T.Matrix4(), p=new T.Vector3(), points=new Set<string>()

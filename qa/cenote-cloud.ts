@@ -151,6 +151,29 @@ for (const low of [false, true]) {
   console.log('Stirred field tiles without a seam and bakes the same way twice')
 }
 
+// The soft shadow travels with the timber. Its density should agree
+// across the two meshes, and the other cenotes need no extra texture.
+function shade(id: number, low: boolean) {
+  const { layer } = build(id, low)
+  layer.setup({}, low)
+  const shadow = layer.u.timber.value
+  if (id !== 2) assert.equal(shadow, null)
+  let released = false
+  shadow?.addEventListener('dispose', () => { released = true })
+  layer.dispose()
+  if (!shadow) return 0
+  assert(released, 'The bank shadow stayed resident after leaving the site')
+  const { width, height, data } = shadow.image
+  assert.equal(data.length, width * height)
+  let sum = 0
+  for (const c of data) sum += c
+  return sum / (255 * data.length)
+}
+const fine = shade(2, false), coarse = shade(2, true)
+console.log('Angelita projected shadow', fine, coarse)
+assert(fine > .002 && fine < .25 && Math.abs(coarse/fine - 1) < .15)
+shade(35, false)
+
 // The dimple and the drawn column depend only on the pose. Scrubbing a
 // replay must give the same water as playing it.
 {
@@ -272,6 +295,21 @@ for (const id of [2, 35, 37]) {
   assert(asked.length === 2 && asked[0] === layer.soft && asked[1] === layer.quad)
   assert.equal(layer.buffer.width, 960)
 }
+// The upper cap of each volume must stay submerged. A cap through the
+// surface depth buffer cuts a dark disc in the rays when seen from below.
+for (const id of [32,33,35,37,38]) for (const low of [true,false]) {
+  const scene = new Scene(), site = sites[id]
+  const mat = () => new ShaderMaterial()
+  const sea = { u: {}, rimMaterials: new Set(), reefMaterial: mat, mat }
+  landmarks({ scene, low, sea, dive: { site, target: site.limit } })
+  const lights = scene.getObjectsByProperty('name','Cavern sunlight')
+  assert.equal(lights.length,1,site.name+' sunlight pass count')
+  const volume = lights[0] as Mesh
+  const top = new Box3().setFromObject(volume,true).max.y
+  assert(top < -.2 && top > -1.1,site.name+' aperture at '+top+' m')
+  assert(!(volume.material as ShaderMaterial).depthWrite)
+  assert(volume.geometry.index.count/3 <= 100)
+}
 // In a narrow cave the day reaches the cloud through a small opening. The
 // bright patch has to lie where the beams of the scene come down.
 {
@@ -288,7 +326,7 @@ for (const id of [2, 35, 37]) {
     scene.updateMatrixWorld()
     const feet: Vector3[] = [], axis = new Vector3()
     scene.traverse(item => {
-      if (!(item instanceof Mesh) || !item.material.uniforms || !/shimmer/.test(item.material.fragmentShader)) return
+      if (!(item instanceof Mesh) || !item.material.uniforms || item.name !== 'Cavern sunlight') return
       item.geometry.computeBoundingBox()
       const { min, max } = item.geometry.boundingBox, half = (max.y - min.y) * item.scale.y / 2
       axis.set(0, 1, 0).applyQuaternion(item.quaternion)
