@@ -429,13 +429,16 @@ export class RingScene extends DiveScene {
     const pixel = 2 * Math.tan(cam.fov * PI / 360) / max(1, this.renderer.domElement.height)
     for (const mesh of this.meshes) mesh.draw(pixel * 1.05, dt)
 
+    // The bubble game runs on its own clock, including slow motion.
+    const shoalTime = t + (this.waterDay?.phase ?? 0)
     this.animalPass?.(t, depth)
-    this.school?.(t, depth)
+    this.school?.(shoalTime, depth)
     this.reefSchool?.(t, depth)
     if (this.silversides) this.silversides.visible = depth < 38
     sea.adapted = 0
     sea.update(t, depth, cam, 0)
-    if (sea.u.nearField) sea.u.nearField.value = first ? 0 : min(5.8, max(0, cam.position.distanceTo(root.position) - 1.7)) * smooth((10 - d.site.vis) / 5)
+    if (sea.u.nearField) sea.u.nearField.value = first ? 0 : min(5.8, max(0, cam.position.distanceTo(root.position) - 1.7)) * smooth((10 - (sea.visibility ?? d.site.vis)) / 5)
+    this.ledgeLife?.(shoalTime, root.position)
     this.residents?.(t, root.position)
     if (this.reefFlat) this.reefFlat.top.visible = false
     if (this.reefFlat || this.arch) sea.u.reefTop.value = 0
@@ -489,7 +492,7 @@ export class RingScene extends DiveScene {
       const over = ring ? clamp(ring.y - s.y - .9, 0, 4.4) : 0
       const chest = root.position.y + .42
       // Close enough to read a face in murky water, far enough for both arms.
-      const near = mix(1, .84, smooth((14 - site.vis) / 8))
+      const near = mix(1, .84, smooth((14 - (this.sea.visibility ?? site.vis)) / 8))
       const aim = V(root.position.x, chest + (side ? .4 * over + .1 * portrait : .42 * over + .12 * portrait), root.position.z)
       if (ring) {
         aim.x += .4 * (ring.x + spot.x - root.position.x)

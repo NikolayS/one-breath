@@ -11,6 +11,7 @@ const densest = 3.2
 export const forestShade = `
 uniform highp sampler2D canopyShade;
 uniform vec4 canopyFrame;
+uniform vec4 visit;
 const vec3 forestSun=vec3(-.5108,.6915,-.5108);
 // Follow a sunbeam from this point back up to the surface.
 vec2 sunEntry(vec3 p){return p.xz+p.y*vec2(${slant});}
@@ -32,16 +33,16 @@ float canopyLight(vec3 p,float blur){
 // Waves gather the sun into bright sheets and shorter ripples cut them
 // into separate beams. They widen and merge on the way down.
 const float sheetScale=.061, rippleScale=.104;
-vec2 sheetAt(vec2 entry){return entry*sheetScale+vec2(.0083,-.0115)*t;}
+vec2 sheetAt(vec2 entry){return entry*sheetScale+vec2(.0083,-.0115)*(visit.x+visit.y);}
 vec2 rippleAt(vec2 entry){
- return vec2(.8*entry.x-.6*entry.y,.6*entry.x+.8*entry.y)*rippleScale+vec2(-.0142,.0075)*t;
+ return vec2(.8*entry.x-.6*entry.y,.6*entry.x+.8*entry.y)*rippleScale+vec2(-.0142,.0075)*(visit.x+visit.y);
 }
 float forestSunlight(vec3 p){
  float down=max(0.,-p.y);
  vec2 entry=sunEntry(p);
  float focus=.24+2.9*textureLod(lightField,sheetAt(entry),2.+.09*down).r
    +2.9*textureLod(lightField,rippleAt(entry),2.+.09*down).g;
- return canopyLight(p,.6+.09*down)*clamp(.6*focus,0.,1.);
+ return canopyLight(p,.6+.09*down)*clamp(.6*focus,0.,1.)*(.53+.55*visit.z);
 }`
 
 // Diffuse light in the water. It arrives from every side, but more of it
@@ -135,7 +136,7 @@ void main(){
    float beams=even>0.?gathered/even:0.;
    light+=vec3(band==0,band==1,band==2)*even*pow(beams,mix(1.,2.7,smoothstep(.12,.95,pace)*smoothstep(-.95,-.25,ray.y)));
  }
- light*=phase*(1.-smoothstep(.08,.68,dusk));
+ light*=phase*(1.-smoothstep(.08,.68,dusk))*(.54+.67*visit.z)*(1.-.31*visit.w);
  // Roll off the glare around the sun like an exposed sensor.
  light/=1.+.75*(light.x+light.y+light.z);
  gl_FragColor=vec4(light,total>0.?open/total:1.);

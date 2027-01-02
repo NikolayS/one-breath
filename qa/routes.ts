@@ -123,6 +123,11 @@ assert.equal(route('#finish?site=4&code=DYNB&target=100&view=fin-orbit', 2, site
 for (const extra of ['&early=15', '&delay=1', '&hold=5', '&pause=1', '&at=-7', '&view=unknown'])
   assert.equal(route('#finish?site=4&code=DYN&target=50' + extra, 2, sites), null)
 assert.equal(route('#finish?site=0&code=CWT&target=40', 2, sites), null)
+for (const system of ['AIDA','CMAS']) for (const lighting of ['Daylight','Dusk','Low light']) {
+  const meet = {site: 0, code: 'CWT', target: 20, mode: 'Competition', system, firstPerson: true, lighting}
+  assert.deepEqual(route(address('surface', meet), 1, sites), {page:'surface',option:meet})
+}
+assert.deepEqual(route('#surface-0?code=CWT&target=20', 1, sites).option, {site:0, code:'CWT', target:20})
 for (const page of ['setup', 'ascent']) {
   const url = '#' + page + '?site=9&code=CWT&system=CMAS&target='
   const active = route(url + 40, 0, sites)

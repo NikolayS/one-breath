@@ -38,7 +38,19 @@ The [field study checklist](qa/field-study.md) links to the review scenes and ex
 
 Drag the replay slider back to about nine seconds for the reef scenes. At Dean’s, jump to the last 20 seconds and look to the right of the line.
 
+### An afternoon at Dean’s
+
+Open the [daylight competition](https://freediver.dev/#surface-0?code=CWT&target=20&mode=Competition&system=AIDA&light=Daylight). The orange float is yours. Look for the yellow float in the distance. Three divers share the warm-up line, and on higher detail settings a fourth holds a camera in the water. Come back at night and that line is quiet.
+
+In the [replay](https://freediver.dev/#ascent?site=0&code=CWT&target=30&system=AIDA), orbit toward the ledges. The pale trails are [sand spilling from the rim](https://www.youtube.com/watch?v=pYrT0KFPFmo). A release starts up on the shelf and breaks into narrow strands. A little dust hangs below the lip after the sand stops.
+
+[Look through the diver’s mask at 19.4 m](https://freediver.dev/#ascent?site=0&code=CWT&target=30&system=AIDA&at=14&pause=1&view=first). The white 20 m tag is upside down. Look past it for the silver flanks of [Atlantic tarpon](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/tarpon/). Press Play to watch the school pass the line.
+
+[Vertical Blue’s site notes](https://verticalblue.net/deans-blue-hole) describe the chamber, the fish and a 10–50 m visibility range. The game invents the timing of each sand release and wildlife encounter. The [green moray](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/green-moray/) tucked into the west ledge and [yellowtail snapper](https://www.fisheries.noaa.gov/species/yellowtail-snapper) near the shelf are Caribbean species chosen for the scene.
+
 ## Weather, cameras and reports
+
+The first dive uses the site's usual visibility. Later visits to Dean’s, Dahab’s Blue Hole, Angelita, La Jolla Cove, La Jolla Shores, Children’s Pool offshore and Casino Point vary with your logbook. **Simulated** means the game picked the value. Your visibility estimate takes priority. Changing fins at the float keeps the same water. Replaying a logged dive restores that visit, even after you’ve gone back on a different day.
 
 Open [Shores conditions](https://freediver.dev/#conditions-31), [Dahab](https://freediver.dev/#conditions-1) or [Catalina](https://freediver.dev/#conditions-39). **Use current weather** requests public data for the selected venue. All 45 outdoor views have regional weather. The 34 marine views also request waves and water temperature. Indoor pools stay independent. The game sends the approximate venue coordinates, never your location or the text of a report.
 
@@ -561,7 +573,7 @@ Reproduce the reported example, trace the shared code and identify the other ite
 | Browser | Checks |
 | --- | --- |
 | Chromium and WebKit | `qa/audio-return.ts`, `qa/first-link.ts`, `qa/gear-identity.ts`, `qa/dive-display.ts`, `qa/welcome.ts`, `qa/two-thumbs.ts` |
-| Chromium | `qa/webgl-loss.ts`, `qa/tune-kit.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 27 scenes of `qa/depth-scenes.ts` |
+| Chromium | `qa/webgl-loss.ts`, `qa/tune-kit.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 35 scenes of `qa/depth-scenes.ts` |
 
 The suite needs [Playwright](https://playwright.dev/) with both browsers and doesn’t install them. Use `PLAYWRIGHT_PATH`, `CHROME_BIN` and `WEBKIT_BIN` for a custom installation. Each run has its own temporary folder and a free port, so two runs don’t meet.
 

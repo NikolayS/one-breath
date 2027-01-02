@@ -24,7 +24,7 @@ const entries: SiteRow[] = [
     27,
     30,
     0,
-    'A sheltered limestone sinkhole on Long Island and the home of Vertical Blue. Look up during the first part of the descent to see sand pour over the rim. The narrow neck opens into a much wider, darker chamber.',
+    'A sheltered limestone sinkhole on Long Island and the home of Vertical Blue. Sand sometimes spills over the lip. Look for silver tarpon where the narrow neck opens into a much wider, darker chamber.',
     'https://www.bahamas.com/natural-wonders/deans-blue-hole',
   ],
   [

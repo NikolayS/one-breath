@@ -12,7 +12,7 @@ import { glare, reefSkin } from './reef-skin.ts'
 const { sin, cos, PI, min, max, sqrt, abs, exp } = Math
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b)
 const mix = T.MathUtils.lerp
-export type Species = 'giant' | 'geometric'
+export type Species = 'giant' | 'geometric' | 'green'
 
 // Metres back from the snout, then the back, the throat and half the width
 // of a giant moray some 1.8 m long. The forehead dips behind the eyes, then
@@ -202,7 +202,6 @@ function geometry(species: Species, low: boolean) {
 // the girth on either side of the back up and down. Red is the distance
 // into a dark spot, green a soft tone.
 function paint(species: Species, low: boolean) {
-  const w = low ? 400 : 720, h = low ? 144 : 256, data = new Uint8Array(4*w*h)
   const rng = randGen(species === 'giant' ? 5147 : 811)
   const grid = Float64Array.from({length:4096},() => rng())
   const at = (i: number, j: number, k: number) => grid[i*73+j*179+k*811&4095]
@@ -210,6 +209,18 @@ function paint(species: Species, low: boolean) {
     const i = Math.floor(x), j = Math.floor(y), u = x-i, v = y-j, a = u*u*(3-2*u), b = v*v*(3-2*v)
     return mix(mix(at(i,j,0),at(i+1,j,0),a),mix(at(i,j+1,0),at(i+1,j+1,0),a),b)
   }
+  // The western Atlantic green moray has a nearly uniform skin. Keep
+  // the slight variation in mucus thickness, without generating spots.
+  if (species === 'green') {
+    const w = 128, h = 64, data = new Uint8Array(4*w*h)
+    for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+      const n=4*(x+y*w)
+      data[n+1]=255*(.68*soft(x/12,y/10)+.32*soft(x/4,y/3))
+      data[n+3]=255
+    }
+    return {data,w,h}
+  }
+  const w = low ? 400 : 720, h = low ? 144 : 256, data = new Uint8Array(4*w*h)
   // The spots grow towards the tail. Count them off along the body.
   const cell = (x: number) => .0078+.0272*smooth(.03,.27,x)
   const columns: { x: number, size: number, count: number, big: number }[] = []
@@ -341,7 +352,10 @@ void main(){
     // Fine folds cross the loose skin of the throat and neck.
     float fold=near*(noise(vec2(L.x*300.,arc*85.))-.5);
     float back=smoothstep(-.035,.055,L.y),nape=smoothstep(.09,.30,L.x);
-    #ifdef GEOMETRIC
+    #ifdef GREEN_MORAY
+      skin=mix(vec3(.56,.58,.30),vec3(.25,.33,.16),back);
+      skin*=1.+.30*cloud+.125*grain;
+    #elif defined(GEOMETRIC)
       vec3 ground=mix(vec3(.560,.440,.310),vec3(.740,.700,.655),smoothstep(.060,.300,L.x+.13*cloud));
       ground=mix(ground,vec3(.660,.560,.430),.45*(1.-back)*(1.-nape));
       ground*=1.+.18*cloud+.10*grain;
@@ -363,7 +377,7 @@ void main(){
       // pharynx empties.
       vec2 g=vec2(L.x-${GILL.x.toFixed(3)},L.y-(${GILL.y.toFixed(3)}));
       float hole=length(g/vec2(.0050+.0042*vent,.0098+.0052*vent));
-      #ifdef GEOMETRIC
+      #if defined(GEOMETRIC) || defined(GREEN_MORAY)
         skin=mix(skin,vec3(.300,.235,.200),.50*exp(-hole*hole*.30));
       #else
         skin=mix(skin,vec3(.060,.048,.042),.93*exp(-pow(length(g/vec2(.024,.021))+.22*cloud,4.)));
@@ -502,14 +516,15 @@ export function moray(w, parent: T.Object3D, species: Species, size = 1) {
     shelter: { value: new T.Vector4(0,0,0,.3) }, outward: { value: V(0,0,1) }, sill: { value: new T.Vector2(-99,0) },
   }
   const skin = new T.ShaderMaterial({
-    uniforms: { ...w.sea.u, ...own, coat: { value: coat } }, defines: species === 'geometric' ? { GEOMETRIC: 1, ...glare(w) } : glare(w),
+    uniforms: { ...w.sea.u, ...own, coat: { value: coat } },
+    defines: { ...glare(w), ...(species === 'geometric' && { GEOMETRIC: 1 }), ...(species === 'green' && { GREEN_MORAY: 1 }) },
     vertexShader, fragmentShader, side: T.DoubleSide })
   // Past a few metres the coarse shape is all a lens can resolve.
   const body = new T.LOD()
   parent.add(body)
   for (const [n,low] of (w.low ? [true] : [false,true]).entries())
     body.addLevel(mesh(body, kept(shapes,species+low,() => geometry(species,low)).clone(), skin), 5.5*size*n, .08)
-  body.name = species === 'giant' ? 'Giant moray' : 'Geometric moray'
+  body.name = species === 'green' ? 'Green moray' : species === 'giant' ? 'Giant moray' : 'Geometric moray'
   return { ...own, body, gap: GAP*size, joints: own.joints.value }
 }
 // Lay the spine from the snout, along a level head and over an easy bend

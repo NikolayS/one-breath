@@ -18,7 +18,10 @@ export const studies: Record<number, [string, string, string][]> = {
   ],
   0: [
     ['From sand to limestone',
-      'The opening measures about 45 by 55 m. A much narrower oval forms between 10 and 15 m. The game uses these dimensions to place the slope, rocky ledges and thin streams of falling sand.',
+      'The opening measures about 45 by 55 m. As the walls narrow at 10 to 15 m, look for occasional trickles of sand spilling over the ledges. Fine grains hang in the water after each release.',
+      'https://verticalblue.net/deans-blue-hole'],
+    ['A flash of silver',
+      'Tarpon gather in the shade around 20 m. Watch for the glint of their scales when they turn. Visibility here can range from 10 to 50 m. Each simulated visit draws from that range unless you set your own estimate.',
       'https://verticalblue.net/deans-blue-hole'],
     ['Where the walls disappear',
       'Below the ledges the chamber spreads to at least 100 m across. The game lets the wall fade beyond visibility. The shape of the lower passages is unknown in the simulation.',

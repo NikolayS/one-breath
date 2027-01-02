@@ -123,6 +123,7 @@ suite([
   'head-torch',
   'safety-team',
   'dive-teams',
+  'water-day',
   'night-teams',
   'coast-visits',
   'night-pair',

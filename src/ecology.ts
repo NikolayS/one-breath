@@ -4,6 +4,7 @@
 type Guild = keyof typeof fish
 export const fish = {
   grunt:    [0x84b5c5, 0xffca40, 1.12, .145, .298, 1],
+  yellowtail:[0x96aeb0, 0xffdb24, 1.04, .206, .412, 12],
   anthias:  [0xff7827, 0xffcb53, 1.12, .069, .141, 2],
   salema:   [0xa7c8c5, 0xf8c449, 1.15, .173, .307, 1],
   bream:    [0x90aeb2, 0x21374a, 1.39, .144, .268, 3],
@@ -34,7 +35,7 @@ export const fish = {
 // goldies live over their corals in reef-life.ts, not out in the blue.
 export type Stock = [Guild, Guild, number, number, number, number, number]
 export const schools: Record<number, Stock> = {
-  0:  ['grunt','bait', 40, 2, 4, 8, 11],
+  0:  ['yellowtail','jack', 32, 3, 5, 8, 11],
   1:  ['fusilier','fusilier', 48, 3, 6, 9, 14],
   2:  ['tetra','tetra', 11, 1, 1.8, 2.7, 4],
   3:  ['grunt','bait', 66, 3, 6, 11, 18],
@@ -110,6 +111,14 @@ vec3 flankPaint(vec2 uv) {
     mark=smoothstep(.003,.031,line+.15*smoothstep(.48,1.,x))*smoothstep(.18,.67,x)+tail;
   }else if(type<5.5){
     mark=.69*tail+.96*(1.-smoothstep(.009,.025,distance(uv,vec2(.838,.0))));
+  }else if(type>11.5){
+    // Yellowtail snapper. The band widens from snout to fork, with
+    // small gold spots above it and a nearly white belly below.
+    float band=abs(y-.021*(1.-x));
+    float gold=1.-smoothstep(.010+.026*x,.024+.026*x,band);
+    float dash=sin(62.*x)*sin(130.*y);
+    mark=max(tail,max(gold,.75*mask*smoothstep(.62,.94,dash)*smoothstep(.04,.08,y)));
+    body=mix(vec3(.84,.86,.78),body,smoothstep(-.11,.04,y));
   }else if(type>10.5){
     // Brown in front, white behind, as if it had been dipped.
     mark=smoothstep(.585,.615,x);

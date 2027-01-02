@@ -142,7 +142,7 @@ export class NightTeams {
   update(t: number) {
     const { world, plan, cast, bones, lamps, lights, troupe, exhaust, looks } = this, { camera, dive, sea, player } = world
     const { c, since } = this.clock(t), { fresh } = this, hidden = world.formStudy
-    this.fog.value = (sea.u.fog?.value ?? .2) * (dive.site.vis < 15 ? .78 : .88)
+    this.fog.value = (sea.u.fog?.value ?? .2) * ((sea.visibility ?? dive.site.vis) < 15 ? .78 : .88)
     camera.updateMatrixWorld()
     seen.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     lens.copy(camera.position)

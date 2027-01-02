@@ -25,6 +25,8 @@ import { EvenClock, tick } from './even-clock.ts'
 import { AudioSea, soundChannels } from './sound.ts'
 import { AudioPlayback } from './audio-playback.ts'
 import { outdoor, sceneSite, snapshot } from './conditions.ts'
+import { nextVisit } from './visit.ts'
+import { waterDay } from './water-day.ts'
 import { weatherPanel } from './weather-panel.ts'
 import {depthPanel, drawMap} from './bathymetry.ts'
 import { communities } from './communities.ts'
@@ -351,6 +353,7 @@ function menuView(keep = true) {
   if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 10 })
   const venue = sites[state.site]
   const s = sceneSite(venue, snapshot(venue))
+  const day = waterDay(s, nextVisit(s.id, state.logs))
   $('#wxButton').hidden = !outdoor(s)
   $('#wxButton').classList.toggle('applied', !!s.weather)
   // Let a shared link choose its destination before prefetching.
@@ -381,7 +384,7 @@ function menuView(keep = true) {
       s.pool ? 'Length' : s.indoor ? 'Max depth' : 'Line limit',
     ],
     ['thermo', Number(s.temp.toFixed(1)) + '°C', 'Water temp'],
-    ['eye', s.vis + ' m', s.weather?.vis != null ? 'Your estimate' : 'Visibility'],
+    ['eye', (day?.visibility ?? s.vis) + ' m', s.weather?.vis != null ? 'Your estimate' : 'Visibility'],
   ]
   $('#conditions').innerHTML = measurements
     .map(
@@ -1279,7 +1282,7 @@ function conditions(id) {
     if (state.site !== id) return selectSite(id)
     menuView()
   }
-  weatherPanel({site, show, link, esc, done:exitWeather})
+  weatherPanel({site, show, link, esc, done:exitWeather, simulated:waterDay(site, nextVisit(id, state.logs))?.visibility})
 }
 function action(raw) {
   const [a, b] = raw.split('.')
@@ -1708,8 +1711,8 @@ function surfaceNow() {
   powerUp()
 }
 function shareBuoy(replace: boolean, firstPerson: boolean) {
-  const { site, code, target, lighting } = state
-  share('surface', { site, code, target, firstPerson, lighting, vwtMono: state.tune?.vwtMono }, replace)
+  const { site, code, target, lighting, mode, system } = state
+  share('surface', { site, code, target, firstPerson, lighting, mode, system, vwtMono: state.tune?.vwtMono }, replace)
 }
 // Use the existing subtitle slot. The ordinary toast would cover the
 // depth and reserve on a phone precisely when the player changes view.
@@ -3352,6 +3355,8 @@ function resultHighlight(log) {
     'diveMoment', 'aria-label="Replay from ' + stamp + ' · ' + esc(m.title) + '"')
 }
 function resultBody(l, just = false) {
+  const simulated = !just && l.company && l.weather?.vis == null
+    ? waterDay(sites[l.site], l.company.visit)?.visibility : undefined
   return (
     '<div class="stack"><div class="row wrapRow">' +
     label(l.code + ' · ' + sites[l.site].name) +
@@ -3411,6 +3416,7 @@ function resultBody(l, just = false) {
           l.weather.water != null ? l.weather.water+' °C' : '',
           l.weather.vis != null ? l.weather.vis+' m visibility' : '',
           l.weather.height != null ? l.weather.height+' m waves' : ''].filter(Boolean).join(' · '))+'</small>' : '') +
+    (simulated != null ? '<small class="row">' + icon('eye',16) + simulated + ' m simulated visibility</small>' : '') +
     protocolSummary(l) +
     (l.turned?.by === 'drift' ? '' : glideResult(l)) +
     graph(l) +
@@ -4997,6 +5003,11 @@ async function followLink() {
           state.target = option.target
         }
         fitReturn(option.vwtMono)
+        if (option.mode === 'Competition') {
+          if (state.mode !== option.mode || option.system && state.system !== option.system) state.tour = -1
+          state.mode = option.mode
+          if (option.system) state.system = option.system
+        }
       } else if ((option?.site ?? option) !== state.site) selectSite(option?.site ?? option)
       if (option?.lighting) state.lighting = option.lighting
       return start(page === 'float', option?.firstPerson)

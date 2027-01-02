@@ -566,9 +566,11 @@ const seaward = `
 // attenuation and the shadow of the reef give the view its depth. No sky
 // photograph or light shafts drawn in screen space.
 const blue = `
+  uniform vec4 visit;
   // The fine pattern comes with the direct light, and crisp is its share.
   // At 0 only the mean is left, and nothing is looked up for it.
   vec3 archOffshore(vec3 ray,float crisp){
+    float flow=visit.x+visit.y;
     float s=dot(cameraPosition,outward);
     float axial=dot(ray,outward);
     float across=dot(ray,cross(outward,vec3(0.,1.,0.)));
@@ -584,14 +586,14 @@ const blue = `
     float wallShade=1.-.42*smoothstep(.018,.52,abs(across+.03))*(1.-outdoors);
     float scatter=.5, screen=.5, veil=.4, streak=.4;
     if(crisp>0.){
-      scatter=mix(scatter,noise(vec2(12.*across+.032*t,2.2*elevation+.016*t)),crisp);
+      scatter=mix(scatter,noise(vec2(12.*across+.032*flow,2.2*elevation+.016*flow)),crisp);
       // The cliff screens diffuse skylight from the edges of open water.
       float key=across/(1.4-tilt)+.07*axial;
-      screen=mix(screen,noise(vec2(key*11.-.005*t,elevation*1.9+.01*t)),crisp);
+      screen=mix(screen,noise(vec2(key*11.-.005*flow,elevation*1.9+.01*flow)),crisp);
       // Broad bands survive the long path down from the sunlit surface.
       // Sample a fixed patch offshore, rather than locking the shimmer to
       // the screen. Let the lower water fall away into a uniform blue.
-      vec3 crossing=cameraPosition+ray*mix(17.,31.,reach);
+      vec3 crossing=cameraPosition+ray*mix(17.,31.,reach)+vec3(.044,0.,-.066)*visit.y;
       veil=mix(veil,sunPatch(crossing*vec3(.57,.32,.57)),crisp);
       streak=mix(streak,sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.)),crisp);
     }
@@ -604,7 +606,9 @@ const blue = `
     // the middle of the opening starts to glow.
     light+=.20*smoothstep(.02,.62,elevation)*cone*mix(.55,1.5,smoothstep(3.,33.,s));
     float soft=smoothstep(-.29,.39,elevation)*cone;
-    float shaft=soft*(.16+.47*veil+.37*streak);
+    // The arch receives light from the open sea, screened by a reef.
+    // With overcast skies and suspended matter it becomes diffuse.
+    float shaft=soft*(.16+.47*veil+.37*streak)*(.32+.8*visit.z)*(1.-.45*visit.w);
     light=light*(1.+.084*(shaft-.42*soft))+.09*shaft;
     // Some sixty metres down no ripple of the surface can be made out. The
     // light overhead is a wide soft glow, a little brighter than the view out.
@@ -612,6 +616,7 @@ const blue = `
     // It fades with depth like any open sea with this visibility. The curve
     // below holds up the brightest light, so the rate makes up for that.
     light*=wallShade*openSide*exp(-.60*fog*max(0.,-cameraPosition.y-57.))*(1.-1.1*min(0.,waterStain.x));
+    light*=.76+.32*visit.z-.14*visit.w;
     if(light>.58) light=.58+.40*(1.-exp((.58-light)/.40));
     // The longer the way through the water, the less green is left in it.
     // Red is gone at any brightness this far down.

@@ -214,6 +214,7 @@ export class DiveLights {
 
   constructor(world, private floor: (x: number, z: number) => number) {
     const { sea, scene, low, dive } = world
+    const visibility = sea.visibility ?? dive.site.vis
     this.loss = new T.Vector3(...waters[dive.site.id] ?? waters[39])
     this.water = sea.u.sandyShelf
     this.shared = { lampAt: { value: this.at }, lampWay: { value: this.way },
@@ -230,7 +231,7 @@ export class DiveLights {
     const { t, lightField, mirrorPass } = sea.u
     const paint = { transparent: true, depthWrite: false, blending: T.AdditiveBlending }
     this.beams = new T.Mesh(cone, new T.ShaderMaterial({ ...paint, side: T.DoubleSide, defines: { STEPS: low ? 5 : 8 },
-      uniforms: { t, lightField, mirrorPass, murk: { value: dive.site.vis < 10 ? .24 : dive.site.vis < 15 ? .19 : .20 }, beamAt: { value: this.at }, beamWay: { value: this.way },
+      uniforms: { t, lightField, mirrorPass, murk: { value: visibility < 10 ? .24 : visibility < 15 ? .19 : .20 }, beamAt: { value: this.at }, beamWay: { value: this.way },
         beamBed: { value: this.bed }, beamHue: { value: this.hue }, beamLoss: { value: this.fade } },
       vertexShader: beamVertex, fragmentShader: beamFragment }))
     this.beams.name = 'Torch beams'

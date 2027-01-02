@@ -41,7 +41,7 @@ function reading(r) {
   if (r.vis != null) data.push('Visibility ' + round(r.vis) + ' m')
   return data.join(' · ')
 }
-export function weatherPanel({ site, show, link, esc, done }) {
+export function weatherPanel({ site, show, link, esc, done, simulated = undefined }) {
   const local = isLocal(site.id),
     marine = oceanSite(site)
   if (!outdoor(site))
@@ -62,7 +62,7 @@ export function weatherPanel({ site, show, link, esc, done }) {
     ? '<section class="wxCamera"><h3>Scripps Pier</h3>' +
       link(pierViz, 'PierViz · underwater camera ↗') +
       '<p>The stream can go offline. If the picture is missing or frozen, use the ' +
-      round(site.vis) + ' m site default or a recent local report.</p>' +
+      round(simulated ?? site.vis) + ' m simulation or a recent local report.</p>' +
       '<details><summary>Estimate visibility from the pilings</summary>' +
       '<p>Choose the farthest piling you can see in the current feed, then review and apply below. Visibility at the pier can differ from this site.</p>' +
       link('https://coollab.ucsd.edu/pierdistances/', 'Scripps piling diagram ↗') +
@@ -134,7 +134,9 @@ export function weatherPanel({ site, show, link, esc, done }) {
           ) +
           ' provides significant wave height, mean period and direction when available. Waves at the buoy can differ from your site. '
         : '') +
-      'Only the game venue is sent. Visibility uses the site default unless you enter an estimate. Weather affects daylight, surface texture and lighting. The game scales waves for the camera.</p></details>' +
+      'Only the game venue is sent. ' +
+      (simulated == null ? 'Visibility uses the site default' : 'Visibility varies between simulated visits') +
+      ' unless you enter an estimate. Weather affects daylight, surface texture and lighting. The game scales waves for the camera.</p></details>' +
       '<p class="wxWarning">For simulation only. Check real conditions separately.</p>' +
       '<button id="wxDone" type="button" class="secondary full">Done</button></div>' +
       '<div class="wxCommunity">' +
@@ -186,7 +188,7 @@ export function weatherPanel({ site, show, link, esc, done }) {
               ? 'Model'
               : 'Default',
       ) +
-      meter('Visibility', round(s.vis) + ' m', snap?.vis != null ? 'Estimate' : 'Default') +
+      meter('Visibility', round(snap?.vis ?? simulated ?? s.vis) + ' m', snap?.vis != null ? 'Estimate' : simulated != null ? 'Simulated' : 'Default') +
       (marine
         ? meter(
             'Waves',

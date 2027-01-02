@@ -60,6 +60,7 @@ import { redSeaLife } from './red-sea.ts'
 import { livingReef, livingSites } from './living-reef.ts'
 import { crestDepth, reefTop } from './reef-top.ts'
 import { bahamas } from './sandfall.ts'
+import { prepareWater, waterClock, type WaterDay } from './water-day.ts'
 import { fimRelease, turnAge, Dive, clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 import { lensClearance } from './lens-clearance.ts'
 export { fishSchool }
@@ -557,6 +558,7 @@ function buoyReach(pose: { arrival?: number, pose: number }) {
 }
 
 export class DiveScene {
+  declare waterDay?: WaterDay
   declare dive: Dive
   declare state: ReturnType<typeof import('./equipment.ts').fresh>
   declare host: HTMLElement
@@ -587,6 +589,7 @@ export class DiveScene {
   declare school?: (time: number, depth: number) => void
   declare animalPass?: (time: number, depth: number) => void
   declare residents?: ReturnType<typeof redSeaLife>
+  declare ledgeLife?: (time: number, player: T.Vector3) => void
   declare reefFlat?: ReturnType<typeof reefTop>
   declare alive?: T.Group
   declare teams?: DiveTeams | NightTeams
@@ -665,7 +668,12 @@ export class DiveScene {
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(52, 1, 0.022, 160)
     if (!previous) host.prepend(renderer.domElement)
-    this.sea = new Sea(this.scene, dive.site)
+    this.waterDay = prepareWater(dive, state.logs, previous?.dive)
+    const water = this.waterDay
+    // Only the rendered water changes. Keep the site used for scoring,
+    // equipment, weather reports and wave contact untouched.
+    this.sea = new Sea(this.scene, water ? { ...dive.site, vis: water.visibility } : dive.site)
+    if (water) this.sea.u.visit.value.set(0, water.phase, water.sun, water.load)
     this.sea.u.closeUp.value = Number(!this.low)
     if (!dive.pool) this.sea.evening = this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
     const lamp = dive.pool || state.headTorch === false ? null : torchPlan(dive.site, dive.target, this.sea.u.dusk.value)
@@ -1372,6 +1380,8 @@ export class DiveScene {
       pool = d.pool
     // An opening above the water first draws every hidden animal once.
     const priming = openingFrame && depth < 3
+    const waterTime = this.waterDay ? waterClock(d, t) : t
+    const shoalTime = waterTime + (this.waterDay?.phase ?? 0)
     this.parked?.(t, depth)
     if (!this.framing) {
       const showKit = this.parked && !pool && d.phase === 'ready' && !d.drift && !this.state.view
@@ -1467,8 +1477,8 @@ export class DiveScene {
       this.steve?.(t,depth)
       if (this.bank) this.bank.visible = depth < 8
       // The small fish part around the larger animals, so pose those first.
-      if (!priming) this.animalPass?.(t, depth)
-      this.school?.(t, depth)
+      if (!priming) this.animalPass?.(waterTime, depth)
+      this.school?.(shoalTime, depth)
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       const s = this.safety
@@ -2197,14 +2207,15 @@ export class DiveScene {
     }
     // Somebody who lies face down has looked at the water for a while.
     this.sea.adapted = prone
-    this.sea.update(t, depth, cam, crest)
+    this.sea.update(t, depth, cam, crest, waterTime)
     this.updateTorch?.(this.plate, openingFrame, first ? cam : undefined)
     if (this.sea.u.nearField) {
       // Discount the extra oblique path from the raised orbit to the bed.
       const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7 + 1.65 * shelf)
-      this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - d.site.vis) / 5)
+      this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - (this.waterDay?.visibility ?? d.site.vis)) / 5)
     }
-    if (priming) this.animalPass?.(t, depth)
+    if (priming) this.animalPass?.(waterTime, depth)
+    this.ledgeLife?.(shoalTime, root.position)
     this.residents?.(t, root.position)
     // From the air nothing of it shows through the surface.
     if (this.alive) this.alive.visible = openingFrame || cam.position.y < -.05
@@ -2617,6 +2628,9 @@ export class DiveScene {
     this.sea.portraitReady = null
     if (this.opening) this.host.classList.remove('awaitScenery')
     this.strata?.dispose()
+    // The lens overlay lives in the horizon pass, outside this.scene.
+    // Release its private buffers even when a refit reuses the canvas.
+    if (this.paneDrops) releaseTree(this.paneDrops)
     this.horizon.dispose()
     if (!keepCanvas) this.budget.dispose()
     releaseTree(this.scene)

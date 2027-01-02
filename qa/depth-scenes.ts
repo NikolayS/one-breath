@@ -13,7 +13,11 @@ const divers = ['Blue Hole', 'Lighthouse Bay', 'La Jolla Cove', 'La Jolla Shores
 const overhead = ['Blue Hole', 'Dean’s Blue Hole', 'Panglao', 'Amed', 'Lake Garda']
 const scenes = [...cards.map(site => site + ' · cards out of sight '), ...divers.map(site => site + ' · other divers at the end of sight '),
   ...overhead.map(site => site + ' · sharpest edge overhead '), 'Beyond the Arch · ', 'The Arch · ']
-assert.equal(scenes.length, 27)
+for (const quality of ['Low','High']) {
+  for (const name of ['Blue Hole · sharpest edge overhead ', 'Dean’s Blue Hole · sharpest edge overhead ', 'Beyond the Arch · ', 'The Arch · '])
+    scenes.push('Clear ' + quality + ' · ' + name)
+}
+assert.equal(scenes.length, 35)
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const origin = 'http://127.0.0.1:' + Number(process.argv[2] || 5091)

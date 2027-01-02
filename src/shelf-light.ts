@@ -26,6 +26,7 @@ vec3 shelfEvening(vec3 water,vec3 dark,float height,float sun){
 const fragment = `
 uniform sampler2D lightField;
 uniform float fog, siltDepth, t, dusk, fade, north;
+uniform vec4 visit;
 uniform vec3 tint, abyss, eye;
 uniform vec2 forecast;
 varying vec3 direction;
@@ -42,7 +43,9 @@ void main(){
   float forward=max(0.,dot(ray,key));
   float vertical=smoothstep(-.55,.68,ray.y);
   float reach=clamp(2.1/max(.06,fog),4.5,13.);
-  float sky=1.-.78*forecast.x;
+  float sky=(1.-.78*forecast.x)*(.72+.32*visit.z);
+  float drift=visit.x+visit.y;
+  float centre=siltDepth+.68*sin(drift*.16+eye.x*.22);
   // Any pattern sampled at a few distances from the lens turns into rings
   // around it. The murk is even, and only the silt varies with the depth.
   float weight=.0, mist=.0;
@@ -52,8 +55,8 @@ void main(){
     float w=exp(-range*fog*.71)*(.65+.72*u);
     weight+=w;
     // Slumped sheets of suspended sand collect around the game's layer.
-    float layer=1.-smoothstep(.34,3.04,abs(min(eye.y,0.)+range*ray.y+siltDepth));
-    mist+=w*(.14+.86*layer)*.66;
+    float layer=1.-smoothstep(.34,3.04,abs(min(eye.y,0.)+range*ray.y+centre));
+    mist+=w*(.14+.86*layer)*(.49+.34*visit.w);
   }
   mist/=weight;
   // Beams stay straight and meet in the sun, as in the open sea. Haze this
@@ -63,7 +66,7 @@ void main(){
   float rate=length(across);
   across/=max(.001,rate);
   float bearing=atan(across.y,across.x)*.1591549, offset=lens.x*across.y-lens.y*across.x;
-  float broad=textureLod(lightField,vec2(bearing*2.+.009*offset,.021*offset+.0043*t),2.5).a;
+  float broad=textureLod(lightField,vec2(bearing*2.+.009*offset,.021*offset+.0043*drift),2.5).a;
   float light=.27+.85*(broad-.5)*smoothstep(.12,.62,rate)*smoothstep(.38,.85,ray.y)*exp(-.05*height);
   float sunlit=(1.-smoothstep(3.,43.,height))*sky;
   float top=exp(-height*.083);
@@ -76,6 +79,8 @@ void main(){
   vec3 base=abyss*(.64+.43*vertical)+tint*(.034+.24*vertical*vertical);
   base+=vec3(.019,.04,.032)*(1.-vertical)*sunlit;
   base=mix(base,vec3(.33,.48,.365),mist*.56);
+  // Diffuse green backscatter over sand on less transparent days.
+  base=mix(base,vec3(.157,.335,.218),visit.w*(.10+.13*mist)*top);
   float bottomBounce=(1.-smoothstep(-.69,.16,ray.y))*(1.-smoothstep(11.,25.,height));
   base+=vec3(.036,.056,.048)*bottomBounce*(.76+.61*light);
   base+=mix(tint,vec3(.82,.96,.72),.43)*shafts*(.38+.23*vertical);

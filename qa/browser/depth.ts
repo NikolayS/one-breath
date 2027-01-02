@@ -3,7 +3,7 @@ import { Dive } from '../../src/engine.ts'
 import { fresh } from '../../src/equipment.ts'
 import { demo, timeline } from '../../src/film.ts'
 import { Sea } from '../../src/ocean.ts'
-import { DiveScene } from '../../src/scene.ts'
+import { DiveScene, sharedRenderer } from '../../src/scene.ts'
 import { DiveTeams } from '../../src/dive-teams.ts'
 import { waterColumn } from '../../src/layers.ts'
 import { present, teamSites } from '../../src/team-plan.ts'
@@ -119,14 +119,23 @@ async function lookingUp(host: HTMLElement) {
   view.style.cssText = 'width:480px;height:270px'
   host.appendChild(view)
   try {
-    for (const id of [1, 0, 8, 28, 19]) {
+    // Clear days were revealing the rim from 77 m. The high detail
+    // reef also exposed a single white pixel on a narrow triangle.
+    const views: [number, number?, string?][] = [[1],[0],[8],[28],[19],
+      [1,33,'Low'], [1,33,'High'], [0,26,'Low'], [0,26,'High']]
+    for (const [id, visit, quality = 'Low'] of views) {
       const site = sites[id], target = Math.min(80, site.max)
       const dive = new Dive({ site, code: 'CWT', target })
+      if (visit != null) dive.company = {visit, lead: 3}
+      const label = visit == null ? '' : 'Clear ' + quality + ' · '
       const film = timeline(demo('CWT', id, target, {}))
       film.sample(dive, 0)
-      const world = new DiveScene(view, dive, { ...fresh(), sound: false, lighting: 'Daylight', quality: 'Low', motion: true, view: 0 })
+      const memory = sharedRenderer().info.memory
+      const before = memory.geometries
+      const world = new DiveScene(view, dive, { ...fresh(), sound: false, lighting: 'Daylight', quality, motion: true, view: 0 })
       try {
         const { renderer, scene, sea, horizon } = world, gl = renderer.getContext()
+        if (visit != null && sea.visibility < (id === 1 ? 40 : 47)) throw Error('Missing clear-water case at ' + site.name)
         await pictures(site.name, scene, () => !!horizon.texture.loaded.value)
         world.budget.sample = () => false
         renderer.setDrawingBufferSize(480, 270, 1)
@@ -178,14 +187,14 @@ async function lookingUp(host: HTMLElement) {
           last = light
           const drawn = sea.top.visible
           // The first depth that does without the surface may not show it.
-          if (depth > 1.75 * site.vis || !drawn) {
+          if (depth > 1.75 * sea.visibility || !drawn) {
             sea.top.visible = !drawn
             const other = spread(middle(frame), middle(read()))
             if (drawn) image = Math.max(image, other)
             else if (!gone) { gone = depth; step = other }
           }
         }
-        const report = site.name + ' · sharpest edge overhead at ' + dive.d.toFixed(0) + ' m ' + edge + ' / 255 · surface out of sight ' + image +
+        const report = label + site.name + ' · sharpest edge overhead at ' + dive.d.toFixed(0) + ' m ' + edge + ' / 255 · surface out of sight ' + image +
           (gone ? ' · dropped at ' + gone + ' m for ' + step : '') + ' · light overhead ' + first.toFixed(0) + ' to ' + last.toFixed(0) + ', up by ' + rise.toFixed(1)
         reports.push(report)
         if (edge > 12 || image > 6 || step > 2 || rise > 1.5 || last > .6 * first || gl.getError() !== gl.NO_ERROR) failed.push(report)
@@ -229,7 +238,7 @@ async function lookingUp(host: HTMLElement) {
           // they meet the Gulf.
           const peaks = [62, 70, 78, 86, 93].map(depth => sweep(0, depth, (depth - 92) / 40, (depth - 57) / 40))
           const outside = sweep(60, 60, -1.2, 9)
-          const arch = 'Beyond the Arch · brightest from the line at 62 to 93 m ' + peaks.map(v => v.toFixed(0)).join(', ') +
+          const arch = label + 'Beyond the Arch · brightest from the line at 62 to 93 m ' + peaks.map(v => v.toFixed(0)).join(', ') +
             ' · outside ' + outside.toFixed(0) + ' · darker above by ' + (100 * dims).toFixed(0) + '% · green ' + cyan.toFixed(2) + ' of the blue'
           reports.push(arch)
           if (dims > .3 || cyan > .66 || outside < 150 || peaks.some((v, i) => i > 0 && v > peaks[i - 1] + 10) ||
@@ -263,13 +272,21 @@ async function lookingUp(host: HTMLElement) {
           const afar = [[62, -.2], [70, 0], [78, .15], [92, .5]].map(([depth, slope]) => outline(0, depth, slope))
           const entry = outline(14, 66, 0)
           stone.visible = false
-          const edges = 'The Arch · its outline from the line at 62 to 92 m ' + afar.join(', ') + ' / 255 · from the entrance ' + entry
+          const edges = label + 'The Arch · its outline from the line at 62 to 92 m ' + afar.join(', ') + ' / 255 · from the entrance ' + entry
           reports.push(edges)
           if (Math.max(...afar) > 50 || entry < 1.5 * afar[0]) failed.push(edges)
+        }
+        // Exercise the separate lens overlay even on a dive that finishes
+        // underwater. The next site inherits this renderer and its buffers.
+        if (world.paneDrops) {
+          world.paneDrops.visible = true
+          renderer.render(world.paneDrops, world.camera)
         }
       } finally {
         world.dispose()
       }
+      if (memory.geometries > before)
+        throw Error(label + site.name + ' retained ' + (memory.geometries - before) + ' extra geometries after disposal')
       await new Promise(requestAnimationFrame)
     }
   } finally {

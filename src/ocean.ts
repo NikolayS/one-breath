@@ -978,6 +978,7 @@ export class Sea {
   declare shelf: boolean
   declare visibility: number
   declare site: { id: number, vis: number, pool?: unknown, indoor?: unknown }
+  declare deepReef?: Sea['site']
   // Colour of the light near the surface, and how fast each part of it fades
   // against the part that lasts longest.
   declare hue?: { tint: T.Color, abyss: T.Color, loss: T.Vector3 }
@@ -1008,6 +1009,7 @@ export class Sea {
     this.shelf = site.feature === 'canyon'
     this.visibility = site.vis
     this.site = site
+    if (site.id === 1 && site.vis > 35) this.deepReef = { ...site }
     const kelp = site.water === 'kelp'
     const spring = site.feature === 'platform' || site.feature === 'skylight'
     const shallow = kelp
@@ -1035,6 +1037,8 @@ export class Sea {
     const cloud = this.cloud = waterColumn(site.id)
     this.u = {
       t: { value: 0 },
+      // Time since arrival, phase of this visit, skylight and suspended load.
+      visit: { value: new T.Vector4(0, 0, 1, 0) },
       lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
       dusk: { value: 0 },
       torchSource: { value: new T.Vector4(0, 0, 0, 0) },
@@ -1109,8 +1113,9 @@ export class Sea {
     // ceiling after the underwater walls so they can hide that work.
     this.top.renderOrder = 9
   }
-  update(t, d, camera, crest = 0) {
+  update(t, d, camera, crest = 0, visitTime = t) {
     this.u.t.value = t
+    this.u.visit.value.x = visitTime
     this.updateShore?.(camera.position)
     if (this.shelf) {
       const band = this.u.siltDepth.value
@@ -1123,15 +1128,25 @@ export class Sea {
       }
       // Internal waves carry fine sediment across the shelf. The height,
       // speed and extra attenuation are visual estimates for this session.
-      const center = band + .68 * Math.sin(t*.16 + camera.position.x*.22)
-      const plume = band ? .36 * Math.exp(-(((d - center) / 2.1) ** 2)) : 0
-      this.u.fog.value = (1.42 + plume + .07 * Math.sin(d*.78 + t*.13)) / this.visibility
+      const { x, y, w: load } = this.u.visit.value
+      const waterTime = x + y
+      const center = band + .68 * Math.sin(waterTime*.16 + camera.position.x*.22)
+      const plume = band ? (.26 + .21 * load) * Math.exp(-(((d - center) / 2.1) ** 2)) : 0
+      this.u.fog.value = (1.42 + plume + .07 * Math.sin(d*.78 + waterTime*.13)) / this.visibility
     }
     this.u.depth.value = d
     // Under the cloud it is night at noon. Only the place of the lens
     // decides, so a replay can cross the layer either way or start in it.
     if (this.cloud) this.u.dusk.value = mix(1, this.evening, daylightLeft(this.cloud, -camera.position.y))
-    const { fade, gloom } = daylight(this.site, d)
+    // A clear day at the saddle should not light the entire shaft.
+    // Keep the surface estimate intact and increase scatter inside the
+    // shaded bowl. Use the same optical path for outlines and skylight.
+    const optics = this.deepReef ?? this.site
+    if (this.deepReef) {
+      optics.vis = mix(this.visibility, 35, .94 * smooth((d - 19) / 32))
+      this.u.fog.value = 1.96 / optics.vis
+    }
+    const { fade, gloom } = daylight(optics, d)
     this.u.fade.value = 1 - (1 - 0.5 * this.u.dusk.value) * (1 - fade)
     this.u.gloom.value = gloom
     // The crew brings a lamp up as the last of the day goes, sooner in a
@@ -1231,6 +1246,9 @@ export class Sea {
         common + surfaceLight + limestone +
         `
    varying vec3 P,N;
+   #ifdef SAND_BANK
+   uniform vec4 visit;
+   #endif
    #ifdef CLIFF_LIGHT
    varying float access;
    #endif
@@ -1299,7 +1317,7 @@ export class Sea {
      #ifdef SAND_BANK
      // Pale sand returns a substantial amount of light onto the bank's
      // near-vertical faces. Keep the undercuts shaded.
-     float dapples=caustic(P)*exp(min(0.,P.y)*.119)*(.29+.71*smoothstep(-.57,.54,n.y));
+     float dapples=caustic(P)*exp(min(0.,P.y)*.119)*(.29+.71*smoothstep(-.57,.54,n.y))*(.28+.84*visit.z);
      #else
      float dapples=caustic(P)*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,facing.y));
      #endif
@@ -1308,7 +1326,10 @@ export class Sea {
      ${rockLight}
      #endif
      #ifdef CLIFF_LIGHT
-     col*=access;
+     // At a silhouette some MSAA samples lie beyond a thin triangle.
+     // Extrapolated negative shelter would flip the exposure correction
+     // into a bright speck even through many metres of water.
+     col*=clamp(access,0.,1.15);
      #endif
      #if (defined(REEF_CREST) && !defined(SUBMERGED_REEF)) || defined(REEF_DEN)
      #ifdef LIVING_ROCK
@@ -1344,10 +1365,36 @@ export class Sea {
      col*=reached;
      #endif
      #ifdef SAND_BANK
-     float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*noise(P.xz*1.53));
-     float ribbon=sin(P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.);
-     vec3 sugar=vec3(.51,.76,.67)*(.92+.08*ribbon+(.58*dapples)) * (.81+.28*noise(P.xz*42.));
-     col=mix((.8+.47*albedo)*col*vec3(.83,1.08,.98),sugar,ledge);
+     {
+     // The shallow apron is sand, with small pockets left on the
+     // tops of the steps underneath. The underhangs stay bare.
+     float grit=noise(P.xz*1.53);
+     float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*grit);
+     float settled=smoothstep(.51,.91,facing.y+.28*(grit-.5))*(1.-smoothstep(4.,13.,-P.y));
+     float sand=max(ledge*smoothstep(-.18,.36,facing.y),settled*.83);
+     float groove=P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.;
+     float ribbon=sin(groove)*(1.-smoothstep(.83,3.12,fwidth(groove)));
+     float grain=(noise(P.xz*42.)-.5)*(1.-smoothstep(.014,.044,length(fwidth(P))));
+     vec3 sugar=vec3(.57,.74,.69)*(.92+.095*ribbon+.58*dapples) * (1.+.27*grain);
+     #ifdef CLIFF_LIGHT
+     sugar*=clamp(access,0.,1.15);
+     #endif
+     float flutes=noise(P.xz*.54+P.y*.12);
+     float bed=abs(sin(P.y*3.1+.84*grit+1.5*flutes));
+     float cut=(1.-smoothstep(.05,.35,bed))*smoothstep(.16,.64,flutes);
+     float shade=1.-.33*cut-.27*(1.-smoothstep(-.82,.03,n.y));
+     col=mix((.8+.47*albedo)*col*vec3(.89,.99,.98)*shade,sugar,sand);
+     // Chalk has a warm cast within arm's reach. The red disappears
+     // first with distance. Soften the highlights on the pale flats
+     // as a group so they keep their texture under bright caustics.
+     float nearStone=1.-smoothstep(1.5,12.,length(P-cameraPosition));
+     float buff=nearStone*(1.-smoothstep(5.,18.,-P.y));
+     col*=mix(vec3(1.,.92,.99),vec3(1.16,.83,.78),buff)*(.72+.27*visit.z);
+     col*=mix(vec3(.7,.87,.94),vec3(1.12,1.,.98),flutes);
+     float peak=max(col.r,max(col.g,col.b));
+     float over=max(0.,peak-.55);
+     col*=(1.-over/(peak+.001)*over/(over+.5));
+     }
      #endif
      #ifdef COVE_FLOOR
      float range=length(P-cameraPosition);

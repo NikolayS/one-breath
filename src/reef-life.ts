@@ -319,7 +319,7 @@ export function reefLife(w, homes: { home: Home, ground: Ground }[]) {
       }
     }
   }
-  const range = w.dive.site.vis+4, shows = sights.map(s => s.length)
+  const range = (w.sea.visibility ?? w.dive.site.vis)+4, shows = sights.map(s => s.length)
   let was = -1
   const step = (t: number, diver: T.Vector3) => {
     const slept = !reef.visible, dt = t-was, asleep = night() > .7

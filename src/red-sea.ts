@@ -219,7 +219,7 @@ export function redSeaLife(w, reefFace?: { wall: T.Mesh, rocks: T.InstancedMesh 
     rocks.push(rock)
     rig.updateMatrixWorld()
     const out = V(0,0,1).transformDirection(rig.matrixWorld), snout = at.clone()
-    act.push(tenant(w,rig,c,underneath(rock,shape,LEAN*c.size),snout))
+    act.push(morayInDen(w,rig,c,rock,shape,snout))
     // Keep a swimmer's lens in open water, an arm's length from the snout.
     // From the side it can come close enough for a portrait.
     refuges.push({ pos: V(0,0,-.45*shape.radius).applyMatrix4(rig.matrixWorld), clearance: .45*shape.radius+.40+.70*c.size, velocity: V() })
@@ -277,7 +277,8 @@ export function redSeaLife(w, reefFace?: { wall: T.Mesh, rocks: T.InstancedMesh 
 
 // The moray rests on the sill with its head in the light. Every few breaths
 // it reaches further out, looks about and settles back.
-function tenant(w, rig: T.Group, { species, size, rise = 0 }: Crevice, stone: ReturnType<typeof underneath>, snout: T.Vector3) {
+export function morayInDen(w, rig: T.Group, { species, size, rise = 0 }: Pick<Crevice,'species'|'size'|'rise'>, rock: T.Mesh, shape: Den, snout = V()) {
+  const stone = underneath(rock,shape,LEAN*size)
   // The belly sinks a little where it carries the weight of the neck. It
   // lies along the closed end of the crack, never in the middle.
   const eel = moray(w,rig,species,size), lift = stone.height+.057*size, lean = LEAN*size

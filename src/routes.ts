@@ -182,9 +182,14 @@ export function address(page, option) {
       query.set('code', option.code)
       query.set('target', option.target)
       if (option.code === 'VWT' && option.vwtMono === 1) query.set('fin', 'mono')
+      if (option.mode === 'Competition') {
+        query.set('mode', option.mode)
+        if (option.system === 'CMAS' || option.system === 'AIDA') query.set('system', option.system)
+      }
     }
     if (option.firstPerson) query.set('view', 'first')
     if (lights[option.lighting]) query.set('light', lights[option.lighting])
+    else if (option.mode === 'Competition' && option.lighting === 'Daylight') query.set('light', 'Daylight')
     return '#surface-' + option.site + asQuery(query)
   }
   if (page === 'swim' && option?.subject != null)
@@ -249,7 +254,8 @@ export function route(hash, current, sites) {
     if (/^surface-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(8))
       const firstPerson = params.get('view') === 'first'
-      const lighting = lightOf(params.get('light'))
+      const light = params.get('light')
+      const lighting = light === 'Daylight' ? light : lightOf(light)
       const look = { ...(firstPerson ? { firstPerson } : {}), ...(lighting ? { lighting } : {}) }
       const count = [...params].length
       if (Object.keys(look).length === count && sites[site]) return count ? { page: 'surface', option: { site, ...look } } : null
@@ -258,7 +264,12 @@ export function route(hash, current, sites) {
       if (!setup) return null
       if (setup.previousTarget) return setup
       const { code, target, vwtMono } = setup.option
-      return { page: 'surface', option: { site, code, target, ...(vwtMono ? { vwtMono } : {}), ...look } }
+      // Legacy buoy links leave the local mode and federation alone.
+      const meet = setup.option.mode === 'Competition' ? {
+        mode: setup.option.mode,
+        ...(params.get('system') === setup.option.system && { system: setup.option.system }),
+      } : {}
+      return { page: 'surface', option: { site, code, target, ...(vwtMono ? { vwtMono } : {}), ...meet, ...look } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent' || key === 'finish') {

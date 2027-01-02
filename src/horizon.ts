@@ -790,6 +790,9 @@ uniform vec3 eye,tint,channel;
 uniform vec2 escort;
 uniform vec3 pilotAt;
 uniform vec4 wash;
+#ifdef SITE_BAHAMAS
+uniform vec4 bankLight;
+#endif
 #ifdef SAND_SHELF
 uniform vec4 beach;
 #endif
@@ -1597,6 +1600,15 @@ void main(){
      float facets=textureLod(windField,spot.xz*.036+vec2(.012,-.014)*t,2.).r;
      float glimmer=clamp(.52+3.*slope.y+.57*(facets-.5),0.,1.);
      vec3 shallows=mix(vec3(.075,.51,.58),vec3(.65,.91,.875),glimmer);
+     #ifdef SITE_BAHAMAS
+     // Gentle surge over the submerged lip at the sheltered beach.
+     // At water level a pixel can cover metres, so filter the ripples.
+     float lap=spot.x*.32+run*4.5+.71*sin(spot.z*.66)-.9*(t+bankLight.y);
+     float bands=sin(lap+3.*facets)/(1.+pixel*pixel*4.);
+     float gold=smoothstep(.12,.97,glimmer+.12*bands)*shoal;
+     shallows=mix(shallows,vec3(.82,.92,.78),.34*gold);
+     shallows*=.84+.19*bankLight.z+.08*bands;
+     #endif
      shallows*=1.-.8*dusk-.19*forecast.x;
      c=mix(c,shallows,beach.w*shoal*(.67+.33*glimmer)*smoothstep(6.,12.,dist));
      coverage+=.17*shoal*surf*surge;
@@ -1907,6 +1919,7 @@ export class Horizon {
       escort: { value: new T.Vector2() },
       pilotAt: { value: V() },
       wash: { value: world.coastline?.userData.wash ?? new T.Vector4(0,0,0,0) },
+      bankLight: world.sea.u.visit,
       beach: { value: world.coastline?.userData.beach },
       bankLine: world.bank?.material.uniforms.bankLine ?? { value: null },
       beachPhase: { value: world.coastline?.userData.phase ?? 0 },

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import type { Dive } from './engine.ts'
+import { chance, type Company } from './visit.ts'
+export { chance, sinceTop, type Company } from './visit.ts'
 import type { Look } from './team-figure.ts'
 import { attitude, blend, clamp, ease, field, finning, flutter, floating, folding, frogKick, hanging, hands, stance,
   surge, tucked, type Hold, type Stance } from './team-motion.ts'
@@ -7,12 +8,6 @@ import { attitude, blend, clamp, ease, field, finning, flutter, floating, foldin
 const { sin, cos, PI, max, min, floor, hypot, atan2 } = Math
 const mix = (a: number, b: number, k: number) => a + (b - a) * k
 const ramp = (a: number, b: number, x: number) => ease((x - a) / (b - a))
-
-// Other people in the water. Everything here is a function of the dive
-// clock and of a few facts kept with the dive, so a replay meets the same
-// divers in the same places and can jump to any moment.
-// `tour` marks a shared demo, which shows what a place is known for.
-export interface Company { visit: number, lead?: number, wide?: boolean, night?: number, season?: boolean, tour?: boolean }
 
 // What each visit finds, in turn: a scuba pair (s), a freediving team on
 // its own float (l), both (b), or nobody. The first visit always has
@@ -50,22 +45,6 @@ export function pairsBefore(site: number, visit: number) {
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
   return whole * sum(days) + sum(days.slice(0, visit - whole * days.length))
 }
-// A repeatable fraction for a whole number.
-export const chance = (n: number, salt = 0) => {
-  let h = Math.imul(n + 1013 * salt + 17, 0x9e3779b1) ^ 0x5bd1e995
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-// Seconds since official top, running on through the surface protocol.
-// Null while the diver is still at the buoy.
-export function sinceTop(d: Pick<Dive, 'phase' | 't' | 'count' | 'surfaceTime' | 'presentation'> & { drift?: unknown, finished?: boolean }) {
-  if (d.drift || d.phase === 'ready') return null
-  if (d.phase === 'count') return -d.count
-  return d.t + (d.phase === 'protocol' || d.finished ? max(0, d.surfaceTime) + (d.presentation || 0) : 0)
-}
-
 // Metres a second kicking down, in the glide below that and coming home,
 // from complete dives in each discipline.
 const rates: Record<string, [kick: number, glide: number, home: number]> = {
@@ -297,6 +276,7 @@ export function lineTeam(site: number, bed: Bed): LineTeam | null {
     const rope = min(wish, bed(x, z) - 1.6)
     return rope < 5 ? null : { x, z, rope, dive: rope - 1.3, usual: wish - 1.3, crew, facing, alpha }
   }
+  if (site === 0) return at(5.6, -9.7, 3, -.5, 22)
   if (site === 1) return at(5.4, -11.6, 3, -.42, 26, true)
   if (site === 9) return at(-6.4, -11.6, 3, .55, 18, true)
   if (site === 30) return at(-4.4, -12.6, 2, .42, 14)
@@ -623,6 +603,25 @@ function sink(knots: number[][], t: number) {
 const standing = new T.Quaternion(), prone = new T.Quaternion(), spin = new T.Quaternion(), inward = new T.Vector3()
 const p0 = stance(), p1 = stance()
 const afloat = .50
+// A photographer treads water on the course side of the warm-up
+// float, inside its swimming exclusion radius. Ease the lens down
+// after the duck dive and find the face again before the protocol.
+export function photographer(team: LineTeam, time: number, depth: number,
+  swell: (x: number, z: number) => number, out: Actor) {
+  const { root, turn, pose } = out
+  const toward = Math.atan2(-team.x, -team.z)
+  const bearing = toward + .12 * sin(.24*time)
+  const radius = 2.12 + .085*cos(.49*time)
+  const x = team.x + radius*sin(bearing), z = team.z + radius*cos(bearing)
+  const tilt = Math.atan2(5.4 * Math.tanh(depth / 5.4), hypot(x, z))
+  const dip = ramp(.3, 3, depth)
+  root.set(x, swell(x,z) - .52 - .21*dip + .013*sin(1.46*time), z)
+  hanging(pose, time, 5.2)
+  hands(pose, 'camera')
+  pose[field.turn] *= .14
+  pose[field.nod] = .10 + .025*sin(.93*time)
+  attitude(turn, Math.atan2(-x, -z), tilt - .19, .026*sin(.47*time))
+}
 // One of the crew at time `c`. Returns the depth of the hips.
 export function crewMember(team: LineTeam, plan: Cycle, who: number, c: number, swell: (x: number, z: number) => number, out: Actor) {
   const { root, turn, pose } = out

@@ -483,7 +483,7 @@ export function scubaDiver(low: boolean) {
   return b.finish(seams)
 }
 
-export function freediver(low: boolean) {
+export function freediver(low: boolean, filming = false) {
   const b = new Weaver()
   wetsuit(b, low)
   mask(b, low, .93)
@@ -514,6 +514,7 @@ export function freediver(low: boolean) {
   if (!low) b.hose([[.1055, .896, .006], [.1005, .958, -.035], [.0972, .990, -.0555]], .0124, cloth.plastic, () => tube, 3, 7, 1, new T.Vector3(1, 0, 0), 1, 2)
   timepiece(b, low)
   ponytail(b, low)
+  if (filming) housing(b)
   return b.finish(seams)
 }
 

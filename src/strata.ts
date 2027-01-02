@@ -296,6 +296,7 @@ uniform vec3 island;
 uniform vec4 wake;
 uniform vec2 shaftSize;
 uniform float t,texel;
+uniform vec2 suspension;
 ` + sight + `
 const mat2 turn=mat2(.8,.6,-.6,.8);
 // Mean of smoothstep(0,w,x). Exact between samples, so long grazing
@@ -334,7 +335,11 @@ float level(float blur,float scale){return log2(max(1.,scale*blur));}
 void main(){
  vec3 dir=normalize((rays*vec4(at*2.-1.,1.,1.)).xyz);
  float basin=island.z, cloud=layers.y, thick=layers.z, swell=min(1.,.5*thick);
- vec2 drift=vec2(.0023,-.0014)*t;
+ // The flow curves along the bank. The thin top layer follows a
+ // lighter current than the heavy liquid below the interface.
+ vec2 drift=vec2(.0023,-.0014)*t+basin*vec2(.016*sin(.063*t),.014*cos(.047*t));
+ float loose=basin*(suspension.y-.5);
+ vec2 shear=basin*vec2(.027*cos(.052*t),.026*sin(.074*t));
  // Metres below the mean top of the suspension, at the lens and per metre.
  float s0=-eye.y-cloud, fall=-dir.y;
  float slope=fall<0.?min(fall,-.0004):max(fall,.0004);
@@ -362,7 +367,7 @@ void main(){
      // Filter the field over the pixel and over the length of the step.
      float blur=max(next*grazing,i==0?.02:.24*len);
      vec4 broad=textureLod(silk,p.xz*.068+drift,level(blur,17.4));
-     vec4 small=textureLod(silk,turn*p.xz*.197-1.9*drift+.085*(broad.xy-.5)+.020*end,level(blur,50.));
+     vec4 small=textureLod(silk,turn*p.xz*.197-1.9*drift+(.085+shear)*(broad.xy-.5)+.020*end,level(blur,50.));
      // The bank lifts the water that laps against it, and the swimmer
      // draws a column through the layer.
      float shore=basin*(1.-smoothstep(1.1,4.4,length(p.xz-island.xy)));
@@ -390,7 +395,7 @@ void main(){
        float high=.10*tuft+(.2*basin+.36*shore)*tuft*tuft;
        float low=mix(.13*(.55+.9*small.y),.036+.21*tuft*tuft,basin);
        float loft=mean(A+1.15-basin*.51*here,B+1.15-basin*.51*there,1.7);
-       mass=max(0.,mass)*1.12+(high*loft+low*upper)*(1.-thin);
+       mass=max(0.,mass)*1.12+(high*loft+low*upper)*(1.-thin)*(1.+.75*loose);
        float gone=clear*(1.-exp(-layers.w*1.62*mass*len));
        // Light the segment one free path beyond the point of entry.
        float cross=clamp(-A/(abs(B-A)<.004?.004:B-A),0.,1.);
@@ -439,7 +444,7 @@ void main(){
    if(basin>0.)blur=mix(.16,.07,smoothstep(.45,3.55,where));
    blur=max(blur,where*grazing);
    vec4 broad=textureLod(silk,q.xz*.068+drift,level(blur,17.4));
-   vec4 small=textureLod(silk,turn*q.xz*.197-1.9*drift+.085*(broad.xy-.5)+.020*(-q.y-cloud),level(blur,50.));
+   vec4 small=textureLod(silk,turn*q.xz*.197-1.9*drift+(.085+shear)*(broad.xy-.5)+.020*(-q.y-cloud),level(blur,50.));
    vec4 curl=textureLod(silk,q.xz*.47+.11*(small.xy-.5)+3.1*drift+basin*vec2(.12,-.38)*(-q.y-cloud),level(blur,120.));
    float sun=textureLod(silk,(q.xz+q.y*key)*.031+vec2(-.0016,.0023)*t,1.).x;
    float relief=dot(broad.zw-.5,key)*.62+dot((small.zw-.5)*turn,key)*.36+dot(curl.zw-.5,key)*.16;
@@ -455,7 +460,10 @@ void main(){
      float diffuse=.76+.31*density;
      float brown=1.+2.5*(1.-density);
      float nearby=1.-smoothstep(2.8,7.5,where);
-     lum*=mix(1.,mix(diffuse,brown,under),view*nearby);
+     // Short paths on the upper face otherwise catch the entire pool
+     // of reflected sun at once. Soften that last metre of approach.
+     float glare=(1.-smoothstep(1.,6.,where))*(1.-smoothstep(-.4,.4,s0));
+     lum*=mix(1.,mix(diffuse,brown,under),view*nearby)*(.62+.42*suspension.x)*(1.-.09*glare);
      torch*=mix(1.+.4*wisps,.64+1.66*density,view);
    }
  }
@@ -661,6 +669,7 @@ export class Strata {
     const { salt, cloud, width, density, half } = this.layer
     this.u = {
       silk: { value: stirredField() },
+      suspension: { value: new T.Vector2(.9,.5) },
       island: { value: this.bank ? V(this.bank.position.x, this.bank.position.z, 1) : V() },
       torchSource,
       torchAxis,
@@ -801,7 +810,8 @@ export class Strata {
     u.clipRange.value.set(c.near, c.far)
     // Width of one sample of the cloud, one metre in front of the lens.
     u.texel.value = 4 / (c.projectionMatrix.elements[5] * h)
-    u.t.value = world.time
+    u.t.value = world.waterDay ? sea.u.visit.value.x + world.waterDay.phase : world.time
+    if (world.waterDay) u.suspension.value.set(world.waterDay.sun,world.waterDay.load)
     // Daylight on the cloud follows the hour. The lamp of the camera also
     // comes on below the cloud, where the lens finds night at noon.
     u.dusk.value = sea.evening ?? sea.u.dusk.value

@@ -5,7 +5,7 @@ import { pacificSwell } from './horizon.ts'
 import { bone, clamp, ease, joints, Skeleton } from './team-motion.ts'
 import { dress, figureMaterial, floats, freediver, poseTexture, rowLength, scubaDiver, tackle, type Look } from './team-figure.ts'
 import { actor, berth, breaths, breathStart, chance, Course, crewMember, cycle, exhales, lineTeam, looks, pairPlace, present, scubaBuddy,
-  coastal, sinceTop, teamSites, tour, withinReach, type Berth, type Company, type Cycle, type LineTeam } from './team-plan.ts'
+  coastal, photographer, sinceTop, teamSites, tour, withinReach, type Berth, type Company, type Cycle, type LineTeam } from './team-plan.ts'
 import { seabed } from './night-plan.ts'
 
 const { max, min, ceil, tan, PI, hypot, sin, cos, exp } = Math
@@ -217,9 +217,12 @@ export class DiveTeams {
       scene.add(this.scuba.exhaust.points)
     }
     if (who.line && team) {
-      const wear = looks(site, visit, 'free', team.crew)
+      // Fit a fourth swimmer into the same draw only at a daylight meet.
+      const media = !low && site === 0 && (!!company.tour || !!dive.opts.mode && dive.opts.mode !== 'Training')
+      const wear = looks(site, visit, 'free', team.crew + Number(media))
+      if (media) wear[team.crew].camera = true
       this.berth = berth(team)
-      this.crew = { team, plan: cycle(team), looks: wear, troupe: troupe(freediver(low), team.crew, 'Freediving team', true), bones: fitted(wear), cast: wear.map(actor) }
+      this.crew = { team, plan: cycle(team), looks: wear, troupe: troupe(freediver(low, media), wear.length, 'Freediving team', true), bones: fitted(wear), cast: wear.map(actor) }
     }
     // Shore divers in San Diego tow a flag. Inside the Blue Hole and at
     // the dive park nobody needs one.
@@ -253,7 +256,7 @@ export class DiveTeams {
       scuba.course = scuba.stage()
     }
     // Pale kit and rising air carry a little farther than sand and rock.
-    this.fog.value = (sea.u.fog?.value ?? .2) * (dive.site.vis < 15 ? .78 : .88)
+    this.fog.value = (sea.u.fog?.value ?? .2) * ((sea.visibility ?? dive.site.vis) < 15 ? .78 : .88)
     camera.updateMatrixWorld()
     seen.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     lens.copy(camera.position)
@@ -324,7 +327,8 @@ export class DiveTeams {
       const { team, plan, cast, bones, troupe } = crew, round = c + plan.whole * 2 * (this.company.visit ? chance(this.company.visit, 7) : 0)
       let rows = 0
       cast.forEach((one, who) => {
-        crewMember(team, plan, who, round, this.swell, one)
+        if (crew.looks[who].camera) photographer(team, c, dive.depth, this.swell, one)
+        else crewMember(team, plan, who, round, this.swell, one)
         const open = veil(one.root)
         if (open <= .015 && !fresh) return
         bones[who].pose(one.root, one.turn, one.pose)
@@ -418,6 +422,15 @@ const turn = new T.Quaternion(), euler = new T.Euler()
 // The only door from the scene. Nothing is built on a quiet day.
 export function diveTeams(world, previous?: DiveTeams): DiveTeams | undefined {
   const dive = world.dive as Dive, site = dive.site.id
+  // At Dean's the neighbouring float is for warm-ups. No scuba pair
+  // on this course. Leave the first training visit and nights quiet.
+  if (site === 0 && !dive.pool && world.waterDay && dive.company && world.sea.u.dusk.value < .3) {
+    const { visit, tour } = dive.company
+    const meet = dive.opts.mode && dive.opts.mode !== 'Training'
+    const team = lineTeam(site, () => 60)
+    if (team && (meet || tour || [2,4,5].includes(visit % 7)))
+      return new DiveTeams(world, dive.company, { scuba: false, line: true }, null, team)
+  }
   if (dive.pool || !teamSites.includes(site)) return
   // The people already there stay for the next dive from the same buoy.
   // Older logs know nothing of them, so nobody's first meeting falls on

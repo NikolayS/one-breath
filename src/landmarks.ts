@@ -1,6 +1,7 @@
 import { archReef } from './arch.ts'
 import { dahabAxis } from './reef-light.ts'
 import { sandfalls } from './sandfall.ts'
+import { tarpon } from './tarpon.ts'
 import { offshore } from './offshore.ts'
 import { lilyPond } from './lily-pond.ts'
 import * as T from 'three'
@@ -306,11 +307,26 @@ export const transits: Record<number,[string,number]> = {
 export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
-  if (site.id === 0) sandfalls(w)
+  if (site.id === 0) {
+    sandfalls(w)
+    const day = w.waterDay
+    if (day && w.sea.u.dusk.value < .65) {
+      const school = tarpon(w, day)
+      const turtle = day.visit % 5 === 1 || w.dive.company?.tour ? passingAnimal(w, 'turtle', 6) : null
+      w.animalPass = (t: number, depth: number) => {
+        school(t, depth)
+        turtle?.(t + day.phase, depth)
+      }
+    }
+  }
   offshore(w)
   if (site.id === 1) w.arch = archReef(w, dahabAxis)
   const pass = transits[site.id]
-  if (pass) w.animalPass = passingAnimal(w, ...pass)
+  if (pass) {
+    const swim = passingAnimal(w, ...pass)
+    w.animalPass = w.waterDay ? (t: number, depth: number) =>
+      swim(t + w.waterDay.phase, depth) : swim
+  }
   if (!f) return
   const rng = randGen(613 * site.id)
   if (f === 'lighthouse') lighthouseSlope(w, rng)
