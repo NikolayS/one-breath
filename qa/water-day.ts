@@ -14,7 +14,7 @@ const logs = [{site: 0}, {site: 1, company: { visit: 0 }}, {site: 0, company: { 
 assert.equal(nextVisit(0, logs), 1)
 for (const site of sites) {
   const day = waterDay(site, 0)
-  if (![0, 1, 2, 30, 31, 39, 70].includes(site.id)) {
+  if (![0, 1, 2, 8, 9, 21, 28, 29, 30, 31, 35, 39, 42, 43, 44, 45, 46, 47, 70].includes(site.id)) {
     assert.equal(day, undefined)
     const d = create(site.id)
     assert.equal(prepareWater(d), undefined)

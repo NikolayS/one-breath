@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { V, group, mesh, ell, line, common, vertex } from './ocean.ts'
 import { bottom, shoreDepth } from './habitat.ts'
+import { stationPass } from './shoals.ts'
 import { clamp, smooth } from './engine.ts'
 import { bassPortrait } from './catalina-life.ts'
 import { sheepheadPortrait } from './sheephead.ts'
@@ -679,9 +680,16 @@ export function passingAnimal(w, kind, transitDepth?: number) {
   // Room for the beating wings, but not for the last thin half of a ray's tail.
   node.userData.girth = shelled ? { half: [.7, .5, .78], pace: .33 } :
     toothed ? { half: [1.3, .54, .72], centre: -.16, pace: .69 } :
+    kind === 'manta' ? { half: [1.01, .82, 1.29], centre: -.29, pace: .48 } :
       { half: [.93, .38, 1.14], centre: -.3, pace: .57 }
   const tangent = V()
   function guide(t: number, p: T.Vector3) {
+    if (w.dive.site.id === 43 && kind === 'manta') {
+      // Cruise around the cleaning station, slow over its crown and
+      // glide away on the open side. Do not carry a wing under the line.
+      stationPass(t,p)
+      return 0
+    }
     const a = t*speed + w.dive.site.id*.82 + .18*sin(.231*t)
     p.set(-6.38 + 3.19*cos(a) + .48*cos(.141*t), -base + .7*sin(a*1.42), -4 + 4.16*sin(a) + .62*sin(.127*t))
     if (transitDepth) {
@@ -704,9 +712,11 @@ export function passingAnimal(w, kind, transitDepth?: number) {
     const veer = guide(t, node.position)
     guide(t+.06, tangent)
     tangent.sub(node.position).normalize()
-    const bank = .13 + .054*sin(.97*t) + .28*veer
+    const station = w.dive.site.id === 43 && kind === 'manta'
+    const approach = station ? cos(.183*(t-9)) : 0
+    const bank = station ? -.14*(1-approach) : .13 + .054*sin(.97*t) + .28*veer
     node.rotation.set(bank, Math.atan2(-tangent.z, tangent.x), Math.asin(tangent.y), 'YZX')
-    flap(t, bank, veer)
+    flap(station ? .84*t - 1.54*sin(.183*(t-9)) : t, bank, veer)
   }
 }
 

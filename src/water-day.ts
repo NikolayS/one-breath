@@ -7,7 +7,10 @@ import { chance, nextVisit, sinceTop, type Company } from './visit.ts'
 // A murky day still needs to leave enough room for the third-person camera.
 const range: Record<number, [number, number]> = {
   0: [10, 50], 1: [23, 42], 2: [13, 22],
-  30: [8, 16], 31: [4, 9], 39: [13, 24], 70: [5, 10],
+  8: [21, 40], 9: [16, 30], 21: [13, 26], 28: [14, 26], 29: [9, 26],
+  30: [8, 16], 31: [4, 9], 35: [23, 36], 39: [13, 24],
+  42: [18, 35], 43: [8, 22], 44: [12, 27], 45: [22, 38],
+  46: [17, 36], 47: [9, 28], 70: [5, 10],
 }
 
 export interface WaterDay {

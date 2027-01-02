@@ -7,6 +7,7 @@ import { avoid, giveWay, place } from './fish-motion.ts'
 import { dahabAxis } from './reef-light.ts'
 import { garibaldiMesh, territories } from './garibaldi.ts'
 import { topsmelt } from './topsmelt.ts'
+import { shoalRoute } from './shoals.ts'
 const { sin, cos, PI, sqrt } = Math
 
 type Member = {
@@ -91,7 +92,9 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
   // At the saddle the fish patrol several metres off the line. Keep
   // the fork, pectorals and full body length but use fewer rings for
   // these small silhouettes. Close-range photo subjects stay detailed.
-  const rings = saddle || cast?.small ? 12 : 18, sides = saddle || cast?.small ? 8 : 12
+  const compact = saddle || cast?.small || site.id === 8 || mass
+  const rings = mass ? (feature === 'sardines' ? 6 : 10) : compact ? 12 : 18
+  const sides = feature === 'sardines' ? 6 : compact ? 8 : 12
   for (let j = 0; j < rings; j++) {
     const a = j / (rings-1),
       x = a - 0.43,
@@ -184,6 +187,20 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
       c+=paint*vec3(1.,.61,.38)*sun*(.32+.79*side+.35*nl);
       vec3 result=fogMix(c,P);`)
   }
+  const survey = world.zone != null
+  const local = !survey && !offshore && !cast && shoalRoute(site.id, world.waterDay?.visit, sea.u.dusk?.value >= .65)
+  if (local) {
+    // Bind the tail beats to the same visit clock as the formation.
+    mat.uniforms.t = { value: 0 }
+    if (mass || site.id === 8) {
+      mat.fragmentShader = 'uniform float shoalTime;\n' + mat.fragmentShader.replace('vec3 result=fogMix(c,P);', `
+        float turn=sin(.84*P.z+.74*shoalTime+.28*P.y+.44*fract(.618*individual));
+        float glint=smoothstep(.71,.99,turn)*smoothstep(.28,.91,dot(n,v));
+        c+=vec3(.65,.84,.91)*(.058+.46*glint)*(.4+.6*nl)*(1.-dusk);
+        vec3 result=fogMix(c,P);`)
+      mat.uniforms.shoalTime = mat.uniforms.t
+    }
+  }
   const school = new T.InstancedMesh(geo, mat, N)
   school.name = 'School'
   if (offshore) {
@@ -203,13 +220,13 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
     return { index, a, b, c, e, f, lane, length: size / 1.19 }
   })
 
-  const survey = world.zone != null
   const east = cos(dahabAxis), south = sin(dahabAxis)
   const depths = survey ? [1.7, 2.35, 3.1, 3.8] : levels.map(d => Math.min(d, site.max - 2.5))
   const confined = cenote || water === 'lake'
   function path(t: number, m: Member, p: T.Vector3) {
     const { a, b, c, e, f, index: i, lane: g } = m
     if (cast?.route) cast.route(t, m, p)
+    else if (local) local(t, m, p)
     else if (offshore) {
       const run = t*(.088 + .023*e) + (a - .5)*2.3 + i%3*1.1 - 1.2
       p.set(
@@ -258,24 +275,51 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
   }
 
   const matrix = new T.Matrix4(), p = V(), v = V(), swimmer = V(), travel = V()
+  // In the dense curtain five neighbours share one flow sample and
+  // avoidance response. Preserve individual lengths, tail phases and
+  // lens culling. Fixed offsets in the water keep turns from whipping
+  // the outer fish around the centre of the group.
+  const curtain = local && site.id === 44
+  const centre = V(), velocity = V()
   const dt = 1 / 30
   const yielding = world.swimmer && giveWay(world, N)
   world.school = (t: number, d: number) => {
     school.visible = offshore ? d > 36 : d < (cenote ? 17 : mass ? 35 : 63)
     if (!school.visible) return
+    if (local) mat.uniforms.t.value = t
     const diver = world.swimmer?.pos ?? world.player?.root.position ?? world.actor?.root.position
     if (diver) swimmer.copy(diver).sub(school.position)
     if (world.swimmer?.v) travel.copy(world.swimmer.v).multiplyScalar(dt)
     else travel.set(0, -(world.dive.v || 0) * dt, 0)
     const radius = mass ? 4.55 : 3.25
     yielding?.begin(t)
+    let veer = 0, wave = 0
     for (const m of members) {
-      path(t, m, p)
-      path(t + dt, m, v)
-      v.sub(p)
-      const veer = yielding ? clamp(.2*yielding.steer(m.index, p, v, m.b > .5 ? 1 : -1, .95).turn, -.96, .96)
-        : diver ? avoid(p, v, swimmer, travel, m, radius) : 0
-      const bank = .11*sin(t*1.18 + m.e*6) + .49*veer
+      if (!curtain || m.index%5 === 0) {
+        path(t, m, p)
+        // Wrasse dart, then reverse away from the gills. The shoulders
+        // follow the preceding fraction of a second through the turn.
+        if (local && site.id === 43 && m.lane < 2) {
+          path(t-.2, m, v)
+          v.sub(p).multiplyScalar(-dt/.2)
+        } else {
+          path(t + dt, m, v)
+          v.sub(p)
+        }
+        veer = yielding ? clamp(.2*yielding.steer(m.index, p, v, m.b > .5 ? 1 : -1, .95).turn, -.96, .96)
+          : diver ? avoid(p, v, swimmer, travel, m, radius) : 0
+        if (local) wave = .21*sin(.84*p.z+.74*t+.28*p.y)
+        if (curtain) {
+          centre.copy(p)
+          velocity.copy(v)
+        }
+      } else {
+        const pulse = 1.21*t + 6*m.e
+        p.set(centre.x+.48*(m.b-.5)+.032*sin(pulse), centre.y+.58*(m.c-.5), centre.z+.94*(m.a-.5))
+        v.copy(velocity)
+        v.x += .032*1.21*dt*cos(pulse)
+      }
+      const bank = .11*sin(t*1.18 + m.e*6) + .49*veer + wave
       place(matrix, p, v, bank, m.length, m.length * flank[m.lane >> 1][2])
       school.setMatrixAt(m.index, matrix)
     }

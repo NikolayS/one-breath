@@ -10,14 +10,15 @@ const cards = ['Blue Hole', 'Dean’s Blue Hole', 'Panglao', 'Kalamata', 'Amed',
   'Great Blue Hole', 'Laguna de Apoyo', 'Lake Garda', 'Barracuda Lake', 'Devil’s Den', 'Cenote El Pit', 'Cenote Zapote']
 const divers = ['Blue Hole', 'Lighthouse Bay', 'La Jolla Cove', 'La Jolla Shores', 'Casino Point', 'Children’s Pool · Offshore']
 // The Blue Hole is Dahab, where outlines once stood out from 76 m below them.
-const overhead = ['Blue Hole', 'Dean’s Blue Hole', 'Panglao', 'Amed', 'Lake Garda']
+const clearWater = ['Blue Hole', 'Dean’s Blue Hole', 'Panglao', 'Amed']
+const overhead = [...clearWater, 'Lake Garda']
 const scenes = [...cards.map(site => site + ' · cards out of sight '), ...divers.map(site => site + ' · other divers at the end of sight '),
   ...overhead.map(site => site + ' · sharpest edge overhead '), 'Beyond the Arch · ', 'The Arch · ']
 for (const quality of ['Low','High']) {
-  for (const name of ['Blue Hole · sharpest edge overhead ', 'Dean’s Blue Hole · sharpest edge overhead ', 'Beyond the Arch · ', 'The Arch · '])
+  for (const name of [...clearWater.map(site => site + ' · sharpest edge overhead '), 'Beyond the Arch · ', 'The Arch · '])
     scenes.push('Clear ' + quality + ' · ' + name)
 }
-assert.equal(scenes.length, 35)
+assert.equal(scenes.length, 39)
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const origin = 'http://127.0.0.1:' + Number(process.argv[2] || 5091)

@@ -216,6 +216,20 @@ export function cliff(world) {
   if (livingSites.includes(dive.site.id)) material.defines = { ...material.defines, LIVING_ROCK: 1 }
   if (dive.site.id===0) return bahamas(world,material)
   material.defines.CLIFF_LIGHT=1
+  if (dive.site.id === 21) {
+    // Heat shimmer at the reverse thermocline. Only refract the distant
+    // limestone across the interface. The line and the athlete stay still.
+    material.vertexShader = 'uniform vec4 visit;\n' + material.vertexShader.replace(
+      'gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);', `
+        float offset=visit.x+visit.y;
+        float layer=-10.+.26*sin(.71*P.x+.43*offset);
+        float crossLayer=1.-smoothstep(.15,1.41,abs(P.y-layer));
+        float through=1.-smoothstep(.04,.88,abs(cameraPosition.y-layer));
+        float reach=smoothstep(1.5,6.,length(cameraPosition-P));
+        float bend=reach*(.032*crossLayer+.016*through);
+        vec3 look=P+vec3(sin(6.4*P.x+2.95*offset),sin(7.7*P.x+3.3*P.y-3.1*offset),0.)*bend;
+        gl_Position=projectionMatrix*viewMatrix*vec4(look,1.);`)
+  }
   if (flat) material.defines.REEF_CREST=1
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
   const span = Math.min(dive.target + 22, green ? 50 : 68),
@@ -2116,7 +2130,12 @@ export class DiveScene {
           camAt.y = Math.max(camAt.y, -d.site.max + .16)
         // Keep the camera in front of ledges at every zoom, including in
         // portrait. Ease into the rail and compensate with a wider lens.
-        const wall = cloud || d.site.id === 1 ? Infinity : (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
+        const lip = d.site.id === 21 ? 2.47 : 3.26
+        const cliff = cloud || d.site.id === 1 ? Infinity : (lip - target.z) / Math.max(0.001, camAt.z - target.z)
+        // The shoulder on the far side of these lines projects into
+        // open water. Only shorten the boom when orbiting toward it.
+        const spur = d.site.id === 28 || d.site.id === 29 || d.site.id === 43 || d.site.id === 46
+        const wall = spur ? Math.min(cliff, (5.12 + target.x) / Math.max(.001, target.x - camAt.x)) : cliff
         const behind = cloud ? smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-cloud+7.5)/3.2) : 0
         // Full circular rim at Dean's and the calcite ledge in Belize.
         // Dolly in before the camera enters either bank, widening the lens

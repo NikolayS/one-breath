@@ -28,6 +28,10 @@ export const fish = {
   durgon:   [0x0e141b, 0xa9d8f2, 1.32, .210, .290, 10],
   dip:      [0x3b271c, 0xf3f0e6, 1.42, .062, .088, 11],
   topsmelt: [0x8fa59b, 0xdbe8e0, 1,    .152, .196, 6],
+  bohar:    [0x964435, 0xb0361d, 1.16, .39, .66, 13],
+  blackfin: [0x9da9a7, 0x172938,  .47, .58, .96, 14],
+  wrasse:   [0x79dffa, 0x141c27,  .59, .083, .133, 16],
+  trevally: [0x798b91, 0x385d61, 1.14, .39, .57, 15],
 } as const
 
 // The last four values are shoal centres. Separate the shallow grazers
@@ -42,8 +46,8 @@ export const schools: Record<number, Stock> = {
   5:  ['salema','bream', 35, 4, 9, 13, 19],
   6:  ['bait','bait', 38, 3, 5, 13, 14],
   7:  ['bream','salema', 47, 2, 6, 8, 15],
-  8:  ['fusilier','bait', 58, 4, 7, 11, 19],
-  9:  ['fusilier','damselfish', 44, 2, 5, 9, 13],
+  8:  ['fusilier','bait', 268, 8, 10, 4, 5],
+  9:  ['fusilier','damselfish', 76, 7, 9, 3, 4],
   10: ['bait','fusilier', 34, 2, 5, 12, 16],
   11: ['salema','bait', 37, 3, 4, 11, 17],
   12: ['cichlid','cichlid', 21, 1, 3, 5, 8],
@@ -59,7 +63,7 @@ export const schools: Record<number, Stock> = {
   26: ['bream','bait', 38, 4, 7, 9, 17],
   27: ['bream','salema', 43, 3, 8, 13, 17],
   28: ['damselfish','fusilier', 85, 3, 6, 9, 17],
-  29: ['fusilier','damselfish', 77, 4, 7, 11, 14],
+  29: ['fusilier','barracuda', 81, 4, 7, 11, 14],
   30: ['garibaldi','garibaldi', 10, 1, 3, 5, 7],
   31: ['topsmelt','topsmelt', 8, 5, 5, 6, 6],
   32: ['cichlid','tetra', 9, 1, 2, 3, 5],
@@ -73,11 +77,11 @@ export const schools: Record<number, Stock> = {
   40: ['pyramid','durgon', 46, 3, 6, 9, 16],
   41: ['tang','damselfish', 58, 3, 5, 8, 11],
   42: ['grunt','bait', 29, 2, 4, 6, 9],
-  43: ['damselfish','fusilier', 38, 3, 6, 8, 12],
-  44: ['bait','bait', 540, 4, 6, 8, 10],
-  45: ['fusilier','fusilier', 60, 4, 6, 11, 18],
-  46: ['fusilier','damselfish', 87, 5, 7, 12, 22],
-  47: ['jack','jack', 540, 5, 7, 9, 11],
+  43: ['wrasse','fusilier', 28, 9, 10, 4, 5],
+  44: ['bait','bait', 2450, 4, 6, 8, 10],
+  45: ['fusilier','bohar', 172, 4, 6, 11, 18],
+  46: ['fusilier','blackfin', 136, 5, 7, 12, 22],
+  47: ['trevally','trevally', 623, 5, 7, 9, 11],
   64: ['cichlid','cichlid', 71, 2, 3, 5, 6],
   70: ['topsmelt','topsmelt', 12, 6, 7, 7, 8],
   71: ['salema','twoband', 36, 4, 7, 11, 17],
@@ -111,6 +115,24 @@ vec3 flankPaint(vec2 uv) {
     mark=smoothstep(.003,.031,line+.15*smoothstep(.48,1.,x))*smoothstep(.18,.67,x)+tail;
   }else if(type<5.5){
     mark=.69*tail+.96*(1.-smoothstep(.009,.025,distance(uv,vec2(.838,.0))));
+  }else if(type>15.5){
+    mark=1.-smoothstep(.02,.04,abs(y-.02)-.039*x);
+    body=mix(vec3(.95,.88,.58),body,smoothstep(.1,.47,x));
+  }else if(type>14.5){
+    // The blunt shoulder of a bigeye trevally and the dark scutes
+    // along the straight rear part of the lateral line.
+    float arch=.047*(1.-smoothstep(.29,.56,x));
+    mark=.7*tail+.63*smoothstep(.5,.75,x)*(1.-smoothstep(.006,.02,abs(y-arch)));
+    body=mix(vec3(.87,.9,.87),body,smoothstep(-.11,.05,y));
+  }else if(type>13.5){
+    float bars=abs(fract(17.*x-4.*y)-.5);
+    mark=.85*tail+.76*mask*smoothstep(-.05,.05,y)*(1.-smoothstep(.09,.3,bars));
+    body=mix(vec3(.82,.86,.85),body,smoothstep(-.06,.07,y));
+  }else if(type>12.5){
+    mark=.94*tail+.54*smoothstep(.045,.1,y);
+    body*=.91+.28*fract(individual*.32);
+    float spot=min(distance(uv,vec2(.43,.107)),distance(uv,vec2(.59,.086)));
+    body+=.56*(1.-smoothstep(.008,.023,spot))*step(.78,fract(individual*.618));
   }else if(type>11.5){
     // Yellowtail snapper. The band widens from snout to fork, with
     // small gold spots above it and a nearly white belly below.

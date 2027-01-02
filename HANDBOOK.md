@@ -48,9 +48,30 @@ In the [replay](https://freediver.dev/#ascent?site=0&code=CWT&target=30&system=A
 
 [Vertical Blue’s site notes](https://verticalblue.net/deans-blue-hole) describe the chamber, the fish and a 10–50 m visibility range. The game invents the timing of each sand release and wildlife encounter. The [green moray](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/green-moray/) tucked into the west ledge and [yellowtail snapper](https://www.fisheries.noaa.gov/species/yellowtail-snapper) near the shelf are Caribbean species chosen for the scene.
 
+## Twelve stops along the line
+
+Each link opens a paused side view. Press play to watch the encounter, or drag to look around. For a closer look at the references, open **Field study** in the site details.
+
+| Watch | What to look for |
+| --- | --- |
+| [Panglao](https://freediver.dev/#ascent?site=8&code=CWT&target=20&system=AIDA&at=4.6&pause=1&view=side) | Silver baitfish above the fusiliers |
+| [Lighthouse Bay](https://freediver.dev/#ascent?site=9&code=CWT&target=20&system=AIDA&at=7.1&pause=1&view=side) | A school crossing the training line |
+| [Barracuda Lake](https://freediver.dev/#ascent?site=21&code=CWT&target=20&system=AIDA&at=7.8&pause=1&view=side) | A shimmer on the limestone as the water warms |
+| [Amed](https://freediver.dev/#ascent?site=28&code=CWT&target=20&system=AIDA&at=10.3&pause=1&view=side) | Garden eels in a pocket of black sand |
+| [Koh Tao](https://freediver.dev/#ascent?site=29&code=CWT&target=20&system=AIDA&at=9.5&pause=1&view=side) | Barracuda by the granite blocks |
+| [El Pit](https://freediver.dev/#ascent?site=35&code=CWT&target=30&system=AIDA&at=30.8&pause=1&view=side) | A branch breaks the surface of the cloud |
+| [Great Blue Hole](https://freediver.dev/#ascent?site=42&code=CWT&target=50&system=AIDA&at=46&pause=1&view=side) | Stalactites under the shelf |
+| [Manta Point](https://freediver.dev/#ascent?site=43&code=CWT&target=20&system=AIDA&at=7.1&pause=1&view=side) | A manta slows over the cleaning station |
+| [Moalboal](https://freediver.dev/#ascent?site=44&code=CWT&target=20&system=AIDA&at=5.4&pause=1&view=side) | The sardines fold back on themselves |
+| [Shark Reef](https://freediver.dev/#ascent?site=45&code=CWT&target=20&system=AIDA&at=10.4&pause=1&view=side) | Bohar snapper above the drop |
+| [Blue Corner](https://freediver.dev/#ascent?site=46&code=CWT&target=30&system=AIDA&at=13.5&pause=1&view=side) | Barred barracuda holding in the current |
+| [Cabo Pulmo](https://freediver.dev/#ascent?site=47&code=CWT&target=20&system=AIDA&at=7.9&pause=1&view=side) | Jacks turning in a tapering column |
+
+The game stages each encounter. A school’s size, a shark’s route or a gap in the reef describes the scene in One Breath. It can’t predict what you’ll see in the water.
+
 ## Weather, cameras and reports
 
-The first dive uses the site's usual visibility. Later visits to Dean’s, Dahab’s Blue Hole, Angelita, La Jolla Cove, La Jolla Shores, Children’s Pool offshore and Casino Point vary with your logbook. **Simulated** means the game picked the value. Your visibility estimate takes priority. Changing fins at the float keeps the same water. Replaying a logged dive restores that visit, even after you’ve gone back on a different day.
+The first dive uses the site's usual visibility. Later visits to Dean’s, Dahab’s Blue Hole, Angelita, La Jolla Cove, La Jolla Shores, Children’s Pool offshore, Casino Point and the twelve stops above vary with your logbook. **Simulated** means the game picked the value. Your visibility estimate takes priority. Changing fins at the float keeps the same water. Replaying a logged dive restores that visit, even after you’ve gone back on a different day.
 
 Open [Shores conditions](https://freediver.dev/#conditions-31), [Dahab](https://freediver.dev/#conditions-1) or [Catalina](https://freediver.dev/#conditions-39). **Use current weather** requests public data for the selected venue. All 45 outdoor views have regional weather. The 34 marine views also request waves and water temperature. Indoor pools stay independent. The game sends the approximate venue coordinates, never your location or the text of a report.
 

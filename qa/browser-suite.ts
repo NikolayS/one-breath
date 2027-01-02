@@ -75,7 +75,7 @@ const cases: Case[] = [
   // Four early turns per camera, then five phones across four depth events.
   // Each group reports one line only after every dive passes.
   ...['side', 'first', 'ascent'].map((group): Case => ({ name: 'turn-hud ' + group, engine: 'chromium', command: ['qa/turn-hud.ts', group], passes: 1 })),
-  { name: 'depth', engine: 'chromium', command: ['qa/depth-scenes.ts', here], passes: 35 },
+  { name: 'depth', engine: 'chromium', command: ['qa/depth-scenes.ts', here], passes: 39 },
   // The page lives in another repository. Once named, it is required.
   { name: 'recovery page', engine: 'chromium', command: ['qa/old-address.ts', resolve(options.recovery ?? '')], passes: 6,
     ...(!options.recovery && { optional: 'no --recovery page given' }) },

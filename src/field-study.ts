@@ -5,6 +5,51 @@ const habitat = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scri
 const y40 = 'https://www.y-40.com/en/y-40-studios-about/'
 export const pierViz = 'https://coollab.ucsd.edu/pierviz/'
 export const studies: Record<number, [string, string, string][]> = {
+  8: [
+    ['A silver line over blue',
+      'Baitfish turn near the top of the reef. Follow the blue and yellow fusiliers below them. Napaling inspired this encounter on the game’s offshore line.',
+      'https://www.boholecodivers.com/dive-sites/napaling'],
+  ],
+  21: [
+    ['Warm water below',
+      'Look across the limestone as the temperature rises. The rock shimmers around 10 m and comes back into focus below. The game estimates the level and strength of the change.',
+      'https://www.atlasobscura.com/places/barracuda-lake'],
+  ],
+  28: [
+    ['Heads above the sand',
+      'Face the volcanic shelf around 13 m. What looks like a patch of stems is a colony of garden eels, each feeding from its own burrow. The sandy pockets at Pyramids inspired this shelf.',
+      'https://balicalypsodiving.com/dive-sites/pyramid/'],
+  ],
+  29: [
+    ['Granite shoulders',
+      'Look for the slanted cracks separating the rounded granite blocks. The game brings the island’s offshore pinnacles close to the training line.',
+      'https://www.blackturtledive.com/blog/best-fun-diving-in-thailand/'],
+  ],
+  43: [
+    ['A pause over the reef',
+      'Follow the manta to the coral head. It slows and cleaner wrasse rise from the rock toward its gills. As the manta banks away, the little fish drift back down.',
+      'https://www.scubacenterasia.com/dive-site/manta-point/'],
+  ],
+  44: [
+    ['A moving curtain',
+      'Watch the light travel along the sardines as the school folds back on itself. A gap opens and closes between the two streams alongside the wall.',
+      'https://visitcentralvisayas.ph/destinations/sardine-run-panagsama-beach/'],
+  ],
+  45: [
+    ['A summer gathering',
+      'Bohar snapper gather in large numbers in summer. The game stages a tight school below the fusiliers on some visits and a looser pass on others, independent of the calendar.',
+      'https://dan.org/alert-diver/article/the-egyptian-red-sea/'],
+  ],
+  46: [
+    ['At the lip',
+      'Look for slender barred barracuda above the projecting shelf. They hold into the flow, sweep around, then return. A grey reef shark patrols the open side.',
+      'https://www.splash-palau.com/en/divetour/diving-point/BlueCorner.html'],
+  ],
+  47: [
+    ['Inside the turn',
+      'Follow the column of jacks from its broad shoulder to the narrow base. Different parts of the school turn at slightly different speeds.',
+      'https://www.cabopulmo.com/dive-sites-cabo-pulmo'],
+  ],
   39: [
     ['At the foot of the Casino',
       'The concrete stairs face the protected water outside the harbor. In the game the steps, flag and boundary floats move past the ballroom as you swim. Look left from the water for the end of the breakwater.',
@@ -47,6 +92,9 @@ export const studies: Record<number, [string, string, string][]> = {
       ritter + '55'],
   ],
   9: [
+    ['Two sides of Lighthouse',
+      'In Coral garden, look down for blades of seagrass bending in the shallows. On the deeper training line, look toward shore for the smaller fish.',
+      'https://www.happyunderpressure.com/dive-sites/lighthouse/'],
     ['Which buoy?',
       'The sheltered training area has buoys at about 15, 30 and 40 m. One Breath uses the 40 m buoy. Changing the target shortens the line at that same spot.',
       'https://www.divessi.com/en/blog/5-reasons-why-you-need-to-go-freediving-in-dahab-1193'],
@@ -96,6 +144,9 @@ export const studies: Record<number, [string, string, string][]> = {
       'https://wldb.ilec.or.jp/Display/html/3398'],
   ],
   35: [
+    ['Branches in the cloud',
+      'Look beyond the rope as the light shaft reaches the cloud. Broken forks appear first, then the lower trunk disappears in the haze. The wood and the cloud are reconstructed.',
+      'https://www.prodivemex.com/dive-site/cenote-el-pit/'],
     ['Where the beam lands',
       'A local guide writes that a ceiling covers 80% of this pit, so the sun comes in as a few rays. In the game the chamber darkens around them. Look for the bright patch where they meet the cloud. How dark the walls become is an estimate.',
       'https://rigothecenoteguide.com/cenote-el-pit'],
@@ -131,8 +182,8 @@ export const studies: Record<number, [string, string, string][]> = {
     ['One side of a vast ring',
       'The opening in Lighthouse Reef spans roughly 300 m. The game places the line close to one edge so only part of the wall is visible. Turn away from it to see open blue water.',
       'https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/LighthouseReefandtheGreatBlueHole.htm'],
-    ['Stone from a dry cave',
-      'Look for hanging stalactites where the wall overhangs the line. Their shapes and spacing in the game are reconstructed.',
+    ['Below the overhang',
+      'Look back up from just below the shelf. Shorter spires cluster around the long stalactites. Their positions and lengths are reconstructed.',
       'https://www.travelbelize.org/attraction/blue-hole/'],
   ],
   71: [
@@ -192,8 +243,8 @@ const sightings: Record<number,[string,string,string]> = {
   25: ['A wing beat', 'Rays visit the island’s shallows. Look for a white-spotted back and a wave travelling out toward each wingtip on the game’s eagle ray.', 'https://bonaireisland.com/bonaire-ultimate-diving-guide/'],
   26: ['Dark headlands', 'The game puts low volcanic outcrops against the sky. Turn out to sea to see silver fish cross the open Atlantic water.', 'https://www.deeperblue.com/new-freediving-center-in-tenerife-apneacanarias/'],
   27: ['Stepped limestone', 'Look across the edge of the shelf to see broken layers of limestone behind two groups of Mediterranean fish. This is a simplified open line scene.', 'https://gozoaquasports.com/dive-site/blue-hole/'],
-  28: ['A reef on dark stone', 'Yellow-tailed fusiliers pass the plate corals. Turn toward the wall to see stacked growth above the darker volcanic rock.', fusilier],
-  29: ['Small groups', 'Blue fusiliers sweep into view between loose groups of barred fish. Each group has a different turning radius in the game.', fusilier],
+  28: ['Spots in the current', 'Look for three bold patches among the smaller speckles of a spotted garden eel. The colony bends with the water as the fish feed.', 'https://australian.museum/learn/animals/fishes/spotted-garden-eel-heteroconger-hassi-klausewitz-eibl-eibesfeldt-1959/'],
+  29: ['Yellow tails', 'Look below the blue fusiliers for a slower pass of long, fine-bodied barracuda just off the rock.', 'https://www.blackturtledive.com/koh-tao-dive-sites/lighthouse-bay/'],
   30: ['How to spot a sheephead', 'Look for a white chin. A male California sheephead has a pink band between its black head and tail. Females are peach to pink.', 'https://www.aquariumofpacific.org/onlinelearningcenter/species/california_sheephead'],
   31: ['Look at the sand', 'Look for tilted sand dollars on the rippled bottom at the shallow lines. On the deeper lines, look for tube anemones on the canyon benches.', 'https://www.lajollafreediveclub.com/map'],
   32: ['Freshwater residents', 'Blue Grotto describes the tilapia in its spring. The game uses a compact group of barred fish high above the platform.', 'https://divebluegrotto.com/tilapia/'],
@@ -211,7 +262,7 @@ const sightings: Record<number,[string,string,string]> = {
   44: ['Behind the sardines', 'Watch for the slow strokes of a turtle above the fast turns of the sardines. The game uses a small fraction of the fish in a real bait ball.', 'https://www.padi.com/dive-center/philippines/savedra-dive-center/'],
   45: ['Over the drop', 'Watch the orange fish on the shallow reef, then look beyond the drop for the shark’s slower pass.', anthias],
   46: ['Facing the current', 'Blue Corner projects out from the reef. The game stages schools above the ledges and gives the shark room beyond the wall.', 'https://www.padi.com/dive-site/palau/blue-corner-2/'],
-  47: ['A spinning wall of jacks', 'The circling fish are much larger than the sardines at Moalboal. Watch the school compress and split as the diver approaches.', 'https://ocean.si.edu/ecosystems/coral-reefs/cabo-pulmo-giving-optimism-coral-reefs'],
+  47: ['A spinning wall of jacks', 'The circling fish are much larger than the sardines at Moalboal. Look for the steep forehead and the dark ridge near each tail.', 'https://ocean.si.edu/ecosystems/coral-reefs/cabo-pulmo-giving-optimism-coral-reefs'],
   64: ['A living tank', 'TODI combines a dive pool with a freshwater aquarium. The game uses a small set of cichlid shapes to suggest the variety in the tank.', 'https://todi.be/en/academy/ecology-specialties/fish-identification/'],
 }
 for (const [key, note] of Object.entries(sightings)) (studies[Number(key)] ??= []).push(note)

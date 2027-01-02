@@ -121,9 +121,10 @@ async function lookingUp(host: HTMLElement) {
   try {
     // Clear days were revealing the rim from 77 m. The high detail
     // reef also exposed a single white pixel on a narrow triangle.
-    const views: [number, number?, string?][] = [[1],[0],[8],[28],[19],
-      [1,33,'Low'], [1,33,'High'], [0,26,'Low'], [0,26,'High']]
-    for (const [id, visit, quality = 'Low'] of views) {
+    const views: [number, number?, string?, number?][] = [[1],[0],[8],[28],[19]]
+    for (const quality of ['Low', 'High'])
+      views.push([1,33,quality,40], [0,26,quality,47], [8,418,quality,40], [28,103,quality,26])
+    for (const [id, visit, quality = 'Low', clear] of views) {
       const site = sites[id], target = Math.min(80, site.max)
       const dive = new Dive({ site, code: 'CWT', target })
       if (visit != null) dive.company = {visit, lead: 3}
@@ -135,7 +136,7 @@ async function lookingUp(host: HTMLElement) {
       const world = new DiveScene(view, dive, { ...fresh(), sound: false, lighting: 'Daylight', quality, motion: true, view: 0 })
       try {
         const { renderer, scene, sea, horizon } = world, gl = renderer.getContext()
-        if (visit != null && sea.visibility < (id === 1 ? 40 : 47)) throw Error('Missing clear-water case at ' + site.name)
+        if (clear != null && sea.visibility < clear) throw Error('Missing clear-water case at ' + site.name)
         await pictures(site.name, scene, () => !!horizon.texture.loaded.value)
         world.budget.sample = () => false
         renderer.setDrawingBufferSize(480, 270, 1)

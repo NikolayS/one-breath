@@ -2,7 +2,7 @@
 // Orbit the live replay camera against the generated cliff and boulders.
 // A camera can still point at a perfectly centred swimmer from inside a rock.
 import assert from 'node:assert/strict'
-import { Box3, DoubleSide, MeshBasicMaterial, Raycaster, Scene } from 'three'
+import { Box3, DoubleSide, ShaderMaterial, Raycaster, Scene } from 'three'
 import { previewTarget } from '../src/destinations.ts'
 import { SurfaceSwim } from '../src/drift.ts'
 import { Dive } from '../src/engine.ts'
@@ -159,7 +159,7 @@ const angles = [
   [-0.78, 0],
 ]
 let frames = 0
-for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
+for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36, 21, 28, 29, 43, 46]) {
   const site = sites[id]
   const target = previewTarget(site)
   const code = 'CWTB'
@@ -181,15 +181,15 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
     const d = (w.dive = new Dive({ code, target, site }))
     w.low = low
     w.scene = new Scene()
-    const stone = Object.assign(new MeshBasicMaterial({ side: DoubleSide }), { fragmentShader: '' })
+    const stone = new ShaderMaterial({ side: DoubleSide })
     w.sea.reefMaterial = () => stone
     w.sea.mat = () => stone
     cliff(w)
-    if ([9, 35, 37, 38, 42, 33, 32, 36].includes(id)) landmarks(w)
+    if ([9, 35, 37, 38, 42, 33, 32, 36, 28, 29, 43, 46].includes(id)) landmarks(w)
     w.scene.updateMatrixWorld()
     // Ignore plants. Their thin branches can legitimately cross a sight line.
     const terrain = w.scene.children
-      .filter((child) => child.material === stone || child === w.bed)
+      .filter((child) => child.material === stone || child === w.bed || child.name === 'Amed sand')
       .map((mesh) => ({ mesh, bounds: new Box3().setFromObject(mesh) }))
     assert(
       terrain.some(({ mesh }) => mesh.isInstancedMesh),

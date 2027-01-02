@@ -193,7 +193,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
     24,
     18,
     0.12,
-    'The southwest coast of Nusa Penida has a well-known manta cleaning station. Watch for the slow wingbeats of a ray crossing the competition line in our fictional encounter.',
+    'The southwest coast of Nusa Penida has a well-known manta cleaning station. In the game, a reef manta slows above the coral head, then banks out into the blue.',
     'https://www.padi.com/dive-site/indonesia/manta-point-3/',
     { feature: 'manta', layer: 12, drop: -3 },
   ],

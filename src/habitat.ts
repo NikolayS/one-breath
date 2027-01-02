@@ -10,6 +10,7 @@ import { plateCorals, type Colony } from './plate-coral.ts'
 import { rounds } from './wildlife.ts'
 import { clamp, smooth } from './engine.ts'
 import { reefCrust } from './reef-light.ts'
+import { meadow } from './reef-visits.ts'
 const { sin, cos, abs, PI, exp } = Math
 
 // Metres below the surface. Casino Point uses a rounded collision surface
@@ -318,6 +319,7 @@ export function habitat(world) {
   if (world.zone === 3) return shoreBed(world)
   sand(world, u)
   formation(world)
+  if (world.zone === 1) meadow(world, (x,z) => bottom(x,z,1))
 }
 
 // The survey gives the large-scale shape. Add small drifts on the shelf,

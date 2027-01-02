@@ -978,7 +978,7 @@ export class Sea {
   declare shelf: boolean
   declare visibility: number
   declare site: { id: number, vis: number, pool?: unknown, indoor?: unknown }
-  declare deepReef?: Sea['site']
+  declare deepReef?: Sea['site'] & { deepVis: number }
   // Colour of the light near the surface, and how fast each part of it fades
   // against the part that lasts longest.
   declare hue?: { tint: T.Color, abyss: T.Color, loss: T.Vector3 }
@@ -1009,7 +1009,10 @@ export class Sea {
     this.shelf = site.feature === 'canyon'
     this.visibility = site.vis
     this.site = site
-    if (site.id === 1 && site.vis > 35) this.deepReef = { ...site }
+    // On clearer visits the top of the reef can stay in the sun while the
+    // walls below are already in shade. Leave murky visits alone.
+    const deepVis = site.id === 1 ? 35 : site.id === 28 ? 18.5 : site.id === 8 ? 36 : Infinity
+    if (site.vis > deepVis) this.deepReef = { ...site, deepVis }
     const kelp = site.water === 'kelp'
     const spring = site.feature === 'platform' || site.feature === 'skylight'
     const shallow = kelp
@@ -1135,15 +1138,19 @@ export class Sea {
       this.u.fog.value = (1.42 + plume + .07 * Math.sin(d*.78 + waterTime*.13)) / this.visibility
     }
     this.u.depth.value = d
+    if (this.site.id === 21) {
+      const clock = visitTime + this.u.visit.value.y
+      const offset = camera.position.y + 10 - .26*Math.sin(.71*camera.position.x+.43*clock)
+      this.u.fog.value = (1.96 + .72*Math.exp(-((offset/.91)**2))) / this.visibility
+    }
     // Under the cloud it is night at noon. Only the place of the lens
     // decides, so a replay can cross the layer either way or start in it.
     if (this.cloud) this.u.dusk.value = mix(1, this.evening, daylightLeft(this.cloud, -camera.position.y))
-    // A clear day at the saddle should not light the entire shaft.
-    // Keep the surface estimate intact and increase scatter inside the
-    // shaded bowl. Use the same optical path for outlines and skylight.
+    // Use the same optical path for silhouettes and skylight, with a
+    // shorter transition over Amed's shallower slope.
     const optics = this.deepReef ?? this.site
     if (this.deepReef) {
-      optics.vis = mix(this.visibility, 35, .94 * smooth((d - 19) / 32))
+      optics.vis = mix(this.visibility, this.deepReef.deepVis, .94 * smooth((d - 19) / (optics.id === 28 ? 21 : 32)))
       this.u.fog.value = 1.96 / optics.vis
     }
     const { fade, gloom } = daylight(optics, d)

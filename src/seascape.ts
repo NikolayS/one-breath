@@ -42,7 +42,12 @@ export function relief(type: string, x: number, y: number, phase: number) {
   if (phase === 20) return .43*Math.sin(2.4*x-.19*y)+.48*Math.tanh(2.7*Math.sin(seam*.82))
   if (phase === 22) return .52*Math.tanh(2.6*Math.sin(2.6*seam))+.47*Math.cos(1.21*x+.073*y)
   if (phase === 27) return .57*Math.tanh(3.2*Math.sin(.78*seam))+.34*Math.cos(2.43*x)
-  if (type === 'karst') return .76*Math.sin(1.8*x + .041*y) - .58*Math.abs(Math.cos(4*x+.09*y))
+  if (type === 'karst') {
+    // Irregular grooves down the flooded limestone at Barracuda Lake.
+    const flute = x + .027*y + .18*Math.sin(1.76*x+.061*y)
+    return .86*Math.sin(1.8*x+.041*y) - .71*Math.abs(Math.cos(3.6*flute))
+      - .23*Math.abs(Math.sin(5.8*flute+.7*Math.sin(.13*y)))
+  }
   if (type === 'shelf') return .63*Math.tanh(3.6*Math.sin(2.4*seam)) + .27*Math.sin(.63*seam)
   if (type === 'lava') return .68*Math.tanh(2*Math.sin(1.32*x + .22*y)) + .36*Math.sin(seam*.85)
   if (type === 'reef') return .49*Math.sin(.88*x+.65*y) + .27*Math.tanh(4*Math.sin(1.46*seam))

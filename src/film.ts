@@ -681,6 +681,10 @@ export function playFilm(host, state, log, done, bindSound,
   // frame can land anywhere in that sequence, including the OK sign.
   if (Number.isFinite(log.cueAt)) now = clamp(log.cueAt, 0, duration)
   if (study) now = start
+  // Constructing a scene renders a warm-up frame at local time zero.
+  // A direct link can start halfway through the dive. Anchor unrecorded
+  // visits to the countdown so a seek and continuous playback agree.
+  s.company.lead ??= Math.max(0, -track.start)
   sample(s, now)
   if (study) s.form = form
   const scene = new DiveScene(host, s, copy)

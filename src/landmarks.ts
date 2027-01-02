@@ -1,6 +1,7 @@
 import { archReef } from './arch.ts'
 import { dahabAxis } from './reef-light.ts'
 import { sandfalls } from './sandfall.ts'
+import { localReef } from './reef-visits.ts'
 import { tarpon } from './tarpon.ts'
 import { offshore } from './offshore.ts'
 import { lilyPond } from './lily-pond.ts'
@@ -157,8 +158,12 @@ function shaft(w, rng, feature) {
       ownLight=(1.-sky)*paint*(2.6*lamp(P)+(torchSource.w>0. ? 1.8*torchIrradiance(P) : 0.));
       paint*=sky;`,
     )
-    const out = new T.InstancedMesh(lathe, calcite, count),
+    // In Belize a long pendant shares its flowstone shoulder with
+    // smaller neighbouring spires. Keep every base inside the rim.
+    const cluster = belize ? 3 : 1
+    const out = new T.InstancedMesh(lathe, calcite, count*cluster),
       ob = new T.Object3D()
+    const secondary = randGen(4219)
     const offsets = { kinha: 12, bells: 26, pit: 9, belize: 34 }
     const ledgeRadius = belize ? 146 : pit ? 10.5 : 6.6
     // World bearing is measured from +Z. The torus starts at +X, then
@@ -166,7 +171,7 @@ function shaft(w, rng, feature) {
     const twist = 0.33 * PI
     const relief = (a, z) => 0.85 * sin(5 * a) + 0.22 + 0.19 * cos(a * 31 + 3 * z)
     for (let i = 0; i < count; i++) {
-      const f = (i + rng() * .51) / count
+      const f = (i + rng() * (belize ? .89 : .51)) / count
       const a = belize ? -PI/2 + (f - .5)*.36 : PI * .89 + tau*f,
         r = ledgeRadius - 0.23 + rng() * 0.42
       const h = offsets[feature] - relief(a - PI / 2 - twist, 0) + 0.18 + rng() * 0.28,
@@ -175,7 +180,16 @@ function shaft(w, rng, feature) {
       ob.rotation.set(0.11 * cos(a), a, 0.09 * sin(a))
       ob.scale.set(1.2 * k, (bells ? 1.6 : belize ? 4.4 : 2.3) * k, 1.2 * k)
       ob.updateMatrix()
-      out.setMatrixAt(i, ob.matrix)
+      out.setMatrixAt(i*cluster, ob.matrix)
+      for (let j=1; j<cluster; j++) {
+        const delta = (j===1 ? 1 : -1) * (.34+.52*secondary())
+        const size = (.22+.38*secondary())*k
+        ob.position.set(belizeOffset + sin(a)*r + .44 - .95*secondary(), -h+.18, cos(a)*r+delta)
+        ob.rotation.set(.12*secondary()-.06,a+.32*j,.085*secondary()-.04)
+        ob.scale.set(size*1.36, (2.1+1.53*secondary())*size, size*1.21)
+        ob.updateMatrix()
+        out.setMatrixAt(i*cluster+j,ob.matrix)
+      }
     }
     scene.add(out)
     out.userData.sceneryMargin = .02
@@ -320,6 +334,7 @@ export function landmarks(w) {
     }
   }
   offshore(w)
+  localReef(w)
   if (site.id === 1) w.arch = archReef(w, dahabAxis)
   const pass = transits[site.id]
   if (pass) {
@@ -347,7 +362,10 @@ export function landmarks(w) {
   if (f === 'lilies') lilyPond(w, rng)
   if (f === 'platform') platforms(w, rng)
   if (f === 'wreck') wreck(w, rng)
-  if (['turtle', 'shark', 'manta'].includes(f)) w.animalPass = passingAnimal(w, f)
+  if (['turtle', 'shark', 'manta'].includes(f)) {
+    const swim = passingAnimal(w, site.id === 46 ? 'grey reef shark' : f)
+    w.animalPass = w.waterDay ? (t: number, depth: number) => swim(t + w.waterDay.phase, depth) : swim
+  }
 }
 
 // The cavern aperture casts a cluster of shafts. The falloff is calculated
