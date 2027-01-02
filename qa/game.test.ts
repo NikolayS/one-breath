@@ -124,6 +124,7 @@ suite([
   'safety-team',
   'dive-teams',
   'water-day',
+  'surface-light',
   'reef-visits',
   'night-teams',
   'coast-visits',

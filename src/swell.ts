@@ -1,6 +1,6 @@
-// Near-camera scene scale. A distant wave-height forecast is not the height
-// at the marker. The camera, buoy and athlete use these same two displaced
-// surfaces and stay within the game's contact and portrait-framing limits.
+// A distant wave-height forecast is not the height at the marker. The
+// float and swimmer ride the long waves. The short wind sea rides on top,
+// crossing the camera port and the suit without jerking the whole body.
 const exposure = { 30: 0.52, 31: 0.73, 70: 1 }
 // Calm-day game presets for an offshore line, an exposed reef and a
 // sheltered bay. The two protected holes, lakes and pools remain quiet.
@@ -14,6 +14,15 @@ const sets = [
   [-0.152, -0.389, 2.02, 0.027],
 ]
 const limit = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+type Train = [number, number, number, number]
+
+// Metre-scale waves between the heave of the buoy and the tiny wind ripples.
+// The angular frequency follows the deep-water dispersion relation. Supply
+// exactly the same coefficients to the camera and both water shaders.
+function windTrain(direction: number, length: number, amplitude: number): Train {
+  const k = 2 * Math.PI / length
+  return [k * Math.sin(direction), -k * Math.cos(direction), Math.sqrt(9.81 * k), amplitude]
+}
 function spectrum(site) {
   const { weather: w, id } = site
   const near = exposure[id] || 0
@@ -45,7 +54,10 @@ function spectrum(site) {
           ? 0.7
           : 0.38
       : 0
-  return { strength, trains, direction, breeze, cover, rain }
+  const sea = Math.min(1, strength * breeze)
+  const chop = [windTrain(direction + .24, 1.84, .016 * sea),
+                windTrain(direction - .42, 1.06, .008 * sea)]
+  return { strength, trains, direction, breeze, cover, rain, chop }
 }
 const cache = new WeakMap()
 const baselines = new Map()
@@ -63,6 +75,21 @@ export function displacement(site, x, z, t) {
   let h = 0
   for (const [kx, kz, f, a] of trains) h += a * Math.sin(x * kx + z * kz - f * t)
   return h * strength
+}
+
+// Invert x = u + q a cos(ku - wt) through second order in the
+// dimensionless steepness. At fixed x this narrows the moving crest and
+// widens the trough. Remove the mean so the waterline stays at zero.
+export function chopHeight(site, x: number, z: number, t: number) {
+  const { strength, chop } = seaState(site)
+  if (!strength) return 0
+  let h = 0
+  for (const [kx, kz, f, a] of chop) {
+    const s = Math.sin(x*kx + z*kz - t*f)
+    const e = 3.6 * a * Math.hypot(kx, kz)
+    h += a * (s + e*(s*s-.5) + 1.5*e*e*s*(s*s-1))
+  }
+  return h
 }
 // How fast that swell carries the water just below it, along x and z. The
 // crests move forward and the troughs move back.

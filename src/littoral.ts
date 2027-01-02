@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { randGen, vec, mesh, valueNoise } from './ocean.ts'
+import { limestone, randGen, vec, mesh, valueNoise } from './ocean.ts'
 import { dahabShore } from './reef-light.ts'
 import { casinoPoint } from './casino-point.ts'
 import { domeOptics } from './wave-optics.ts'
@@ -154,11 +154,15 @@ export function littoral(world) {
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geometry.setAttribute('coating',new T.Float32BufferAttribute(paint,3))
   geometry.computeVertexNormals()
+  // Share the tile and its mip chain with the submerged reef. From far
+  // offshore a metre of ledge may be only one or two pixels high.
+  const grainMap = !low && world.reefRocks?.material?.uniforms?.stone
   const mat = new T.ShaderMaterial({
     side:T.DoubleSide,
-    defines:{ BAHAMAS:longIsland, BLUE_HOLE:site.id===1 },
+    defines:{ BAHAMAS:longIsland, BLUE_HOLE:site.id===1, ROCK_GRAIN:!!grainMap },
     uniforms:{
       t:sea.u.t,dusk:sea.u.dusk, exposure:{value:exposure},
+      ...(grainMap && {stone:grainMap}),
       lensPlane:sea.u.lensPlane, mirrorPass:sea.u.mirrorPass,
     },
     vertexShader:`
@@ -171,6 +175,9 @@ export function littoral(world) {
       }`,
     fragmentShader:valueNoise+`
       uniform float t,dusk,exposure,mirrorPass;
+      #ifdef ROCK_GRAIN
+      ${limestone}
+      #endif
       ${domeOptics}
       #ifdef BAHAMAS
       ${islandBearing}
@@ -193,7 +200,21 @@ export function littoral(world) {
         float key=max(.0,dot(n,normalize(vec3(-.74,.79,.39))));
         vec2 q=vec2(P.x+.74*P.z,P.y*2.3);
         float detail=noise(P.xz*12.+P.y*14.);
-        float grain=noise(q*7.2+toe)+.63*noise(q*21.4+detail);
+        float pixel=length(fwidth(P));
+        float close=1.-smoothstep(.018,.11,pixel);
+        float grain=noise(q*7.2+toe)+.63*mix(.5,noise(q*21.4+detail),close);
+        #ifdef ROCK_GRAIN
+        // Use the face as well as the smoothed normal at a fold. Preserve
+        // the local mineral colour and break up the wet edge with pores.
+        vec3 face=normalize(cross(dFdx(P),dFdy(P)));
+        vec3 axis=normalize(mix(n,face,.56));
+        vec3 pores=stoneAlbedo(P,axis);
+        float fleck=clamp(dot(pores,vec3(.38,.51,.11)),.1,.9);
+        float relief=mix(.34,.8,close);
+        grain=mix(grain,fleck*1.62,relief);
+        wet=clamp(wet+wet*(1.-wet)*(fleck-.5)*1.3,0.,1.);
+        stone*=1.+relief*(fleck-.5)*.63;
+        #endif
         float band=abs(fract(P.y*4.6+.38*toe+.21*detail)-.5);
         #ifdef BAHAMAS
         // Pitted limestone, dark at the splash line. Turquoise light

@@ -1,4 +1,4 @@
-import { displacement } from './swell.ts'
+import { chopHeight, displacement } from './swell.ts'
 
 // The camera housing spans only 23 cm. Resolve the local water plane
 // once per frame, using the same periodic height texture as the sea.
@@ -25,7 +25,7 @@ export function lensHeight(site, u, x, z) {
   const r = Math.hypot(x - u.origin.value.x, z - u.origin.value.y)
   const pressure = Math.sin(31 * r - 4.9 * t) * .0036 * Math.exp(-1.54 * r)
   const wind = (.023 * broad + .0058 * fine) * (.59 + .46 * u.swellExposure.value)
-  return displacement(site, x, z, t) + (wind + pressure) * u.swell.value
+  return displacement(site, x, z, t) + chopHeight(site, x, z, t) + (wind + pressure) * u.swell.value
 }
 
 // The same meniscus clips surface scenery, the underwater ceiling and
@@ -46,7 +46,7 @@ float domeLine(vec3 ray){
 export const waveOptics = `
 uniform vec2 origin,windAxis;
 uniform float swellExposure,swell;
-uniform vec4 swellA,swellB;
+uniform vec4 swellA,swellB,chopA,chopB;
 
 uniform sampler2D windField;
 vec4 sampleWind(vec2 p){
@@ -73,6 +73,15 @@ vec3 component(vec2 p,vec2 k,float phase,float h){
  float x=dot(p,k)+phase;
  return vec3(h*sin(x),h*cos(x)*k);
 }
+// The same fixed-position Gerstner expansion as chopHeight. Differentiate
+// it analytically so the narrow face carries its own specular highlight.
+vec3 chopWave(vec2 p,vec4 train){
+ float phase=dot(p,train.xy)-t*train.z;
+ float s=sin(phase), e=3.6*train.w*length(train.xy);
+ float h=s+e*(s*s-.5)+1.5*e*e*s*(s*s-1.);
+ float slope=cos(phase)*(1.+2.*e*s+1.5*e*e*(3.*s*s-1.));
+ return train.w*vec3(h,slope*train.xy);
+}
 vec3 heightField(vec2 p){
  mat2 axis=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
  vec3 wave=windSea(p*axis);
@@ -82,7 +91,7 @@ vec3 heightField(vec2 p){
  float rp=31.*r-4.9*t;
  wave+=vec3(sin(rp),cos(rp)*31.*d/(.02+r))*.0036*exp(-r*1.54);
  wave*=swell;
- if(swellExposure>0.)wave+=swellExposure*(
+ if(swellExposure>0.)wave+=chopWave(p,chopA)+chopWave(p,chopB)+swellExposure*(
    component(p,swellA.xy,-swellA.z*t,swellA.w)+
    component(p,swellB.xy,-swellB.z*t,swellB.w)
  );

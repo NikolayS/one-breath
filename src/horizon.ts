@@ -138,7 +138,7 @@ const shoreBearing: Record<number, number> = {
   34: 315, 40: 180, 41: 60, 42: 145, 43: 40, 44: 95, 45: 320, 46: 45, 47: 280,
 }
 const nightAt = (id: number) => openNight(id, shoreBearing[id] ?? 180)
-const sunsetAt = (id: number) => (270 - (shoreBearing[id] ?? 180)) * Math.PI / 180
+const sunsetAt = (id: number) => islets[id]?.sun ?? (270 - (shoreBearing[id] ?? 180)) * Math.PI / 180
 
 // What the sky of each region usually carries on a fair day. Share of the
 // sky under cumulus, size of the heaps, and strength and grain of the high
@@ -227,12 +227,16 @@ export function keyOver(id: number, north: number, dusk: number, dir: T.Vector3,
   }
 }
 
-// Elsewhere only the moon has a path. By day and at dusk those waters keep
-// a glitter of their own.
-function moonOver(id: number, north: number, dusk: number, dir: T.Vector3, color: T.Vector3) {
-  const [lon, lat] = nightAt(id).moon, up = Math.cos(lat)
+// On other coasts daylight already has its own glitter. Keep the path
+// tied to the bearing in the panorama, including when we leave the buoy.
+function grazingLight(id: number, north: number, dusk: number, dir: T.Vector3, color: T.Vector3) {
+  const sun = dusk < .72
+  const moon = sun ? null : nightAt(id).moon
+  const lon = moon ? moon[0] : sunsetAt(id), lat = moon ? moon[1] : .052
+  const up = Math.cos(lat)
   dir.set(Math.sin(lon + north) * up, Math.sin(lat), -Math.cos(lon + north) * up)
-  color.set(.66, .74, .82).multiplyScalar(T.MathUtils.clamp((dusk - .72) / .15, 0, 1))
+  if (sun) color.set(1, .715, .36).multiplyScalar(T.MathUtils.smoothstep(dusk,.26,.49)*(1-T.MathUtils.smoothstep(dusk,.58,.72)))
+  else color.set(.66, .74, .82).multiplyScalar(T.MathUtils.clamp((dusk - .72) / .15, 0, 1))
 }
 
 export const skyCode = `
@@ -321,18 +325,28 @@ uniform sampler2D cloudField;
 vec3 heaps(vec3 ray,vec3 sky){
  vec2 way=ray.xz/(max(0.,ray.y)+.075)*clouds.y, at=vec2(clouds.z+.014*t,.61*clouds.z);
  float limit=.69-.40*clouds.x;
- float curl=.325*(texture2D(cloudField,(way*5.3+at)*.0625).g-.5);
+ vec3 tufts=texture2D(cloudField,(way*5.3+at)*.0625).rgb-.5;
+ float curl=.29*tufts.g+.115*tufts.b;
  vec3 field;
  for(int i=0;i<3;i++){
    vec2 q=way*(1.+.13*float(i))+at;
    float f=texture2D(cloudField,q*.0625).r+curl;
    if(i==0)field.x=f-limit;else if(i==1)field.y=f-limit-.035;else field.z=f-limit-.10;
  }
- // A flank seen from the side is crisp. The frayed rim overhead is not.
- float heap=smoothstep(0.,mix(.055,.15,ray.y),max(field.x,max(field.y,field.z)));
- float base=smoothstep(.0,.34,field.x+curl), crown=smoothstep(0.,.16,max(field.y,field.z));
- vec3 c=mix(vec3(.90,.945,.99),vec3(.995,.995,.99),crown);
- c=mix(c,vec3(.64,.71,.80),.86*base);
+ // Integrate the three slices. Thin outer wisps let blue through.
+ // A long path through the base casts a cool shadow. One sample
+ // towards the light keeps the opposite side of each billow in shade.
+ float thickness=dot(max(field+.025,vec3(0.)),vec3(1.,.75,.52));
+ float heap=1.-exp(-10.*thickness);
+ vec2 sun=vec2(-.707);
+ #if defined(MOON_PATH) || defined(OPEN_PACIFIC)
+ if(dusk>.2)sun=vec2(sin(sunsetAt+north),-cos(sunsetAt+north));
+ #endif
+ float cover=texture2D(cloudField,(way+at+.34*sun)*.0625).r-limit;
+ float shade=smoothstep(.01,.56,thickness+.75*cover+.09*tufts.r);
+ float rim=1.-smoothstep(.04,.21,thickness);
+ vec3 c=mix(vec3(1.,.984,.95),vec3(.52,.613,.748),shade);
+ c+=vec3(.115,.103,.074)*(rim+.67*tufts.r);
  // Far heaps stand in the haze of the horizon.
  return mix(sky,mix(vec3(.74,.85,.95),c,smoothstep(.03,.30,ray.y)),heap*smoothstep(.02,.12,ray.y)*.96);
 }
@@ -456,6 +470,12 @@ vec3 lateLight(vec3 day,float air,float lat,float lon){
    float lit=smoothstep(.21,.67,v)*(1.-smoothstep(-.7,.1,w));
    c=mix(mix(day,vec3(v),.35)*vec3(.39,.41,.52),day*vec3(.97,.74,.58),lit);
    if(air>0.)c=mix(c,eveningSky(day,lat,w),air);
+   #ifdef MOON_PATH
+   // Light scattered along the line of sight softens high ridges. Leave
+   // the dark waterline at the foot of a nearby cliff intact.
+   float dust=exp(-5.8*(1.-w))*smoothstep(.015,.23,lat)*(1.-air);
+   c=mix(c,vec3(.93,.59,.38),.17*dust*(1.-.55*forecast.x));
+   #endif
    #endif
    c=mix(day,c,lowSun());
  }
@@ -1440,6 +1460,7 @@ void main(){
  vec3 seaGlare=atShores()?mix(vec3(.252,.436,.38),tint,.18):mix(vec3(.28,.431,.503),tint,.13);
  seaGlare*=1.-.78*dusk;
  vec3 reflected=seaGlare*vec3(.69,.82,.86);
+ float blocked=0.;
  if(returnAngle>-.093){
    // Keep silhouettes on sheltered coasts. At this angle an extra
    // mip level can blur a whole row of beach houses into the sky.
@@ -1474,6 +1495,7 @@ void main(){
      coherence+=.58*smoothstep(1.2,3.,dist);
      #endif
      reflected=mix(reflected,creature.rgb,creature.a*min(1.,coherence));
+     blocked=creature.a;
    }
  }
  float facing=clamp(dot(-ray,normal),0.,1.);
@@ -1541,8 +1563,16 @@ void main(){
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,fresnel);
  #ifdef MOON_PATH
- // Facets that send the moon to the eye: glints near by, a path far off.
+ // Facets that send a low sun or moon to the eye. Query the existing
+ // reflection map at the disc itself. A landward sunset behind a ridge
+ // lights the air above it, but cannot lay a bright path across the water.
  if(keyColor.b>0.){
+   bool sunset=keyColor.r>keyColor.b;
+   float direct=1.;
+   if(sunset){
+     vec3 disc=waterSky(keyLight,0.);
+     direct=smoothstep(.58,.89,dot(disc,vec3(.55,.45,0.)));
+   }
    vec3 halfway=normalize(keyLight-ray);
    vec2 needed=-halfway.xz/max(.05,halfway.y)-slope;
    if(dist<9.){
@@ -1551,9 +1581,17 @@ void main(){
      needed-=needles*.40*swell*(1.-smoothstep(3.,9.,dist));
    }
    float spread=.0026+.0125*smoothstep(1.5,18.,dist);
+   if(sunset)spread*=.58+.54*swellExposure;
    float glint=exp(-dot(needed,needed)/(2.*spread))/(6.2832*spread)*(.02+.98*pow(1.-max(0.,dot(keyLight,halfway)),5.))/max(.12,-ray.y);
-   float dazzle=(1.-exp(-glint*.042))*(1.-occlusion)*(1.-.9*forecast.x);
-   c=c*(1.-dazzle)+keyColor*dazzle;
+   float dazzle=(1.-exp(-glint*(sunset?.068:.042)))*(1.-occlusion)*(1.-.9*forecast.x);
+   dazzle*=direct*(1.-blocked);
+   vec3 key=keyColor;
+   if(sunset){
+     float path=exp(-7.*(1.-dot(ray,keyLight)))*direct*(1.-forecast.x)*(1.-blocked);
+     c+=key*path*vec3(.14,.085,.031)*smoothstep(.8,6.,dist);
+     key=mix(key,vec3(1.,.95,.76)*key.r,.83*dazzle*dazzle);
+   }
+   c=mix(c,key,dazzle);
  }
  #endif
  #endif
@@ -1657,7 +1695,7 @@ void main(){
        *(.79+.95*fleck)*froth*cap*swellExposure;
  }
  c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
- c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-.4*course);
+ c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-lowSun())*(1.-.4*course);
  #ifndef SITE_OPEN_SKY
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93)*(1.-ashore);
  #else
@@ -1829,7 +1867,7 @@ export class Horizon {
       pierAt: { value: pier ? new T.Vector4(...pier.line) : new T.Vector4(0,0,0,0) },
       moonAt: { value: new T.Vector2(...((moonlight[id] ?? night)?.moon ?? [0, 0])) },
       ...(night && { lamps: { value: night.lamps.map(l => new T.Vector4(...l)) } }),
-      sunsetAt: { value: sunsetAt(id) },
+      sunsetAt: { value: moonlight[id]?.sun ?? sunsetAt(id) },
       clouds: { value: new T.Vector4(...sky.clouds as [number, number, number, number]) },
       cloudField: { value: cloudField() },
       grain: { value: new T.Vector3(...sky.grain as [number, number, number]) },
@@ -1939,6 +1977,8 @@ export class Horizon {
       swellExposure: { value: wx.strength },
       swellA: { value: new T.Vector4(...wx.trains[0]) },
       swellB: { value: new T.Vector4(...wx.trains[1]) },
+      chopA: { value: new T.Vector4(...wx.chop[0]) },
+      chopB: { value: new T.Vector4(...wx.chop[1]) },
       windAxis: { value: new T.Vector2(Math.cos(wx.direction),Math.sin(wx.direction)) },
       windField: { value: this.windField },
       fabric: { value: new T.Color(world.dive.gear?.buoy || 0xff5527).convertLinearToSRGB() },
@@ -1960,7 +2000,7 @@ export class Horizon {
     const throughWater = { ...this.texture, waterIndex: {value: surfaceIndex(site)},
       planeHeight: {value: .065} }
     unis.planeHeight = throughWater.planeHeight
-    for (const key of ['origin','windAxis','swellExposure','swell','swellA','swellB','windField'])
+    for (const key of ['origin','windAxis','swellExposure','swell','swellA','swellB','chopA','chopB','windField'])
       throughWater[key] = unis[key]
     dome.fragmentShader = common + windowCode + domeOptics + windowMain
     dome.uniforms = { ...dome.uniforms, ...throughWater }
@@ -2271,7 +2311,7 @@ export class Horizon {
     }
     const id = world.dive.site.id
     if (moonlight[id]) keyOver(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
-    else if (nightAt(id)) moonOver(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
+    else if (nightAt(id)) grazingLight(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
     if (world.impact) {
       u.contact.value.copy(world.impact)
       u.burst.value = world.burst || 0

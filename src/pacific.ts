@@ -152,11 +152,22 @@ vec3 eveningSky(vec3 day,float lat,float w){
   c=mix(c,vec3(.20,.29,.51),smoothstep(.5,1.4,h));
   float shadow=(1.-toSun)*(1.-toSun)*(1.-smoothstep(.012,.085,h));
   c=mix(c,vec3(.53,.53,.63),.62*shadow);
-  c=mix(c,mix(vec3(.90,.64,.62),vec3(1.,.79,.55),g),.60*vapor);
+  // Retain the density differences in the daytime cloud layer. Dense
+  // undersides cool down before the thinner rims lose the last light.
+  float rim=smoothstep(.59,.966,day.r);
+  vec3 under=mix(vec3(.40,.40,.57),vec3(.57,.425,.48),g);
+  vec3 lit=mix(vec3(.98,.726,.7),vec3(1.,.83,.59),g);
+  c=mix(c,mix(under,lit,rim),.79*vapor);
   float away=sqrt(max(0.,2.-2.*w)+(lat-.052)*(lat-.052));
-  c=mix(c,vec3(1.,.78,.46),.70*exp(-away*3.4));
-  c=mix(c,vec3(1.,.90,.68),.90*exp(-away*17.));
-  c=mix(c,vec3(1.,.95,.78),1.-smoothstep(.0105,.0135,away));
+  // Long slant paths redden the horizon. A smaller, much brighter
+  // forward lobe survives close to the disc, even through thin cloud.
+  float haze=exp(-3.1*away);
+  float low=exp(-h*7.5);
+  c=mix(c,vec3(1.,.69,.33),haze*(.48+.46*low));
+  c+=vec3(.19,.083,.016)*haze*(.75+.25*vapor);
+  c=mix(c,vec3(1.,.87,.57),.88*exp(-away*9.8));
+  c+=vec3(.16,.127,.114)*exp(-away*26.);
+  c=mix(c,vec3(1.,.99,.89),1.-smoothstep(.009,.012,away));
   return min(c,vec3(1.));
 }
 vec3 nightSky(vec3 day,float lat,float w,float lon){
